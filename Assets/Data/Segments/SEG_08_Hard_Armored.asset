@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178de6376f9f65d49bd7b4d4fbe7ee49, type: 3}
+  m_Name: SEG_08_Hard_Armored
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.LevelSegmentConfig
+  segmentId: SEG_08_Hard_Armored
+  heightUnits: 16
+  difficultyTier: 2
+  entranceLane: 0
+  exitLane: 0
+  allowAnyBiome: 1
+  specificBiome: 0
+  platforms:
+  - localPos: {x: 0, y: -4.5}
+    widthUnits: 4
+    kind: 1
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: -2.8, y: -10}
+    widthUnits: 3
+    kind: 3
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.8, y: -12}
+    widthUnits: 3
+    kind: 0
+    moveRange: 0
+    moveSpeed: 0
+  enemies:
+  - localPos: {x: 0, y: -3.5}
+    enemyType: 4
+    allowBiomeSubstitution: 0
+    spawnChance: 0.9
+  - localPos: {x: 2.6, y: -9.2}
+    enemyType: 5
+    allowBiomeSubstitution: 1
+    spawnChance: 0.7
+  hazards:
+  - localPos: {x: 4.1, y: -7.2}
+    hazardType: 3
+    spanUnits: 7.4
+    cycleSeconds: 2.8
+    phaseOffset: 0
+    flipSide: 1
+  pickups:
+  - localPos: {x: 2.8, y: -10.8}
+    pickupType: 2
+    spawnChance: 0.35
+  - localPos: {x: 0, y: -6.5}
+    pickupType: 0
+    spawnChance: 1
+  props:
+  - localPos: {x: 3.6, y: -10.9}
+    propSlot: 0

@@ -1,0 +1,49 @@
+{
+  "model_header": "s3-pro-free",
+  "voice_id": "e422370a73e4439b8ccc10d58b78819b",
+  "api_key_present": true,
+  "cues": [
+    {
+      "id": "SFX_Announcer_HellFall",
+      "text": "Hell Fall!",
+      "http_status": 200,
+      "voice_used": "e422370a73e4439b8ccc10d58b78819b",
+      "success": true,
+      "raw_bytes": 118930,
+      "out_path": "Assets/Audio/SFX/Announcer/SFX_Announcer_HellFall.wav",
+      "stats": {
+        "duration_s": 1.455,
+        "true_peak_dbfs": -1.5,
+        "integrated_lufs": -18.1
+      }
+    },
+    {
+      "id": "SFX_Announcer_GameOver",
+      "text": "Game over.",
+      "http_status": 200,
+      "voice_used": "e422370a73e4439b8ccc10d58b78819b",
+      "success": true,
+      "raw_bytes": 118930,
+      "out_path": "Assets/Audio/SFX/Announcer/SFX_Announcer_GameOver.wav",
+      "stats": {
+        "duration_s": 1.523,
+        "true_peak_dbfs": -1.5,
+        "integrated_lufs": -17.7
+      }
+    },
+    {
+      "id": "SFX_Announcer_PowerUp",
+      "text": "Power up!",
+      "http_status": 200,
+      "voice_used": "e422370a73e4439b8ccc10d58b78819b",
+      "success": true,
+      "raw_bytes": 82066,
+      "out_path": "Assets/Audio/SFX/Announcer/SFX_Announcer_PowerUp.wav",
+      "stats": {
+        "duration_s": 1.114,
+        "true_peak_dbfs": -1.5,
+        "integrated_lufs": -19.9
+      }
+    }
+  ]
+}

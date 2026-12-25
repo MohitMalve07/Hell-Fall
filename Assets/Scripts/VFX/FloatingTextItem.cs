@@ -1,0 +1,79 @@
+using UnityEngine;
+
+namespace HellFall
+{
+    /// <summary>
+    /// Pooled world-space TMP floating combat/pickup text with OutBack pop, gentle drift, and alpha fade.
+    /// Runs on unscaled time so feedback remains crisp even during brief impact hitstop!
+    /// </summary>
+    public class FloatingTextItem : MonoBehaviour
+    {
+        private TMPro.TextMeshPro _tmp;
+        private Vector3 _startPos;
+        private Color _baseColor;
+        private float _elapsed;
+        private float _duration;
+        private float _riseDist;
+        private float _baseScale;
+        private bool _active;
+
+        public bool IsActive => _active;
+
+        public void EnsureText()
+        {
+            if (_tmp != null) return;
+            _tmp = gameObject.AddComponent<TMPro.TextMeshPro>();
+            _tmp.alignment = TMPro.TextAlignmentOptions.Center;
+            _tmp.fontStyle = TMPro.FontStyles.Bold;
+            _tmp.fontSize = 4.2f;
+            _tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            _tmp.sortingOrder = 40;
+            if (_tmp.font == null && TMPro.TMP_Settings.defaultFontAsset != null)
+                _tmp.font = TMPro.TMP_Settings.defaultFontAsset;
+            var rt = _tmp.rectTransform;
+            rt.sizeDelta = new Vector2(6f, 1.5f);
+        }
+
+        public void Play(Vector3 worldPos, string text, Color color, float scale = 1f, float duration = 0.62f, float rise = 0.9f)
+        {
+            EnsureText();
+            _startPos = worldPos;
+            _baseColor = color;
+            _elapsed = 0f;
+            _duration = Mathf.Max(0.2f, duration);
+            _riseDist = rise;
+            _baseScale = scale;
+            _active = true;
+
+            transform.position = worldPos;
+            transform.localScale = Vector3.one * (0.25f * _baseScale);
+            _tmp.text = text;
+            _tmp.color = color;
+            gameObject.SetActive(true);
+        }
+
+        public void Tick(float dt)
+        {
+            if (!_active) return;
+            _elapsed += dt;
+            float t = Mathf.Clamp01(_elapsed / _duration);
+
+            float pop = t < 0.26f
+                ? Mathf.LerpUnclamped(0.25f, 1.0f, JuiceEase.OutBack(t / 0.26f))
+                : Mathf.Lerp(1.0f, 0.85f, (t - 0.26f) / 0.74f);
+            transform.localScale = Vector3.one * (pop * _baseScale);
+
+            float riseY = _riseDist * JuiceEase.OutCubic(t);
+            transform.position = new Vector3(_startPos.x, _startPos.y + riseY, _startPos.z);
+
+            float alpha = t < 0.55f ? 1f : 1f - JuiceEase.OutCubic((t - 0.55f) / 0.45f);
+            _tmp.color = new Color(_baseColor.r, _baseColor.g, _baseColor.b, alpha);
+
+            if (t >= 1f)
+            {
+                _active = false;
+                gameObject.SetActive(false);
+            }
+        }
+    }
+}

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e62acb9479279304eb36cc46b1b80054, type: 3}
+  m_Name: Biome_FrozenAbyss
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.BiomeConfig
+  biomeType: 2
+  displayName: Frozen Abyss
+  startDepthMeters: 1500
+  cameraBackgroundColor: {r: 0.050980393, g: 0.08627451, b: 0.16862746, a: 1}
+  accentColor: {r: 0.60784316, g: 0.89411765, b: 0.9607843, a: 1}
+  slipperyThemedPlatforms: 1
+  primaryEnemies: 010000000300000005000000i
+  primaryHazards: 050000000000000006000000i
+  musicThemeIndex: 2

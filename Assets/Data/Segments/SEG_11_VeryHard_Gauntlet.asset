@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178de6376f9f65d49bd7b4d4fbe7ee49, type: 3}
+  m_Name: SEG_11_VeryHard_Gauntlet
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.LevelSegmentConfig
+  segmentId: SEG_11_VeryHard_Gauntlet
+  heightUnits: 17
+  difficultyTier: 3
+  entranceLane: 0
+  exitLane: 2
+  allowAnyBiome: 1
+  specificBiome: 0
+  platforms:
+  - localPos: {x: -2.8, y: -3.8}
+    widthUnits: 2
+    kind: 2
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.8, y: -7.8}
+    widthUnits: 3
+    kind: 5
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: -2.4, y: -12.5}
+    widthUnits: 3
+    kind: 3
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.4, y: -15.2}
+    widthUnits: 3
+    kind: 1
+    moveRange: 0
+    moveSpeed: 0
+  enemies:
+  - localPos: {x: 0, y: -5.8}
+    enemyType: 3
+    allowBiomeSubstitution: 0
+    spawnChance: 0.9
+  - localPos: {x: -0.8, y: -10.4}
+    enemyType: 5
+    allowBiomeSubstitution: 0
+    spawnChance: 0.85
+  - localPos: {x: 1.8, y: -14.2}
+    enemyType: 4
+    allowBiomeSubstitution: 0
+    spawnChance: 0.8
+  hazards:
+  - localPos: {x: -4.1, y: -5}
+    hazardType: 3
+    spanUnits: 7.6
+    cycleSeconds: 2.6
+    phaseOffset: 0
+    flipSide: 0
+  - localPos: {x: 4.1, y: -11}
+    hazardType: 3
+    spanUnits: 7.6
+    cycleSeconds: 2.6
+    phaseOffset: 1.3
+    flipSide: 1
+  pickups:
+  - localPos: {x: 0, y: -3.8}
+    pickupType: 3
+    spawnChance: 0.35
+  - localPos: {x: 0, y: -13}
+    pickupType: 0
+    spawnChance: 1
+  props:
+  - localPos: {x: 3.2, y: -14}
+    propSlot: 1

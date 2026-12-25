@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178de6376f9f65d49bd7b4d4fbe7ee49, type: 3}
+  m_Name: SEG_05_Mod_MovingSpinner
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.LevelSegmentConfig
+  segmentId: SEG_05_Mod_MovingSpinner
+  heightUnits: 16
+  difficultyTier: 1
+  entranceLane: 0
+  exitLane: 2
+  allowAnyBiome: 1
+  specificBiome: 0
+  platforms:
+  - localPos: {x: 0, y: -5}
+    widthUnits: 3
+    kind: 4
+    moveRange: 1.9
+    moveSpeed: 0
+  - localPos: {x: -2.6, y: -10.5}
+    widthUnits: 3
+    kind: 1
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.6, y: -10.5}
+    widthUnits: 3
+    kind: 0
+    moveRange: 0
+    moveSpeed: 0
+  enemies:
+  - localPos: {x: 0, y: -8.5}
+    enemyType: 3
+    allowBiomeSubstitution: 0
+    spawnChance: 0.85
+  - localPos: {x: 2.4, y: -9.5}
+    enemyType: 2
+    allowBiomeSubstitution: 1
+    spawnChance: 0.8
+  hazards:
+  - localPos: {x: -4, y: -14}
+    hazardType: 2
+    spanUnits: 2
+    cycleSeconds: 0
+    phaseOffset: 0
+    flipSide: 0
+  pickups:
+  - localPos: {x: 0, y: -3.5}
+    pickupType: 3
+    spawnChance: 0.3
+  - localPos: {x: -2.6, y: -9.2}
+    pickupType: 0
+    spawnChance: 1
+  props:
+  - localPos: {x: -3.4, y: -9.4}
+    propSlot: 0

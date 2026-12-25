@@ -1,0 +1,64 @@
+using System;
+
+namespace HellFall
+{
+    /// <summary>
+    /// Lightweight decoupled event bus for gameplay telemetry, HUD updates, and audio cues.
+    /// </summary>
+    public static class GameEvents
+    {
+        public static event Action<GameState> OnGameStateChanged;
+        public static event Action OnRunStarted;
+        public static event Action<RunSummary> OnRunEnded;
+        public static event Action<int> OnDepthChanged;
+        public static event Action<BiomeType, string> OnBiomeChanged;
+        public static event Action<int, int> OnHealthChanged;
+        public static event Action<bool> OnShieldChanged;
+        public static event Action<int> OnRunCoinsChanged;
+        public static event Action<int> OnTotalCoinsChanged;
+        public static event Action<WeaponType, int> OnWeaponChanged;
+        public static event Action<float, float> OnStompCooldownChanged; // remaining, duration
+        public static event Action<BuffSnapshot> OnBuffsChanged;
+        public static event Action<EnemyType, bool> OnEnemyDefeated;   // type, byStomp
+        public static event Action<int> OnPlayerDamaged;
+        public static event Action<SfxType> OnSfxRequested;
+        public static event Action OnSaveDataChanged;
+
+        public static void RaiseGameStateChanged(GameState state) => OnGameStateChanged?.Invoke(state);
+        public static void RaiseRunStarted() => OnRunStarted?.Invoke();
+        public static void RaiseRunEnded(RunSummary summary) => OnRunEnded?.Invoke(summary);
+        public static void RaiseDepthChanged(int meters) => OnDepthChanged?.Invoke(meters);
+        public static void RaiseBiomeChanged(BiomeType biome, string displayName) => OnBiomeChanged?.Invoke(biome, displayName);
+        public static void RaiseHealthChanged(int current, int max) => OnHealthChanged?.Invoke(current, max);
+        public static void RaiseShieldChanged(bool active) => OnShieldChanged?.Invoke(active);
+        public static void RaiseRunCoinsChanged(int coins) => OnRunCoinsChanged?.Invoke(coins);
+        public static void RaiseTotalCoinsChanged(int coins) => OnTotalCoinsChanged?.Invoke(coins);
+        public static void RaiseWeaponChanged(WeaponType weapon, int modTier) => OnWeaponChanged?.Invoke(weapon, modTier);
+        public static void RaiseStompCooldownChanged(float remaining, float duration) => OnStompCooldownChanged?.Invoke(remaining, duration);
+        public static void RaiseBuffsChanged(BuffSnapshot snapshot) => OnBuffsChanged?.Invoke(snapshot);
+        public static void RaiseEnemyDefeated(EnemyType type, bool byStomp) => OnEnemyDefeated?.Invoke(type, byStomp);
+        public static void RaisePlayerDamaged(int amount) => OnPlayerDamaged?.Invoke(amount);
+        public static void RaiseSfxRequested(SfxType sfx) => OnSfxRequested?.Invoke(sfx);
+        public static void RaiseSaveDataChanged() => OnSaveDataChanged?.Invoke();
+
+        public static void ClearAll()
+        {
+            OnGameStateChanged = null;
+            OnRunStarted = null;
+            OnRunEnded = null;
+            OnDepthChanged = null;
+            OnBiomeChanged = null;
+            OnHealthChanged = null;
+            OnShieldChanged = null;
+            OnRunCoinsChanged = null;
+            OnTotalCoinsChanged = null;
+            OnWeaponChanged = null;
+            OnStompCooldownChanged = null;
+            OnBuffsChanged = null;
+            OnEnemyDefeated = null;
+            OnPlayerDamaged = null;
+            OnSfxRequested = null;
+            OnSaveDataChanged = null;
+        }
+    }
+}

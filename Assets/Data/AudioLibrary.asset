@@ -1,0 +1,343 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8e52b7ebf26c0f438c65c8cee730f91, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.AudioLibrary
+  menuMusic: {fileID: 8300000, guid: c3a2579a6c05666459bb38322ec8c41c, type: 3}
+  biomeMusic:
+  - {fileID: 8300000, guid: ee0676c7cdd41f740aadf5595aeab8b8, type: 3}
+  - {fileID: 8300000, guid: e1a1008f791485446a9f4c63280b70bf, type: 3}
+  - {fileID: 8300000, guid: d6d17bdd2c79e7b488c14eb2973a334f, type: 3}
+  - {fileID: 8300000, guid: 6b5c7a7541d32d646aa00281091fd036, type: 3}
+  menuAmbience: {fileID: 8300000, guid: 871885fe38b11eb46a773ac4eb562f4f, type: 3}
+  biomeAmbience:
+  - {fileID: 8300000, guid: 3a51cf5b285ba6441ad1f15b94025c25, type: 3}
+  - {fileID: 8300000, guid: 5dc5156dd244a1749bb143207439a5ad, type: 3}
+  - {fileID: 8300000, guid: 8d79d04858f6a8342a1b3fd998830b09, type: 3}
+  - {fileID: 8300000, guid: a275b2d558700f84bb5e079eb183ed3f, type: 3}
+  playerLaserLoop: {fileID: 8300000, guid: bd530d1464e6ba14e869850cd2f86e53, type: 3}
+  sfxEntries:
+  - type: 0
+    clip: {fileID: 8300000, guid: 23aac9481a2cb5543ad6d41aebe15563, type: 3}
+    bus: 2
+    volume: 0.58
+    pitchMin: 0.94
+    pitchMax: 1.07
+    minInterval: 0.055
+    maxConcurrentVoices: 3
+    priority: 90
+  - type: 12
+    clip: {fileID: 8300000, guid: 6f64b60deefe1c448bd76f262161c823, type: 3}
+    bus: 2
+    volume: 0.62
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minInterval: 0.065
+    maxConcurrentVoices: 3
+    priority: 95
+  - type: 13
+    clip: {fileID: 8300000, guid: 71eae08bb154a304fbf2c8a4b8ebc28f, type: 3}
+    bus: 2
+    volume: 0.62
+    pitchMin: 0.94
+    pitchMax: 1.06
+    minInterval: 0.05
+    maxConcurrentVoices: 3
+    priority: 95
+  - type: 14
+    clip: {fileID: 8300000, guid: ccdcb5b42be757844b6b9dcc3a1e738a, type: 3}
+    bus: 2
+    volume: 0.6
+    pitchMin: 0.94
+    pitchMax: 1.07
+    minInterval: 0.06
+    maxConcurrentVoices: 3
+    priority: 95
+  - type: 11
+    clip: {fileID: 8300000, guid: e08b4154ec611a94faefc5a2ff25901c, type: 3}
+    bus: 2
+    volume: 0.72
+    pitchMin: 0.96
+    pitchMax: 1.05
+    minInterval: 0.08
+    maxConcurrentVoices: 1
+    priority: 110
+  - type: 15
+    clip: {fileID: 8300000, guid: a289ff31c3c570840b1a73220d3fcf51, type: 3}
+    bus: 2
+    volume: 0.68
+    pitchMin: 0.93
+    pitchMax: 1.07
+    minInterval: 0.09
+    maxConcurrentVoices: 1
+    priority: 100
+  - type: 3
+    clip: {fileID: 8300000, guid: 4d1a9230a08afe643bab2a0ab482f788, type: 3}
+    bus: 2
+    volume: 0.8
+    pitchMin: 0.96
+    pitchMax: 1.04
+    minInterval: 0.12
+    maxConcurrentVoices: 1
+    priority: 130
+  - type: 16
+    clip: {fileID: 8300000, guid: 63153b12f08c9e045a267f08e8c632e9, type: 3}
+    bus: 2
+    volume: 0.92
+    pitchMin: 0.93
+    pitchMax: 1.05
+    minInterval: 0.08
+    maxConcurrentVoices: 2
+    priority: 145
+  - type: 5
+    clip: {fileID: 8300000, guid: 9e5b2acfee8954a4aaf4596ffb150b9d, type: 3}
+    bus: 2
+    volume: 0.95
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minInterval: 0.12
+    maxConcurrentVoices: 1
+    priority: 200
+  - type: 17
+    clip: {fileID: 8300000, guid: 2d8b57ce8720ff141b2139cac67ed408, type: 3}
+    bus: 2
+    volume: 0.92
+    pitchMin: 0.97
+    pitchMax: 1.03
+    minInterval: 0.12
+    maxConcurrentVoices: 1
+    priority: 195
+  - type: 18
+    clip: {fileID: 8300000, guid: 2412961d7bad94146891143ac90afacf, type: 3}
+    bus: 2
+    volume: 1
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.2
+    maxConcurrentVoices: 1
+    priority: 250
+  - type: 19
+    clip: {fileID: 8300000, guid: 3581f5bf81e009a43a87b1066e6ab672, type: 3}
+    bus: 2
+    volume: 0.62
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minInterval: 0.08
+    maxConcurrentVoices: 2
+    priority: 85
+  - type: 20
+    clip: {fileID: 8300000, guid: a14076b52a31eb64981eb5f1ce1cc44d, type: 3}
+    bus: 2
+    volume: 0.72
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minInterval: 0.1
+    maxConcurrentVoices: 2
+    priority: 100
+  - type: 21
+    clip: {fileID: 8300000, guid: 3a041f2cc98acaa4a8d96d577e58d5e7, type: 3}
+    bus: 2
+    volume: 0.56
+    pitchMin: 0.9
+    pitchMax: 1.12
+    minInterval: 0.045
+    maxConcurrentVoices: 3
+    priority: 75
+  - type: 22
+    clip: {fileID: 8300000, guid: f99ee4019448d2c479a17b4e7d630f92, type: 3}
+    bus: 2
+    volume: 0.7
+    pitchMin: 0.95
+    pitchMax: 1.08
+    minInterval: 0.06
+    maxConcurrentVoices: 2
+    priority: 95
+  - type: 2
+    clip: {fileID: 8300000, guid: 4c34a192e60a2b9418e79febc1988401, type: 3}
+    bus: 2
+    volume: 0.8
+    pitchMin: 0.92
+    pitchMax: 1.09
+    minInterval: 0.055
+    maxConcurrentVoices: 3
+    priority: 120
+  - type: 1
+    clip: {fileID: 8300000, guid: d1f976a89c631cb41814c2aab9d2b667, type: 3}
+    bus: 2
+    volume: 0.48
+    pitchMin: 0.88
+    pitchMax: 1.14
+    minInterval: 0.045
+    maxConcurrentVoices: 3
+    priority: 60
+  - type: 23
+    clip: {fileID: 8300000, guid: c5a5b7fd6ef91e54baf59e839ca8ab24, type: 3}
+    bus: 2
+    volume: 0.55
+    pitchMin: 0.92
+    pitchMax: 1.12
+    minInterval: 0.05
+    maxConcurrentVoices: 2
+    priority: 70
+  - type: 24
+    clip: {fileID: 8300000, guid: 1d9a4cf53502ab84ead942604f06c8e8, type: 3}
+    bus: 2
+    volume: 0.86
+    pitchMin: 0.92
+    pitchMax: 1.06
+    minInterval: 0.08
+    maxConcurrentVoices: 2
+    priority: 150
+  - type: 6
+    clip: {fileID: 8300000, guid: 563c28ac07d970b47914ffe24fa8ffcf, type: 3}
+    bus: 2
+    volume: 0.76
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minInterval: 0.14
+    maxConcurrentVoices: 2
+    priority: 115
+  - type: 7
+    clip: {fileID: 8300000, guid: c4068e16fea6d3e42b1d7a9f76bfda76, type: 3}
+    bus: 2
+    volume: 0.74
+    pitchMin: 0.95
+    pitchMax: 1.05
+    minInterval: 0.16
+    maxConcurrentVoices: 2
+    priority: 120
+  - type: 25
+    clip: {fileID: 8300000, guid: 7cba45b344a62f349bcb915d1bdc69a3, type: 3}
+    bus: 2
+    volume: 0.72
+    pitchMin: 0.92
+    pitchMax: 1.08
+    minInterval: 0.12
+    maxConcurrentVoices: 2
+    priority: 105
+  - type: 26
+    clip: {fileID: 8300000, guid: 39f260a81db6eae41a75038b231e7868, type: 3}
+    bus: 2
+    volume: 0.82
+    pitchMin: 0.94
+    pitchMax: 1.04
+    minInterval: 0.22
+    maxConcurrentVoices: 1
+    priority: 130
+  - type: 4
+    clip: {fileID: 8300000, guid: ce4c977a50fa6cf499ec3fd51f3bdb86, type: 3}
+    bus: 2
+    volume: 0.66
+    pitchMin: 0.97
+    pitchMax: 1.08
+    minInterval: 0.045
+    maxConcurrentVoices: 3
+    priority: 110
+  - type: 27
+    clip: {fileID: 8300000, guid: d5a7fd537fa024342a58526e3eb9d1d8, type: 3}
+    bus: 2
+    volume: 0.84
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.1
+    maxConcurrentVoices: 1
+    priority: 150
+  - type: 8
+    clip: {fileID: 8300000, guid: ea7726e18bf11154882c75543e9fe1ee, type: 3}
+    bus: 2
+    volume: 0.84
+    pitchMin: 1
+    pitchMax: 1.02
+    minInterval: 0.1
+    maxConcurrentVoices: 2
+    priority: 150
+  - type: 28
+    clip: {fileID: 8300000, guid: b16f9ab51b647d44881233fe2ff267fb, type: 3}
+    bus: 2
+    volume: 0.84
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.1
+    maxConcurrentVoices: 1
+    priority: 150
+  - type: 10
+    clip: {fileID: 8300000, guid: 7d16d9804664ccc4684fe1cf79c50d4d, type: 3}
+    bus: 3
+    volume: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minInterval: 0.04
+    maxConcurrentVoices: 2
+    priority: 180
+  - type: 29
+    clip: {fileID: 8300000, guid: 94a0e84ed1265df40bef63205182aff3, type: 3}
+    bus: 3
+    volume: 0.72
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.04
+    maxConcurrentVoices: 2
+    priority: 180
+  - type: 30
+    clip: {fileID: 8300000, guid: 7eaf6a04d83ef8a48aaa0b183b0ec035, type: 3}
+    bus: 3
+    volume: 0.86
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.08
+    maxConcurrentVoices: 1
+    priority: 190
+  - type: 31
+    clip: {fileID: 8300000, guid: de767fe2120174b46a75adf9996b1a14, type: 3}
+    bus: 3
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.4
+    maxConcurrentVoices: 1
+    priority: 185
+  - type: 9
+    clip: {fileID: 8300000, guid: b864d37dd7d237746bd85d72a252a1d0, type: 3}
+    bus: 3
+    volume: 0.9
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.25
+    maxConcurrentVoices: 1
+    priority: 240
+  - type: 32
+    clip: {fileID: 8300000, guid: ce7317eddfe3c0d468a3129ddcb36448, type: 3}
+    bus: 3
+    volume: 0.82
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.5
+    maxConcurrentVoices: 1
+    priority: 220
+  - type: 33
+    clip: {fileID: 8300000, guid: 2cc2a468f5d9de348a131d17bc9594ef, type: 3}
+    bus: 3
+    volume: 0.86
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.5
+    maxConcurrentVoices: 1
+    priority: 235
+  - type: 34
+    clip: {fileID: 8300000, guid: c5bc9599025ddfc4eaa73f1c6d9847c5, type: 3}
+    bus: 3
+    volume: 0.78
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.45
+    maxConcurrentVoices: 1
+    priority: 210

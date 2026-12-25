@@ -112,3 +112,10 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Local environment secrets and Python/audio scratch intermediates
+.env
+.env.*
+__pycache__/
+*.pyc
+Tools/audio_pipeline/_tmp_build/

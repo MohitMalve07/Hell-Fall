@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3da97126856ea294096a55198ba1974f, type: 3}
+  m_Name: ENM_ArmoredBug
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.EnemyConfig
+  enemyType: 4
+  displayName: Armored Bug
+  minTier: 2
+  maxHealth: 6
+  moveSpeed: 1.4
+  contactDamage: 1
+  stompVulnerable: 1
+  stompBonusCoins: 4
+  coinReward: 5
+  armorDamageMultiplier: 0.35
+  attackCooldown: 2.2
+  projectileSpeed: 5.5
+  detectionRange: 9
+  colliderSize: {x: 1.4, y: 1.2}
+  startsGrounded: 1

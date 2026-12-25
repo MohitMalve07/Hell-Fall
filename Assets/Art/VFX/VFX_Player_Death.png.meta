@@ -1,0 +1,409 @@
+fileFormatVersion: 2
+guid: 0c294049ca4e64f4e8b6c030ec91cbf7
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5901448453250877181
+    second: VFX_Player_Death_0
+  - first:
+      213: -5391795943500391041
+    second: VFX_Player_Death_1
+  - first:
+      213: 614318988372006651
+    second: VFX_Player_Death_2
+  - first:
+      213: -501329691392215538
+    second: VFX_Player_Death_3
+  - first:
+      213: 6306025425475697698
+    second: VFX_Player_Death_4
+  - first:
+      213: -7196733510384591476
+    second: VFX_Player_Death_5
+  - first:
+      213: -381039213430248628
+    second: VFX_Player_Death_6
+  - first:
+      213: -3711346699540902812
+    second: VFX_Player_Death_7
+  - first:
+      213: 2158778973711695852
+    second: VFX_Player_Death_8
+  - first:
+      213: -338519658263371850
+    second: VFX_Player_Death_9
+  - first:
+      213: 4049183307941895357
+    second: VFX_Player_Death_10
+  - first:
+      213: -4453180959678249646
+    second: VFX_Player_Death_11
+  - first:
+      213: -8613960444913126926
+    second: VFX_Player_Death_12
+  - first:
+      213: 6249349225563429195
+    second: VFX_Player_Death_13
+  - first:
+      213: 7360095072639434816
+    second: VFX_Player_Death_14
+  - first:
+      213: 7536051134457642925
+    second: VFX_Player_Death_15
+  - first:
+      213: -851256829055110557
+    second: VFX_Player_Death_16
+  - first:
+      213: -6578077320057585031
+    second: VFX_Player_Death_17
+  - first:
+      213: -7360460491119802174
+    second: VFX_Player_Death_18
+  - first:
+      213: 1569746283593386618
+    second: VFX_Player_Death_19
+  - first:
+      213: -2719466624109774798
+    second: VFX_Player_Death_20
+  - first:
+      213: -3967735589322187022
+    second: VFX_Player_Death_21
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 0
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: VFX_Player_Death_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8287216ac72bc5248958882af2bc202c
+      internalID: -5901448453250877181
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_1
+      rect:
+        serializedVersion: 2
+        x: 32
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cf4ce149335b4ae46bf33d86e4cec8a8
+      internalID: -5391795943500391041
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_2
+      rect:
+        serializedVersion: 2
+        x: 64
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d82008bb6d37ba9488a8b76a63f16b54
+      internalID: 614318988372006651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_3
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 99b8fd1f513cf7d4eaa709239fb49144
+      internalID: -501329691392215538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_4
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: dec469b64bca31f4d92ba99c66e188a6
+      internalID: 6306025425475697698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_5
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c61cb077c6f9a704da37c9af170e1026
+      internalID: -7196733510384591476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_6
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1fbfc74d597704f4696ea3c22f5c8270
+      internalID: -381039213430248628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: VFX_Player_Death_7
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 0
+        width: 32
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 18a1611e280ad504ba02236f6fa35571
+      internalID: -3711346699540902812
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 3c7c5aae57c17244facb15de0f91cc26
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      VFX_Player_Death_0: -5901448453250877181
+      VFX_Player_Death_1: -5391795943500391041
+      VFX_Player_Death_10: 4049183307941895357
+      VFX_Player_Death_11: -4453180959678249646
+      VFX_Player_Death_12: -8613960444913126926
+      VFX_Player_Death_13: 6249349225563429195
+      VFX_Player_Death_14: 7360095072639434816
+      VFX_Player_Death_15: 7536051134457642925
+      VFX_Player_Death_16: -851256829055110557
+      VFX_Player_Death_17: -6578077320057585031
+      VFX_Player_Death_18: -7360460491119802174
+      VFX_Player_Death_19: 1569746283593386618
+      VFX_Player_Death_2: 614318988372006651
+      VFX_Player_Death_20: -2719466624109774798
+      VFX_Player_Death_21: -3967735589322187022
+      VFX_Player_Death_3: -501329691392215538
+      VFX_Player_Death_4: 6306025425475697698
+      VFX_Player_Death_5: -7196733510384591476
+      VFX_Player_Death_6: -381039213430248628
+      VFX_Player_Death_7: -3711346699540902812
+      VFX_Player_Death_8: 2158778973711695852
+      VFX_Player_Death_9: -338519658263371850
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

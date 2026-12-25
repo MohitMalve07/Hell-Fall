@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178de6376f9f65d49bd7b4d4fbe7ee49, type: 3}
+  m_Name: SEG_04_Easy_Stomp
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.LevelSegmentConfig
+  segmentId: SEG_04_Easy_Stomp
+  heightUnits: 15
+  difficultyTier: 0
+  entranceLane: 0
+  exitLane: 3
+  allowAnyBiome: 1
+  specificBiome: 0
+  platforms:
+  - localPos: {x: -2.8, y: -3.5}
+    widthUnits: 2
+    kind: 2
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.6, y: -7.8}
+    widthUnits: 3
+    kind: 1
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: -1.6, y: -12}
+    widthUnits: 3
+    kind: 0
+    moveRange: 0
+    moveSpeed: 0
+  enemies:
+  - localPos: {x: 0, y: -4.5}
+    enemyType: 1
+    allowBiomeSubstitution: 1
+    spawnChance: 0.85
+  - localPos: {x: 2.6, y: -6.9}
+    enemyType: 0
+    allowBiomeSubstitution: 0
+    spawnChance: 0.85
+  hazards: []
+  pickups:
+  - localPos: {x: -1.6, y: -10.8}
+    pickupType: 1
+    spawnChance: 0.22
+  - localPos: {x: 0.4, y: -6}
+    pickupType: 0
+    spawnChance: 1
+  - localPos: {x: 0.4, y: -7.6}
+    pickupType: 0
+    spawnChance: 1
+  props:
+  - localPos: {x: 3.5, y: -6.7}
+    propSlot: 1

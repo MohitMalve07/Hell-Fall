@@ -1,0 +1,230 @@
+[
+  {
+    "slot": "cavern_drips",
+    "openverse_uuid": "4499a09b-0787-4869-8b0a-c5cbed5a12e3",
+    "approved": true,
+    "title": "Dripping water",
+    "creator": "Electroviolence",
+    "openverse_license": "cc0",
+    "openverse_license_version": "1.0",
+    "attribution_api": "\"Dripping water\" by Electroviolence is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "source_url": "https://freesound.org/people/Electroviolence/sounds/234554",
+    "audio_url": "https://cdn.freesound.org/previews/234/234554_4238641-hq.mp3",
+    "duration_ms": 32798,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/Electroviolence/sounds/234554",
+      "page_reachable": true,
+      "detected_license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page_title": "Freesound - Dripping water by Electroviolence",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\cavern_drips_234554.mp3",
+    "probe": {
+      "duration_s": 32.799,
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 745760
+    },
+    "metrics": {
+      "integrated_lufs": -39.2,
+      "true_peak_dbfs": -10.9,
+      "rms_dbfs": "-43.910705",
+      "flat_factor": 0.0
+    },
+    "attribution_required": false,
+    "exact_attribution": "\"Dripping water\" by Electroviolence (https://freesound.org/people/Electroviolence/sounds/234554), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  },
+  {
+    "slot": "cavern_grotto",
+    "openverse_uuid": "c8349c3f-cbf6-44b9-8e61-03f588f70f82",
+    "approved": true,
+    "title": "Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac",
+    "creator": "corkob",
+    "openverse_license": "cc0",
+    "openverse_license_version": "1.0",
+    "attribution_api": "\"Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac\" by corkob is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "source_url": "https://freesound.org/people/corkob/sounds/392668",
+    "audio_url": "https://cdn.freesound.org/previews/392/392668_4043130-hq.mp3",
+    "duration_ms": 19727,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/corkob/sounds/392668",
+      "page_reachable": true,
+      "detected_license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page_title": "Freesound - Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac by corkob",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\cavern_grotto_392668.mp3",
+    "probe": {
+      "duration_s": 19.727,
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 486955
+    },
+    "metrics": {
+      "integrated_lufs": -41.9,
+      "true_peak_dbfs": -15.9,
+      "rms_dbfs": "-47.710491",
+      "flat_factor": 0.0
+    },
+    "attribution_required": false,
+    "exact_attribution": "\"Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac\" by corkob (https://freesound.org/people/corkob/sounds/392668), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  },
+  {
+    "slot": "magma_fire",
+    "openverse_uuid": "9e752748-b7d2-4da3-b612-398a143cddf0",
+    "approved": true,
+    "title": "Ambiance_Campfire_Loop_Stereo.wav",
+    "creator": "Nox_Sound",
+    "openverse_license": "cc0",
+    "openverse_license_version": "1.0",
+    "attribution_api": "\"Ambiance_Campfire_Loop_Stereo.wav\" by Nox_Sound is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "source_url": "https://freesound.org/people/Nox_Sound/sounds/558967",
+    "audio_url": "https://cdn.freesound.org/previews/558/558967_9250976-hq.mp3",
+    "duration_ms": 12725,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/Nox_Sound/sounds/558967",
+      "page_reachable": true,
+      "detected_license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page_title": "Freesound - Ambiance_Campfire_Loop_Stereo.wav by Nox_Sound",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\magma_fire_558967.mp3",
+    "probe": {
+      "duration_s": 12.726,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 354216
+    },
+    "metrics": {
+      "integrated_lufs": -26.0,
+      "true_peak_dbfs": -6.3,
+      "rms_dbfs": "-22.079487",
+      "flat_factor": 0.0
+    },
+    "attribution_required": false,
+    "exact_attribution": "\"Ambiance_Campfire_Loop_Stereo.wav\" by Nox_Sound (https://freesound.org/people/Nox_Sound/sounds/558967), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  },
+  {
+    "slot": "frozen_blizzard",
+    "openverse_uuid": "bc9aee52-0772-46cc-a774-deee1d8dd77b",
+    "approved": true,
+    "title": "210523_1598_FR_Blizzard.wav",
+    "creator": "kevp888",
+    "openverse_license": "by",
+    "openverse_license_version": "4.0",
+    "attribution_api": "\"210523_1598_FR_Blizzard.wav\" by kevp888 is licensed under CC BY 4.0. To view a copy of this license, visit https://creativecommons.org/licenses/by/4.0/.",
+    "source_url": "https://freesound.org/people/kevp888/sounds/573290",
+    "audio_url": "https://cdn.freesound.org/previews/573/573290_9034501-hq.mp3",
+    "duration_ms": 33945,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/kevp888/sounds/573290",
+      "page_reachable": true,
+      "detected_license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "page_title": "Freesound - 210523_1598_FR_Blizzard.wav by kevp888",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\frozen_blizzard_573290.mp3",
+    "probe": {
+      "duration_s": 33.945,
+      "sample_rate": 48000,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 770736
+    },
+    "metrics": {
+      "integrated_lufs": -19.3,
+      "true_peak_dbfs": -0.3,
+      "rms_dbfs": "-22.000937",
+      "flat_factor": 0.0
+    },
+    "attribution_required": true,
+    "exact_attribution": "\"210523_1598_FR_Blizzard.wav\" by kevp888 (https://freesound.org/people/kevp888/sounds/573290), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
+  },
+  {
+    "slot": "dungeon_air",
+    "openverse_uuid": "51412885-aa87-47c8-b795-f8f0c4ca2998",
+    "approved": true,
+    "title": "Dungeon Air",
+    "creator": "Flamiffer",
+    "openverse_license": "cc0",
+    "openverse_license_version": "1.0",
+    "attribution_api": "\"Dungeon Air\" by Flamiffer is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "source_url": "https://freesound.org/people/Flamiffer/sounds/530161",
+    "audio_url": "https://cdn.freesound.org/previews/530/530161_2683450-hq.mp3",
+    "duration_ms": 151580,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/Flamiffer/sounds/530161",
+      "page_reachable": true,
+      "detected_license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page_title": "Freesound - Dungeon Air by Flamiffer",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\dungeon_air_530161.mp3",
+    "probe": {
+      "duration_s": 151.58,
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 3382358
+    },
+    "metrics": {
+      "integrated_lufs": -30.9,
+      "true_peak_dbfs": -5.5,
+      "rms_dbfs": "-18.810826",
+      "flat_factor": 0.0
+    },
+    "attribution_required": false,
+    "exact_attribution": "\"Dungeon Air\" by Flamiffer (https://freesound.org/people/Flamiffer/sounds/530161), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  },
+  {
+    "slot": "horror_cave",
+    "openverse_uuid": "a839f1de-2fa5-4ea1-b9fa-50e44a5cd96f",
+    "approved": true,
+    "title": "HorrorCaveAmbience.mp3",
+    "creator": "shelbyshark",
+    "openverse_license": "cc0",
+    "openverse_license_version": "1.0",
+    "attribution_api": "\"HorrorCaveAmbience.mp3\" by shelbyshark is marked with CC0 1.0. To view the terms, visit https://creativecommons.org/publicdomain/zero/1.0/.",
+    "source_url": "https://freesound.org/people/shelbyshark/sounds/512513",
+    "audio_url": "https://cdn.freesound.org/previews/512/512513_8644110-hq.mp3",
+    "duration_ms": 38057,
+    "filetype": "mp3",
+    "source_page_check": {
+      "page_url": "https://freesound.org/people/shelbyshark/sounds/512513",
+      "page_reachable": true,
+      "detected_license": "CC0 1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "page_title": "Freesound - HorrorCaveAmbience.mp3 by shelbyshark",
+      "compatible": true
+    },
+    "local_path": "D:\\Unity Projects\\Hell-Fall\\Tools\\audio_pipeline\\raw_openverse\\horror_cave_512513.mp3",
+    "probe": {
+      "duration_s": 38.058,
+      "sample_rate": 44100,
+      "channels": 2,
+      "codec": "mp3",
+      "size_bytes": 848257
+    },
+    "metrics": {
+      "integrated_lufs": -14.1,
+      "true_peak_dbfs": -0.3,
+      "rms_dbfs": "-16.641876",
+      "flat_factor": 0.0
+    },
+    "attribution_required": false,
+    "exact_attribution": "\"HorrorCaveAmbience.mp3\" by shelbyshark (https://freesound.org/people/shelbyshark/sounds/512513), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)."
+  }
+]

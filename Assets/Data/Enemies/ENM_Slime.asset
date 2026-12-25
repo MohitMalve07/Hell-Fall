@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3da97126856ea294096a55198ba1974f, type: 3}
+  m_Name: ENM_Slime
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.EnemyConfig
+  enemyType: 0
+  displayName: Slime
+  minTier: 0
+  maxHealth: 2
+  moveSpeed: 1.6
+  contactDamage: 1
+  stompVulnerable: 1
+  stompBonusCoins: 2
+  coinReward: 2
+  armorDamageMultiplier: 1
+  attackCooldown: 2.2
+  projectileSpeed: 5.5
+  detectionRange: 9
+  colliderSize: {x: 0.8, y: 0.7}
+  startsGrounded: 1
