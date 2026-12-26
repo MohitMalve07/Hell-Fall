@@ -184,6 +184,8 @@ namespace HellFall
                 for (int i = 0; i < cfg.hazards.Length; i++)
                 {
                     var h = cfg.hazards[i];
+                    // Always draw, so special rooms don't shift the Daily sequence
+                    if (r.Value() > band.hazardSpawnMultiplier && !cfg.isSpecialRoom) continue;
                     HazardType resolved = h.hazardType;
                     if (biomeType == BiomeType.FrozenAbyss && resolved == HazardType.FallingRock)
                         resolved = HazardType.FallingIce;

@@ -64,6 +64,8 @@ namespace HellFall.Tests
                 Assert.LessOrEqual(now.enemySpawnMultiplier, old.enemySpawnMultiplier + 0.0001f, $"Enemy count at {depth} m");
                 Assert.LessOrEqual(now.aggressionMultiplier, old.aggressionMultiplier + 0.0001f, $"Aggression at {depth} m");
                 Assert.LessOrEqual(now.hazardSpeedMultiplier, old.hazardSpeedMultiplier + 0.0001f, $"Hazard speed at {depth} m");
+                Assert.LessOrEqual(now.hazardSpawnMultiplier, old.hazardSpawnMultiplier + 0.0001f, $"Hazard count at {depth} m");
+                Assert.Greater(now.hazardSpawnMultiplier, 0.5f, "Hazards must still appear at every depth.");
                 Assert.LessOrEqual(now.enemyHealthMultiplier, old.enemyHealthMultiplier + 0.0001f, $"Enemy health at {depth} m");
 
                 Assert.GreaterOrEqual(now.aggressionMultiplier, last.aggressionMultiplier, "Difficulty must never drop.");
@@ -71,7 +73,7 @@ namespace HellFall.Tests
                 Assert.Less(now.enemySpawnMultiplier - last.enemySpawnMultiplier, 0.01f, $"Sudden step at {depth} m");
                 last = now;
             }
-            Assert.AreEqual(1.50f, last.enemyHealthMultiplier, 0.001f, "Late game must still reach full difficulty.");
+            Assert.AreEqual(1.40f, last.enemyHealthMultiplier, 0.001f, "Late game must still reach full difficulty.");
         }
 
         [Test]
@@ -621,6 +623,7 @@ namespace HellFall.Tests
             {
                 Assert.IsNotNull(u);
                 Assert.IsTrue(cosmeticIds.Add(u.id), $"Duplicate unlockable ID: {u.id}");
+                if (u.coinCost > 0) StringAssert.EndsWith($" or {u.coinCost.ToString("N0", System.Globalization.CultureInfo.InvariantCulture)} G", u.milestoneHint, $"{u.id} text must show its real price.");
                 if (u.kind == UnlockableKind.Skin) skins++;
                 else if (u.kind == UnlockableKind.Trail) trails++;
                 else if (u.kind == UnlockableKind.WeaponVariant) variants++;
@@ -668,14 +671,14 @@ namespace HellFall.Tests
             Assert.LessOrEqual(beginnerRunsToFirstUpgrade, 3);
 
             int spreadMilestoneCost = catalog.GetWeaponTrack(WeaponType.SpreadGun).milestoneCoinCost;
-            Assert.AreEqual(150, spreadMilestoneCost, "Spread Gun milestone cost should reflect slower weapon progression.");
+            Assert.AreEqual(205, spreadMilestoneCost, "Spread Gun milestone cost should reflect slower weapon progression.");
             int beginnerRunsToFirstWeapon = Mathf.CeilToInt(spreadMilestoneCost / 35f);
             Assert.GreaterOrEqual(beginnerRunsToFirstWeapon, 4);
             Assert.LessOrEqual(beginnerRunsToFirstWeapon, 6);
 
             int coreGameplaySink = totalUpgradeSink + totalWeaponSink + totalPerkSink;
             Assert.Greater(coreGameplaySink, 18000, "Slower economy should provide substantial long-term progression sink.");
-            Assert.Less(coreGameplaySink, 30000, "Progression sink must stay achievable over dedicated multi-session play.");
+            Assert.Less(coreGameplaySink, 34000, "Progression sink must stay achievable over dedicated multi-session play.");
             Assert.Greater(totalAchCoins, 1000, "21 achievements should provide meaningful lifetime coin pacing.");
         }
 
@@ -901,6 +904,38 @@ namespace HellFall.Tests
             }
             Assert.IsNotEmpty(art.pickupBoonFrame);
             Assert.IsNotEmpty(art.bossRecoveryPlatform);
+        }
+
+        [Test]
+        public void AppIcon_EveryAndroidSlotIsFilledWithItsOwnImage()
+        {
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+            int slots = 0;
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(android))
+            {
+                foreach (var icon in PlayerSettings.GetPlatformIcons(android, kind))
+                {
+                    slots++;
+                    var layers = icon.GetTextures();
+                    Assert.GreaterOrEqual(layers.Length, icon.minLayerCount, $"{kind} {icon.width}px is missing layers.");
+                    foreach (var layer in layers) Assert.IsNotNull(layer, $"{kind} {icon.width}px has an empty layer.");
+                }
+            }
+            Assert.Greater(slots, 0);
+            Assert.IsNotNull(PlayerSettings.GetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, IconKind.Any)[0]);
+        }
+
+        [Test]
+        public void LowHealthVignette_IsClearInTheMiddle()
+        {
+            const string path = "Assets/Art/UI/UI_Vignette_Edge.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            Assert.AreEqual(new Vector4(24f, 24f, 24f, 24f), sprite.border);
+            var pixels = new Texture2D(2, 2);
+            pixels.LoadImage(System.IO.File.ReadAllBytes(path));
+            Assert.AreEqual(0f, pixels.GetPixel(32, 32).a);
+            Assert.Greater(pixels.GetPixel(0, 32).a, 0.5f);
+            Object.DestroyImmediate(pixels);
         }
     }
 }

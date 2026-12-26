@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Faster shots & Laser DPS
   effectFormat: +{0}% ROF
   maxLevel: 5
-  baseCost: 75
+  baseCost: 100
   costMultiplier: 2
   valuePerLevel: 0.06
   secondaryValuePerLevel: 0

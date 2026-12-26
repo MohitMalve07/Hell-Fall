@@ -15,11 +15,11 @@ MonoBehaviour:
   id: SKIN_GILDED
   kind: 0
   displayName: Gilded Descent
-  milestoneHint: Free at 5,000 m or 1,200 G
+  milestoneHint: Free at 5,000 m or 1,630 G
   targetWeapon: 0
   primaryTint: {r: 1, g: 0.9, b: 0.48, a: 1}
   secondaryTint: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
-  coinCost: 1200
+  coinCost: 1630
   unlockedByDefault: 0
   requiredDepth: 5000
   requiredLifetimeStomps: 0

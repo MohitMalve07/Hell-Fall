@@ -15,11 +15,11 @@ MonoBehaviour:
   id: SKIN_DIVER
   kind: 0
   displayName: Cavern Diver
-  milestoneHint: Free at 100 m or 75 G
+  milestoneHint: Free at 100 m or 100 G
   targetWeapon: 0
   primaryTint: {r: 0.68, g: 0.94, b: 0.98, a: 1}
   secondaryTint: {r: 0.38431373, g: 0.84705883, b: 0.9098039, a: 1}
-  coinCost: 75
+  coinCost: 100
   unlockedByDefault: 0
   requiredDepth: 100
   requiredLifetimeStomps: 0

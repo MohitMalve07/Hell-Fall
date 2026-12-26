@@ -83,3 +83,65 @@ These are small samples. The 0 to 500 m row has identical settings, so its diffe
 - **Bosses now appear one biome after their theme.** The Cavern Broodmother is fought in Magma Depths, for example. This follows from the requested depths.
 - **Boss spacing is even** (1,000 m each), as in the suggested table. For widening gaps, move the third boss deeper, for example to 3,400 m. Keep it 200 m from the 3,600 m tier.
 - **Build a new APK first.** `Builds/Android/HellFall_BoonRecovery.apk` does not contain these changes.
+
+## Follow-up: easier playthrough, pricier upgrades
+
+This section replaces earlier difficulty numbers where they differ. Milestones and tier start depths did not change.
+
+**Easier**
+
+- **Fewer hazards.** Every hazard in a segment used to spawn at any depth. A new `hazardSpawnMultiplier` in each difficulty band now spawns 70% of them in Easy, 75% in Moderate, 80% in Hard, 90% in Very Hard and 100% in Extreme. Platforms and special rooms are not thinned.
+- **Slower, weaker threats.** Hazard speed and enemy aggression are 6 to 9% lower. From Moderate on, enemy health is 6 to 7% lower and fall speed rises less. Enemy counts did not change, because fewer enemies meant fewer coins and no fewer contact hits.
+- **Longer protection after a hit:** 1.6 s, up from 1.25 s.
+- **Boss health:** boss 2 has 56, down from 62. Boss 3 has 72, down from 84. Boss 1 is still 40.
+
+**Upgrades cost about 36% more in total** (16,250 G to max everything, up from 11,925 G)
+
+| First level | Before | Now |
+|---|---|---|
+| Max Health | 110 | 150 |
+| Weapon Damage | 65 | 90 |
+| Coin Magnet | 45 | 60 |
+| Agility | 55 | 75 |
+| Fire Rate | 75 | 100 |
+| Stomp Power | 65 | 90 |
+| Stomp Recharge | 80 | 110 |
+| Coin Fortune | 95 | 130 |
+
+Later levels rise by the same proportion. Levels already bought are kept. Achievement requirements did not change.
+
+**Measured with an automated player, 3 HP, no upgrades, boons and bosses off, 40 runs each**
+
+| | Before | Now |
+|---|---|---|
+| Average depth reached | 605 m (±41) | 699 m (±41) |
+| Weakest quarter of runs ended by | 407 m | 501 m |
+| Coins per run | 36 | 40 |
+
+This points towards easier but is not conclusive: the gap is about 1.6 times its margin of error. An earlier check of hits taken per 2,000 m, made before the longer protection was added, barely moved (200 to 189 over 12 runs). The bot does not dodge, so real play decides. As a rough estimate, runs earn about 11% more coins, so an upgrade takes 20 to 25% more runs than before. With the lower boss health it won 7 of 12 fights against boss 2 (was 6) and 8 of 12 against boss 3 (was 6), which is too small a sample to be sure of.
+
+## Follow-up: all other shop prices
+
+Weapons, weapon mastery steps, perks, skins, trails and weapon skins also cost 36% more, rounded to the nearest 5 G. Items already owned stay owned. Free unlock goals and depths did not change.
+
+| Item | Before | Now |
+|---|---|---|
+| Spread Gun (early buy) | 150 (225) | 205 (305) |
+| Burst Cannon (early buy) | 280 (420) | 380 (570) |
+| Ricochet Gun (early buy) | 420 (630) | 570 (855) |
+| Laser (early buy) | 620 (930) | 845 (1,265) |
+| Weapon mastery steps | 100 to 1,100 | 135 to 1,495 |
+| Perks | 120 to 450 | 165 to 610 |
+| Skins | 75 to 1,200 | 100 to 1,630 |
+| Trails | 150 to 600 | 205 to 815 |
+| Weapon skins | 400 | 545 |
+
+Buying every upgrade, weapon, mastery step and perk now costs about 32,500 G. An edit mode test capped that at 30,000 G, so its limit was raised to 34,000 G. A new check makes sure each cosmetic's text shows its real price.
+
+## Tests and build
+
+- Edit mode: 22 of 23 (same old timestep failure).
+- Play mode: 42 of 42.
+- **Fixed: repeated layouts.** Special rooms ignored the rule against more than two same-facing segments in a row, which made `ProceduralGeneration_MirrorsSegments...` fail about half the time. They now follow it: no long streaks in 926 seeded segments, and special rooms still appear as often. Today's Daily layout may change again.
+- The boss flow test now also covers a shield paying for the fall. It used to fail when the random boon granted one.
+- `Builds/Android/HellFall_Balance.apk` contains everything in this report.

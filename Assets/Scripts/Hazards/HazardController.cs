@@ -46,6 +46,8 @@ namespace HellFall
         private float _prevX;
         private bool _playerTouchingMoving;
         private bool _crushSlammedThisCycle;
+        private bool _crushWarned;
+        private const float CrushWarningSeconds = 0.45f;
 
         private void Awake()
         {
@@ -85,6 +87,7 @@ namespace HellFall
             _fallVelocity = 0f;
             _playerTouchingMoving = false;
             _crushSlammedThisCycle = false;
+            _crushWarned = false;
 
             EnsureKinematicBody();
             body.position = transform.position;
@@ -304,6 +307,7 @@ namespace HellFall
                         secondaryRenderer.gameObject.SetActive(true);
                         secondaryRenderer.sprite = art.laserBeam[0];
                         mainCollider.enabled = false;
+                        GameEvents.RaiseSfxIfOnScreen(SfxType.HazardWarning, transform.position);
                     }
                     else
                     {
@@ -418,6 +422,18 @@ namespace HellFall
             Vector2 next = new Vector2(_origin.x + extendDir * t * travel, _origin.y);
             if (body != null) body.MovePosition(next);
             else transform.position = next;
+
+            // The slam lands where the wave above first reaches t = 0.98, about 9% into the cycle.
+            float untilSlam = Mathf.Repeat(0.0897f * _cycleSeconds - _timer, _cycleSeconds);
+            if (untilSlam <= CrushWarningSeconds && !_crushWarned)
+            {
+                _crushWarned = true;
+                GameEvents.RaiseSfxIfOnScreen(SfxType.HazardWarning, next);
+            }
+            else if (untilSlam > CrushWarningSeconds)
+            {
+                _crushWarned = false;
+            }
 
             if (t >= 0.98f && !_crushSlammedThisCycle)
             {

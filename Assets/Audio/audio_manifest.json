@@ -1,7 +1,7 @@
 {
   "project": "HELL FALL",
-  "totalFiles": 46,
-  "validFiles": 46,
+  "totalFiles": 50,
+  "validFiles": 50,
   "failedFiles": 0,
   "assets": [
     {
@@ -1011,6 +1011,94 @@
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
         "rms_dbfs": "-14.732283",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Enemy_Warning.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Enemy_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.15,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 13272
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-8.039671",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_Warning.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.4,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 35324
+      },
+      "metrics": {
+        "integrated_lufs": -14.1,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-13.147181",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Hazard_Warning.wav",
+      "category": "SFX/Hazards",
+      "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.34,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 30032
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.6,
+        "rms_dbfs": "-13.846971",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Denied.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Denied.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.185,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 16360
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-7.512419",
         "flat_factor": 0.0
       },
       "valid": true,

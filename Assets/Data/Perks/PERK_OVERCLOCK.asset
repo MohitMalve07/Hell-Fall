@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Start with WeaponMod +1
   milestoneHint: Unlock 2 weapons
   effectType: 2
-  coinCost: 220
+  coinCost: 300
   unlockedByDefault: 0
   requiredDepth: 0
   requiredUnlockedWeapons: 2

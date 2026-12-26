@@ -15,11 +15,11 @@ MonoBehaviour:
   id: SKIN_VANGUARD
   kind: 0
   displayName: Magma Vanguard
-  milestoneHint: Free at 500 m or 180 G
+  milestoneHint: Free at 500 m or 245 G
   targetWeapon: 0
   primaryTint: {r: 1, g: 0.83, b: 0.61, a: 1}
   secondaryTint: {r: 1, g: 0.63529414, b: 0.16078432, a: 1}
-  coinCost: 180
+  coinCost: 245
   unlockedByDefault: 0
   requiredDepth: 500
   requiredLifetimeStomps: 0

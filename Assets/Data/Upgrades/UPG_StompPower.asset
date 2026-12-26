@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Heavier slam & splash area
   effectFormat: +{0} STOMP
   maxLevel: 4
-  baseCost: 65
+  baseCost: 90
   costMultiplier: 1.95
   valuePerLevel: 1
   secondaryValuePerLevel: 0.15

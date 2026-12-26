@@ -332,7 +332,11 @@ namespace HellFall
         BiomeTransition = 31,
         AnnouncerStart = 32,
         AnnouncerGameOver = 33,
-        AnnouncerPowerUp = 34
+        AnnouncerPowerUp = 34,
+        UiDenied = 35,
+        EnemyWarning = 36,
+        BossWarning = 37,
+        HazardWarning = 38
     }
 
     public enum AudioBus

@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
   weaponType: 1
   unlockDepthMeters: 150
-  milestoneCoinCost: 150
-  earlyBuyCoinCost: 225
+  milestoneCoinCost: 205
+  earlyBuyCoinCost: 305
   tacticalRole: Wide anti-swarm cone
   steps:
   - title: HOT SHELLS
     summary: +10% PELLET DMG
-    coinCost: 120
+    coinCost: 165
     damageBonusPct: 0.1
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -38,7 +38,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: WIDE SALVO
     summary: +1 PROJECTILE (4 PELLETS)
-    coinCost: 240
+    coinCost: 325
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: QUICK LOAD
     summary: +10% SPEED, +8% FIRE RATE
-    coinCost: 440
+    coinCost: 600
     damageBonusPct: 0
     fireRateBonusPct: 0.08
     speedBonusPct: 0.1
@@ -74,7 +74,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: CLOSE SHRED
     summary: +1 PROJECTILE (5 PELLETS)
-    coinCost: 760
+    coinCost: 1035
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0

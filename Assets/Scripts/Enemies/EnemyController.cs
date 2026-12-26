@@ -435,6 +435,7 @@ namespace HellFall
         {
             _pendingAttack = true;
             _telegraphTimer = 0.26f;
+            GameEvents.RaiseSfxIfOnScreen(SfxType.EnemyWarning, transform.position);
             _pendingTargetPos = targetPos;
             PlayAttackAnimation();
         }

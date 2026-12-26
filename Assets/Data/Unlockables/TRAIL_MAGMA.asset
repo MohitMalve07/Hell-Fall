@@ -15,11 +15,11 @@ MonoBehaviour:
   id: TRAIL_MAGMA
   kind: 1
   displayName: Magma Wake
-  milestoneHint: Free at 50 stomps or 150 G
+  milestoneHint: Free at 50 stomps or 205 G
   targetWeapon: 0
   primaryTint: {r: 1, g: 0.63529414, b: 0.16078432, a: 1}
   secondaryTint: {r: 1, g: 0.27450982, b: 0.37254903, a: 1}
-  coinCost: 150
+  coinCost: 205
   unlockedByDefault: 0
   requiredDepth: 0
   requiredLifetimeStomps: 50

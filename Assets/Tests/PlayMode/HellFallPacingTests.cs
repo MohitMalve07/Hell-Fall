@@ -115,7 +115,7 @@ namespace HellFall.Tests
             _gm.StartNewRun();
             yield return null;
             var pacing = _gm.DifficultyManager.Config;
-            int specials = 0;
+            int specials = 0, total = 0, streaksTooLong = 0;
             var ramping = new Vector2Int();  // new-tier segments, all segments: first 200 m of a tier
             var settled = new Vector2Int();  // same, once ramped in
 
@@ -128,6 +128,12 @@ namespace HellFall.Tests
                     int top = _generator.NextSegmentDepth;
                     _generator.SpawnNextSegment(false);
                     var seg = _generator.LastSpawnedSegment;
+                    total++;
+                    if (_generator.CurrentMirrorStreak > 2)
+                    {
+                        streaksTooLong++;
+                        Debug.Log($"[PACING] streak {_generator.CurrentMirrorStreak} at {top} m: {seg.segmentId}");
+                    }
                     if (i % 10 == 9) ClearSegments();
 
                     var band = pacing.EvaluateBand(top);
@@ -148,7 +154,8 @@ namespace HellFall.Tests
             }
 
             float early = ramping.x / (float)ramping.y, late = settled.x / (float)settled.y;
-            Debug.Log($"[PACING] new-tier share: first 200 m {early:P0} ({ramping.y} segments), settled {late:P0} ({settled.y}); specials {specials}");
+            Debug.Log($"[PACING] new-tier share: first 200 m {early:P0} ({ramping.y} segments), settled {late:P0} ({settled.y}); specials {specials}/{total}, long streaks {streaksTooLong}");
+            Assert.AreEqual(0, streaksTooLong, $"No more than two same-facing segments in a row ({total} checked).");
             Assert.Greater(specials, 24, "Special rooms must still appear.");
             Assert.Less(early, late - 0.15f, "A new tier must arrive gradually.");
         }

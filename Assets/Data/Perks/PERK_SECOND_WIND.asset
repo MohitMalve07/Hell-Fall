@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Survive 1 lethal hit at 1 HP
   milestoneHint: Reach 1,500 m
   effectType: 4
-  coinCost: 450
+  coinCost: 610
   unlockedByDefault: 0
   requiredDepth: 1500
   requiredUnlockedWeapons: 0

@@ -54,6 +54,16 @@ namespace HellFall
         public static void RaiseEnemyDefeated(EnemyType type, bool byStomp) => OnEnemyDefeated?.Invoke(type, byStomp);
         public static void RaisePlayerDamaged(int amount) => OnPlayerDamaged?.Invoke(amount);
         public static void RaiseSfxRequested(SfxType sfx) => OnSfxRequested?.Invoke(sfx);
+
+        /// <summary>Plays a warning only when its source is on screen, so the player is never warned about unseen threats.</summary>
+        public static void RaiseSfxIfOnScreen(SfxType sfx, UnityEngine.Vector3 worldPos)
+        {
+            var cam = UnityEngine.Camera.main;
+            if (cam == null) return;
+            UnityEngine.Vector3 v = cam.WorldToViewportPoint(worldPos);
+            if (v.x >= -0.05f && v.x <= 1.05f && v.y >= -0.02f && v.y <= 1.02f) RaiseSfxRequested(sfx);
+        }
+
         public static void RaiseSaveDataChanged() => OnSaveDataChanged?.Invoke();
         public static void RaiseUpgradePurchased(UpgradeType type, int level) => OnUpgradePurchased?.Invoke(type, level);
         public static void RaiseWeaponUpgraded(WeaponType weapon, int level) => OnWeaponUpgraded?.Invoke(weapon, level);

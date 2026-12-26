@@ -237,7 +237,7 @@ namespace HellFall
                 wantSpecial = false;
             if (_candidates.Count == 0 && wantSpecial)
             {
-                CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, specialOnly: true, excludeSpecial: false, enforceOppositeMirror: false);
+                CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, specialOnly: true, excludeSpecial: false, enforceOppositeMirror: forceOppositeMirror);
             }
 
             // Standard weighted tier selection (70% current tier / 25% prev tier / 5% breather)

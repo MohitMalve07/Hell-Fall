@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Start with 10s Fire-Rate Boost
   milestoneHint: Defeat 200 enemies
   effectType: 5
-  coinCost: 320
+  coinCost: 435
   unlockedByDefault: 0
   requiredDepth: 0
   requiredUnlockedWeapons: 0

@@ -15,11 +15,11 @@ MonoBehaviour:
   id: TRAIL_GOLD
   kind: 1
   displayName: Golden Relic
-  milestoneHint: Free at 10k gold or 600 G
+  milestoneHint: Free at 10k gold or 815 G
   targetWeapon: 0
   primaryTint: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
   secondaryTint: {r: 1, g: 1, b: 1, a: 1}
-  coinCost: 600
+  coinCost: 815
   unlockedByDefault: 0
   requiredDepth: 0
   requiredLifetimeStomps: 0

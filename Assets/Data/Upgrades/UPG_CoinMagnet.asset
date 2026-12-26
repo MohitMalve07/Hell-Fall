@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Wider & faster coin pull
   effectFormat: +{0}m PULL
   maxLevel: 4
-  baseCost: 45
+  baseCost: 60
   costMultiplier: 1.85
   valuePerLevel: 0.45
   secondaryValuePerLevel: 1.5

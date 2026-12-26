@@ -15,11 +15,11 @@ MonoBehaviour:
   id: TRAIL_CRIMSON
   kind: 1
   displayName: Crimson Comet
-  milestoneHint: Free at Stomp x4 or 250 G
+  milestoneHint: Free at Stomp x4 or 340 G
   targetWeapon: 0
   primaryTint: {r: 1, g: 0.27450982, b: 0.37254903, a: 1}
   secondaryTint: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
-  coinCost: 250
+  coinCost: 340
   unlockedByDefault: 0
   requiredDepth: 0
   requiredLifetimeStomps: 0

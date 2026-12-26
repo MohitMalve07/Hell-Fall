@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
   weaponType: 3
   unlockDepthMeters: 1200
-  milestoneCoinCost: 620
-  earlyBuyCoinCost: 930
+  milestoneCoinCost: 845
+  earlyBuyCoinCost: 1265
   tacticalRole: Piercing armor melter
   steps:
   - title: FOCUSED CORE
     summary: +10% BEAM DPS
-    coinCost: 200
+    coinCost: 270
     damageBonusPct: 0.1
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -38,7 +38,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: WIDE APERTURE
     summary: +30% BEAM WIDTH
-    coinCost: 380
+    coinCost: 515
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: DEEP FOCUS
     summary: +12% BEAM DPS, +2m RANGE
-    coinCost: 650
+    coinCost: 885
     damageBonusPct: 0.12
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -74,7 +74,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: PHASE BURN
     summary: BYPASS 50% ENEMY ARMOR
-    coinCost: 1100
+    coinCost: 1495
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0

@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Bonus end-of-run gold
   effectFormat: +{0}% GOLD
   maxLevel: 5
-  baseCost: 95
+  baseCost: 130
   costMultiplier: 2.05
   valuePerLevel: 0.08
   secondaryValuePerLevel: 0

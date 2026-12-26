@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
   weaponType: 2
   unlockDepthMeters: 400
-  milestoneCoinCost: 280
-  earlyBuyCoinCost: 420
+  milestoneCoinCost: 380
+  earlyBuyCoinCost: 570
   tacticalRole: High single-target burst
   steps:
   - title: HEAVY SLUGS
     summary: +10% BURST DMG
-    coinCost: 145
+    coinCost: 195
     damageBonusPct: 0.1
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -38,7 +38,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: TIGHT BURST
     summary: -25% DELAY BETWEEN SHOTS
-    coinCost: 290
+    coinCost: 395
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: AUTO-CHAMBER
     summary: +10% FIRE RATE
-    coinCost: 510
+    coinCost: 695
     damageBonusPct: 0
     fireRateBonusPct: 0.1
     speedBonusPct: 0
@@ -74,7 +74,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: HEAVY SALVO
     summary: +1 ROUND PER BURST (4)
-    coinCost: 860
+    coinCost: 1170
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0

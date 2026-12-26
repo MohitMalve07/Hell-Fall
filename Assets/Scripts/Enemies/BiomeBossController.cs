@@ -4,9 +4,9 @@ namespace HellFall
 {
     /// <summary>
     /// Reusable Biome Gatekeeper Mini-Boss controller supporting all 3 Wardens (depths are set in DifficultyConfig):
-    /// - 0: Cavern Broodmother (42 HP, 3-orb radial fan, stomp crown bonus, +25 G)
-    /// - 1: Magma Core Turret (62 HP, twin volcanic volleys, stomp hatch bonus, +35 G)
-    /// - 2: Frost Stalker Alpha (84 HP, icicle spread + frost lunges, stomp crest bonus, +45 G)
+    /// - 0: Cavern Broodmother (40 HP, 3-orb radial fan, stomp crown bonus, +25 G)
+    /// - 1: Magma Core Turret (56 HP, twin volcanic volleys, stomp hatch bonus, +35 G)
+    /// - 2: Frost Stalker Alpha (72 HP, icicle spread + frost lunges, stomp crest bonus, +45 G)
     /// Designed for fast, kinetic 15-25s encounters that never soft-lock the camera on death/restart.
     /// Falling past the boss costs 1 HP and deploys a recovery platform that carries the player back above it.
     /// </summary>
@@ -134,8 +134,8 @@ namespace HellFall
             MaxHealth = ActiveBossIndex switch
             {
                 0 => 40f,
-                1 => 62f,
-                _ => 84f
+                1 => 56f,
+                _ => 72f
             };
             _coinReward = ActiveBossIndex switch
             {
@@ -312,6 +312,7 @@ namespace HellFall
                     _attackTimer = cd;
                     _pendingAttack = true;
                     _telegraphTimer = 0.42f;
+                    GameEvents.RaiseSfxIfOnScreen(SfxType.BossWarning, transform.position);
                     PlayAttackAnim();
                 }
             }

@@ -11,6 +11,8 @@ namespace HellFall
         public float enemySpawnMultiplier;
         public float aggressionMultiplier;
         public float hazardSpeedMultiplier;
+        [Tooltip("Share of a segment's hazards that spawn. Platforms and special rooms are never thinned.")]
+        public float hazardSpawnMultiplier;
         public float enemyHealthMultiplier;
         public float targetFallSpeedBonus;
     }
@@ -58,11 +60,11 @@ namespace HellFall
 
         public static DifficultyBand[] DefaultBands() => new[]
         {
-            new DifficultyBand { tier = DifficultyTier.Easy,     startDepthMeters = 0,    enemySpawnMultiplier = 0.75f, aggressionMultiplier = 0.85f, hazardSpeedMultiplier = 0.85f, enemyHealthMultiplier = 1.0f,  targetFallSpeedBonus = 0.0f },
-            new DifficultyBand { tier = DifficultyTier.Moderate, startDepthMeters = 800,  enemySpawnMultiplier = 0.90f, aggressionMultiplier = 1.00f, hazardSpeedMultiplier = 1.00f, enemyHealthMultiplier = 1.15f, targetFallSpeedBonus = 0.4f },
-            new DifficultyBand { tier = DifficultyTier.Hard,     startDepthMeters = 2000, enemySpawnMultiplier = 1.00f, aggressionMultiplier = 1.15f, hazardSpeedMultiplier = 1.15f, enemyHealthMultiplier = 1.25f, targetFallSpeedBonus = 0.8f },
-            new DifficultyBand { tier = DifficultyTier.VeryHard, startDepthMeters = 3600, enemySpawnMultiplier = 1.15f, aggressionMultiplier = 1.30f, hazardSpeedMultiplier = 1.30f, enemyHealthMultiplier = 1.35f, targetFallSpeedBonus = 1.1f },
-            new DifficultyBand { tier = DifficultyTier.Extreme,  startDepthMeters = 5000, enemySpawnMultiplier = 1.25f, aggressionMultiplier = 1.45f, hazardSpeedMultiplier = 1.45f, enemyHealthMultiplier = 1.50f, targetFallSpeedBonus = 1.4f },
+            new DifficultyBand { tier = DifficultyTier.Easy,     startDepthMeters = 0,    enemySpawnMultiplier = 0.75f, aggressionMultiplier = 0.80f, hazardSpeedMultiplier = 0.80f, enemyHealthMultiplier = 1.00f, hazardSpawnMultiplier = 0.70f, targetFallSpeedBonus = 0.0f },
+            new DifficultyBand { tier = DifficultyTier.Moderate, startDepthMeters = 800,  enemySpawnMultiplier = 0.90f, aggressionMultiplier = 0.92f, hazardSpeedMultiplier = 0.92f, enemyHealthMultiplier = 1.08f, hazardSpawnMultiplier = 0.75f, targetFallSpeedBonus = 0.3f },
+            new DifficultyBand { tier = DifficultyTier.Hard,     startDepthMeters = 2000, enemySpawnMultiplier = 1.00f, aggressionMultiplier = 1.05f, hazardSpeedMultiplier = 1.05f, enemyHealthMultiplier = 1.17f, hazardSpawnMultiplier = 0.80f, targetFallSpeedBonus = 0.6f },
+            new DifficultyBand { tier = DifficultyTier.VeryHard, startDepthMeters = 3600, enemySpawnMultiplier = 1.15f, aggressionMultiplier = 1.18f, hazardSpeedMultiplier = 1.18f, enemyHealthMultiplier = 1.26f, hazardSpawnMultiplier = 0.90f, targetFallSpeedBonus = 0.9f },
+            new DifficultyBand { tier = DifficultyTier.Extreme,  startDepthMeters = 5000, enemySpawnMultiplier = 1.25f, aggressionMultiplier = 1.32f, hazardSpeedMultiplier = 1.32f, enemyHealthMultiplier = 1.40f, hazardSpawnMultiplier = 1.00f, targetFallSpeedBonus = 1.2f },
         };
 
         /// <summary>The band at a depth, with its multipliers blended up from the previous band after it starts.</summary>
@@ -84,6 +86,7 @@ namespace HellFall
             band.enemySpawnMultiplier = Mathf.Lerp(from.enemySpawnMultiplier, band.enemySpawnMultiplier, t);
             band.aggressionMultiplier = Mathf.Lerp(from.aggressionMultiplier, band.aggressionMultiplier, t);
             band.hazardSpeedMultiplier = Mathf.Lerp(from.hazardSpeedMultiplier, band.hazardSpeedMultiplier, t);
+            band.hazardSpawnMultiplier = Mathf.Lerp(from.hazardSpawnMultiplier, band.hazardSpawnMultiplier, t);
             band.enemyHealthMultiplier = Mathf.Lerp(from.enemyHealthMultiplier, band.enemyHealthMultiplier, t);
             band.targetFallSpeedBonus = Mathf.Lerp(from.targetFallSpeedBonus, band.targetFallSpeedBonus, t);
             return band;

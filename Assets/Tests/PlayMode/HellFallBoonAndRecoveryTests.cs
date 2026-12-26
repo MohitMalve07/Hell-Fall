@@ -217,7 +217,7 @@ namespace HellFall.Tests
         }
 
         [UnityTest]
-        public IEnumerator BossFlow_BoonThenBossMissRecoverWinAndContinue()
+        public IEnumerator BossFlow_BoonThenBossMissRecoverWinAndContinue([Values(false, true)] bool withShield)
         {
             // Generator on, real segments: take the 1,000 m boon, reach the 1,250 m boss, miss once, recover, win by shooting, descend on
             _gm.StartNewRun();
@@ -232,15 +232,20 @@ namespace HellFall.Tests
             Assert.AreEqual(1250, _gm.CurrentDepth, 10);
             AssertBandClear(_boss.ArenaCenterY + 4f, _boss.ArenaCenterY - 8f, "boss arena");
 
+            // The random boon or a pickup on the way may also have granted a shield, which then pays for the fall
+            if (withShield && !_health.HasShield) _health.GrantShield();
             int hp = _health.CurrentHealth;
+            bool shielded = _health.HasShield;
             for (float t = 0f; t < 5f && !_player.IsRecoveryLifting; t += Time.deltaTime)
             {
+                shielded = _health.HasShield;
                 _health.GrantInvulnerability(0.2f);
                 SteerAway();
                 yield return null;
             }
             Assert.IsTrue(_player.IsRecoveryLifting, "Nothing in the arena may hold the player below the boss.");
-            Assert.AreEqual(hp - 1, _health.CurrentHealth);
+            Assert.AreEqual(shielded ? hp : hp - 1, _health.CurrentHealth);
+            Assert.IsFalse(_health.HasShield, "A shield must be spent on the fall.");
 
             for (float t = 0f; t < 40f && _boss.IsActiveEncounter; t += Time.deltaTime)
             {
@@ -328,9 +333,15 @@ namespace HellFall.Tests
             _gm.OfferBoonChoices(_player.transform.position.y - 9f);
             var row = _gm.BoonChoices;
 
-            var screen = InputSystem.AddDevice<Touchscreen>();
+            // Without Game view focus the editor switches a new touchscreen off and drops its events, so ignore focus first.
             var oldBackground = InputSystem.settings.backgroundBehavior;
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+            var oldEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+            var screen = InputSystem.AddDevice<Touchscreen>();
+            InputSystem.EnableDevice(screen);
             try
             {
                 var pos = new Vector2(Screen.width * 0.35f, Screen.height * 0.45f);
@@ -360,6 +371,9 @@ namespace HellFall.Tests
             finally
             {
                 InputSystem.settings.backgroundBehavior = oldBackground;
+#if UNITY_EDITOR
+                InputSystem.settings.editorInputBehaviorInPlayMode = oldEditorInput;
+#endif
                 InputSystem.RemoveDevice(screen);
             }
         }

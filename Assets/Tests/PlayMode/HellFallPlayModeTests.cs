@@ -1002,13 +1002,14 @@ namespace HellFall.Tests
                 Assert.AreEqual(GameState.GameOver, gm.CurrentState);
                 Assert.IsTrue(gameOverPanel.activeSelf);
 
-                // Wait for 0.58s unscaled count-up animation to finish
+                // Wait for the death pause and the 0.58s unscaled count-up to finish
                 float waited = 0f;
-                while (waited < 0.72f)
+                while (waited < 4f && FindUi("RowDepth").Find("Value").GetComponent<TMPro.TMP_Text>().text != $"{expectedDepth} m")
                 {
                     waited += Time.unscaledDeltaTime;
                     yield return null;
                 }
+                yield return new WaitForSecondsRealtime(0.1f);
 
                 Assert.AreEqual($"{expectedDepth} m", FindUi("RowDepth").Find("Value").GetComponent<TMPro.TMP_Text>().text);
                 Assert.AreEqual($"{SaveSystem.Data.bestDepth} m", FindUi("RowBest").Find("Value").GetComponent<TMPro.TMP_Text>().text);
@@ -1124,9 +1125,9 @@ namespace HellFall.Tests
                 gm.EnterMainMenu();
                 yield return null;
                 SaveSystem.Data.bestDepth = 50;
-                Assert.AreEqual(225, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Early buy before 150m must be 225 G.");
+                Assert.AreEqual(305, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Early buy before 150m must be 225 G.");
                 SaveSystem.Data.bestDepth = 200;
-                Assert.AreEqual(150, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Milestone unlock at >= 150m must be 150 G.");
+                Assert.AreEqual(205, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Milestone unlock at >= 150m must be 150 G.");
 
                 Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipWeapon(WeaponType.SpreadGun));
                 for (int step = 0; step < 4; step++)
@@ -1257,6 +1258,7 @@ namespace HellFall.Tests
                 Assert.IsNotNull(seg02);
 
                 var band = DifficultyManager.EvaluateDifficulty(null, 600);
+                band.hazardSpawnMultiplier = 1f; // Placement is under test, so spawn every hazard
                 var biomeCfg = gm.GetBiomeConfig(BiomeType.ForgottenCaverns);
 
                 // 1. Standalone FallingRock must appear across Left, Center, AND Right lanes (never right-side only!)

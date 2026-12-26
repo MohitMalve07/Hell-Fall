@@ -224,6 +224,33 @@ MonoBehaviour:
     minInterval: 0.12
     maxConcurrentVoices: 2
     priority: 105
+  - type: 36
+    clip: {fileID: 8300000, guid: 43e0a36a5d8a174498bb47388eb1d923, type: 3}
+    bus: 2
+    volume: 0.3
+    pitchMin: 0.98
+    pitchMax: 1.03
+    minInterval: 0.18
+    maxConcurrentVoices: 2
+    priority: 120
+  - type: 37
+    clip: {fileID: 8300000, guid: 7bf8124c2a31fa5459d5e8837f7e9031, type: 3}
+    bus: 2
+    volume: 0.8
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.3
+    maxConcurrentVoices: 1
+    priority: 160
+  - type: 38
+    clip: {fileID: 8300000, guid: 969588e8f4b997f4c885e5a13d44feee, type: 3}
+    bus: 2
+    volume: 0.46
+    pitchMin: 0.98
+    pitchMax: 1.02
+    minInterval: 0.2
+    maxConcurrentVoices: 2
+    priority: 125
   - type: 26
     clip: {fileID: 8300000, guid: 39f260a81db6eae41a75038b231e7868, type: 3}
     bus: 2
@@ -287,6 +314,15 @@ MonoBehaviour:
     minInterval: 0.04
     maxConcurrentVoices: 2
     priority: 180
+  - type: 35
+    clip: {fileID: 8300000, guid: 3b65391d77fb1c341b2d4a5e527bd949, type: 3}
+    bus: 3
+    volume: 0.5
+    pitchMin: 1
+    pitchMax: 1
+    minInterval: 0.12
+    maxConcurrentVoices: 1
+    priority: 185
   - type: 30
     clip: {fileID: 8300000, guid: 7eaf6a04d83ef8a48aaa0b183b0ec035, type: 3}
     bus: 3

@@ -9,7 +9,7 @@ namespace HellFall
     public class PlayerHealth : MonoBehaviour
     {
         [SerializeField] private int baseMaxHealth = 3;
-        [SerializeField] private float invulnerabilityDuration = 1.25f;
+        [SerializeField] private float invulnerabilityDuration = 1.6f;
         [SerializeField] private SpriteRenderer playerRenderer;
         [SerializeField] private SpriteRenderer shieldRenderer;
         [SerializeField] private PixelSpriteAnimator shieldAnimator;
@@ -159,7 +159,7 @@ namespace HellFall
             GameManager.Instance?.NotifyPlayerHit();
             GameEvents.RaiseHealthChanged(CurrentHealth, MaxHealth);
             GameEvents.RaisePlayerDamaged(amount);
-            GameEvents.RaiseSfxRequested(SfxType.PlayerDamage);
+            if (CurrentHealth > 0) GameEvents.RaiseSfxRequested(SfxType.PlayerDamage);
             AudioManager.Instance?.SetLowHealthTension(CurrentHealth == 1);
             MobileHaptics.HeavyImpact();
 

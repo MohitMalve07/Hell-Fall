@@ -113,7 +113,7 @@ namespace HellFall
         // Legacy fallback arrays preserved for older callers/tests when ProgressionCatalog is not assigned
         public static readonly string[] SkinNames = { "CLASSIC", "DIVER", "VANGUARD", "RELIC", "FROST", "GILDED" };
         public static readonly int[] SkinDepthReq = { 0, 100, 500, 3000, 1500, 5000 };
-        public static readonly int[] SkinCoinCost = { 0, 75, 180, 500, 320, 1200 };
+        public static readonly int[] SkinCoinCost = { 0, 100, 245, 680, 435, 1630 };
         public static readonly Color[] SkinTints =
         {
             Color.white,
@@ -934,8 +934,7 @@ namespace HellFall
             };
             LastRunSummary = summary;
 
-            GameEvents.RaiseSfxRequested(SfxType.GameOver);
-            GameEvents.RaiseSfxRequested(SfxType.AnnouncerGameOver);
+            // UIManager plays the game over sting and announcer when it reveals the panel after the death animation.
             GameEvents.RaiseRunEnded(summary);
             GameEvents.RaiseGameStateChanged(GameState.GameOver);
         }

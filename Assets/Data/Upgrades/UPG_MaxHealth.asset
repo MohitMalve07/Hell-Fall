@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Increase starting HP
   effectFormat: +{0} HP
   maxLevel: 3
-  baseCost: 110
+  baseCost: 150
   costMultiplier: 2.35
   valuePerLevel: 1
   secondaryValuePerLevel: 0

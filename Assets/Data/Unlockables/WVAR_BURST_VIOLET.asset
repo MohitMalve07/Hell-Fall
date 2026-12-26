@@ -15,11 +15,11 @@ MonoBehaviour:
   id: WVAR_BURST_VIOLET
   kind: 2
   displayName: Abyss Violet
-  milestoneHint: Free at Lv 5 MAX or 400 G
+  milestoneHint: Free at Lv 5 MAX or 545 G
   targetWeapon: 2
   primaryTint: {r: 0.7607843, g: 0.54901963, b: 1, a: 1}
   secondaryTint: {r: 1, g: 1, b: 1, a: 1}
-  coinCost: 400
+  coinCost: 545
   unlockedByDefault: 0
   requiredDepth: 0
   requiredLifetimeStomps: 0

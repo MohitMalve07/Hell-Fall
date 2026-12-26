@@ -106,6 +106,68 @@ namespace HellFall.Editor
             AssetDatabase.CreateFolder(parent, name);
         }
 
+        /// <summary>Fills every app icon slot: adaptive (background + foreground), round, legacy and the default icon.</summary>
+        public static void AssignAppIcons()
+        {
+            Texture2D background = LoadIconTexture("Assets/Art/Icon/ICON_Adaptive_Background.png");
+            Texture2D foreground = LoadIconTexture("Assets/Art/Icon/ICON_Adaptive_Foreground.png");
+            Texture2D round = LoadIconTexture("Assets/Art/Icon/ICON_Round.png");
+            Texture2D square = LoadIconTexture("Assets/Art/Icon/ICON_Store_512.png");
+
+            PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { square }, IconKind.Any);
+
+            var android = UnityEditor.Build.NamedBuildTarget.Android;
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(android))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(android, kind);
+                foreach (var icon in icons)
+                {
+                    if (icon.minLayerCount >= 2) icon.SetTextures(background, foreground);
+                    else icon.SetTextures(kind.ToString().Contains("Round") ? round : square);
+                }
+                PlayerSettings.SetPlatformIcons(android, kind, icons);
+            }
+        }
+
+        private static Texture2D LoadIconTexture(string path)
+        {
+            ConfigureCrispTexture(path, Vector4.zero, TextureImporterType.Default);
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+        }
+
+        /// <summary>Edge vignette for low health: 64x64 with a 24 px sliced border and an empty centre.</summary>
+        public static Sprite LoadVignetteSprite()
+        {
+            const string path = "Assets/Art/UI/UI_Vignette_Edge.png";
+            ConfigureCrispTexture(path, new Vector4(24f, 24f, 24f, 24f), TextureImporterType.Sprite);
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        private static void ConfigureCrispTexture(string path, Vector4 border, TextureImporterType type)
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) throw new System.IO.FileNotFoundException($"Missing texture at {path}");
+
+            importer.textureType = type;
+            if (type == TextureImporterType.Sprite)
+            {
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 16f;
+                importer.spriteBorder = border;
+                var settings = new TextureImporterSettings();
+                importer.ReadTextureSettings(settings);
+                settings.spriteMeshType = SpriteMeshType.FullRect;
+                importer.SetTextureSettings(settings);
+            }
+            importer.npotScale = TextureImporterNPOTScale.None;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+        }
+
         private static void ConfigureProjectSettings()
         {
             PlayerSettings.companyName = "HellFall Studio";
@@ -138,6 +200,7 @@ namespace HellFall.Editor
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
             PlayerSettings.iOS.hideHomeButton = false;
+            AssignAppIcons();
 
             // SpriteAtlas V2 packing mode
             EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2;
@@ -1919,6 +1982,7 @@ namespace HellFall.Editor
             // Biome transition banner
             var banner = CreateNineSlice("BiomeBanner", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.78f), new Vector2(288f, 44f));
             var bannerTxt = CreateText("BiomeBannerText", banner.transform, "FORGOTTEN CAVERNS", 13.5f, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(270f, 28f));
+            FitBannerText(bannerTxt);
             banner.SetActive(false);
 
             // Top-center Boss Warden Health Bar (P1.3, hidden outside boss fights)
@@ -2378,8 +2442,10 @@ namespace HellFall.Editor
             var shakeToggleBtn = CreateButton("ScreenShakeBtn", sCard, art.uiButtonSecondary, "SCREEN SHAKE: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.315f), new Vector2(268f, 36f));
             var hapticsToggleBtn = CreateButton("HapticsBtn", sCard, art.uiButtonSecondary, "VIBRATION: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.235f), new Vector2(268f, 36f));
             var touchToggleBtn = CreateButton("TouchModeBtn", sCard, art.uiButtonSecondary, "TOUCH: DRAG / SWIPE", 11.5f, ColGold, new Vector2(0.5f, 0.155f), new Vector2(268f, 36f));
-            var sCloseBtn = CreateButton("CloseButton", sCard, art.uiButtonPrimary, "BACK", 14, ColUiLight, new Vector2(0.5f, 0.065f), new Vector2(164f, 38f));
+            var sCloseBtn = CreateButton("CloseButton", sCard, art.uiButtonPrimary, "BACK", 14, ColUiLight, new Vector2(0.70f, 0.065f), new Vector2(128f, 38f));
+            var creditsOpenBtn = CreateCreditsOpenButton(sCard, art);
             settingsPanel.SetActive(false);
+            var creditsPanel = CreateCreditsPanel(safeGo.transform, art, out var creditsCloseBtn);
 
             // ===== RECORDS & ACHIEVEMENTS PANEL =====
             var statsPanel = CreateOverlayPanel("StatsPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 542f));
@@ -2541,6 +2607,7 @@ namespace HellFall.Editor
 
             // ===== FULLSCREEN FEEDBACK OVERLAYS (Fade / Damage / Milestone / Low HP) =====
             var lowHpImg = CreateFullOverlay("LowHealthVignette", canvasGo.transform, new Color(1f, 0.27f, 0.37f, 0f));
+            ApplyVignetteSprite(lowHpImg);
             var dmgFlashImg = CreateFullOverlay("DamageFlashOverlay", canvasGo.transform, new Color(1f, 0.27f, 0.37f, 0f));
             var mileFlashImg = CreateFullOverlay("MilestoneFlashOverlay", canvasGo.transform, new Color(0.38f, 0.85f, 0.91f, 0f));
             var fadeImg = CreateFullOverlay("ScreenFadeOverlay", canvasGo.transform, new Color(0.063f, 0.075f, 0.149f, 0f));
@@ -2555,6 +2622,7 @@ namespace HellFall.Editor
             uiSo.FindProperty("upgradesPanel").objectReferenceValue = upgradesPanel;
             uiSo.FindProperty("loadoutPanel").objectReferenceValue = loadoutPanel;
             uiSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
+            uiSo.FindProperty("creditsPanel").objectReferenceValue = creditsPanel;
             uiSo.FindProperty("statsPanel").objectReferenceValue = statsPanel;
             uiSo.FindProperty("tutorialPanel").objectReferenceValue = tutorialPanel;
             uiSo.FindProperty("dailyHubPanel").objectReferenceValue = dailyPanel;
@@ -2727,6 +2795,8 @@ namespace HellFall.Editor
             uiSo.FindProperty("loadoutCategoryBanner").objectReferenceValue = loadoutCategoryBanner;
 
             uiSo.FindProperty("settingsCloseButton").objectReferenceValue = sCloseBtn;
+            uiSo.FindProperty("creditsOpenButton").objectReferenceValue = creditsOpenBtn;
+            uiSo.FindProperty("creditsCloseButton").objectReferenceValue = creditsCloseBtn;
             uiSo.FindProperty("masterSlider").objectReferenceValue = masterSlider;
             uiSo.FindProperty("masterValueText").objectReferenceValue = masterValTxt;
             uiSo.FindProperty("musicSlider").objectReferenceValue = musicSlider;
@@ -2938,6 +3008,49 @@ namespace HellFall.Editor
             dim.color = ColOverlayDim;
             CreateNineSlice("Card", overlay.transform, frameSprite, new Vector2(0.5f, 0.5f), cardSize);
             return overlay;
+        }
+
+        public static UnityEngine.UI.Button CreateCreditsOpenButton(Transform settingsCard, ArtLibrary art)
+        {
+            return CreateButton("CreditsButton", settingsCard, art.uiButtonSecondary, "CREDITS", 12f, ColUiLight, new Vector2(0.30f, 0.065f), new Vector2(128f, 38f));
+        }
+
+        /// <summary>Credits page. The CC BY 4.0 lines are a licence requirement: keep author, source, licence and "edited".</summary>
+        public static GameObject CreateCreditsPanel(Transform parent, ArtLibrary art, out UnityEngine.UI.Button closeButton)
+        {
+            var panel = CreateOverlayPanel("CreditsPanel", parent, art.uiPanelDark, new Vector2(332f, 440f));
+            var card = panel.transform.GetChild(0);
+            CreateText("CreditsTitle", card, "CREDITS", 19f, ColUiLight, new Vector2(0.5f, 0.92f), new Vector2(180f, 30f));
+            CreateText("CreditsSoundHeader", card, "SOUND RECORDING", 11f, ColGold, new Vector2(0.5f, 0.835f), new Vector2(296f, 20f));
+            CreateText("CreditsSoundBody", card,
+                "\"210523_1598_FR_Blizzard.wav\" by kevp888\nfreesound.org/people/kevp888/sounds/573290\nLicensed under CC BY 4.0\ncreativecommons.org/licenses/by/4.0\nEdited and looped for this game.",
+                8.6f, ColUiLight, new Vector2(0.5f, 0.70f), new Vector2(300f, 92f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+            CreateText("CreditsThanksHeader", card, "MORE SOUNDS (CC0)", 11f, ColGold, new Vector2(0.5f, 0.535f), new Vector2(296f, 20f));
+            CreateText("CreditsThanksBody", card,
+                "Electroviolence, corkob, Nox_Sound, Flamiffer, shelbyshark, burning-mir, JapanYoshiTheGamer, Aeonemi, martinimeniscus",
+                8.6f, ColUiLight, new Vector2(0.5f, 0.43f), new Vector2(290f, 64f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+            CreateText("CreditsVoiceHeader", card, "ANNOUNCER VOICE", 11f, ColGold, new Vector2(0.5f, 0.31f), new Vector2(296f, 20f));
+            CreateText("CreditsVoiceBody", card, "Generated with Fish Audio", 8.6f, ColUiLight, new Vector2(0.5f, 0.255f), new Vector2(290f, 20f));
+            closeButton = CreateButton("CloseButton", card, art.uiButtonPrimary, "BACK", 14f, ColUiLight, new Vector2(0.5f, 0.085f), new Vector2(164f, 38f));
+            panel.SetActive(false);
+            return panel;
+        }
+
+        // Long boss names must shrink instead of running past the banner frame.
+        public static void FitBannerText(TMPro.TMP_Text text)
+        {
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 7f;
+            text.fontSizeMax = 13.5f;
+            text.rectTransform.sizeDelta = new Vector2(256f, 32f);
+        }
+
+        public static void ApplyVignetteSprite(UnityEngine.UI.Image overlay)
+        {
+            overlay.sprite = LoadVignetteSprite();
+            overlay.type = UnityEngine.UI.Image.Type.Sliced;
+            overlay.fillCenter = false;
+            overlay.pixelsPerUnitMultiplier = 3f;
         }
 
         private static UnityEngine.UI.Image CreateFullOverlay(string name, Transform parent, Color col)

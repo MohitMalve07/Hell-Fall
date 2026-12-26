@@ -15,7 +15,7 @@ All audio in HELL FALL is either originally synthesized for this project, genera
 
 ### Required CC BY Attributions
 
-- "210523_1598_FR_Blizzard.wav" by kevp888 (https://freesound.org/people/kevp888/sounds/573290), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- "210523_1598_FR_Blizzard.wav" by kevp888 (https://freesound.org/people/kevp888/sounds/573290), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Edited and looped for this game. Shown in the game under Settings > Credits; repeat it in the store description.
 
 ## Reused Shared Library Assets (All CC0 1.0 — Unmodified Originals)
 
@@ -33,4 +33,4 @@ All audio in HELL FALL is either originally synthesized for this project, genera
 
 ## Original Synthesis
 
-- All 5 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 33 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.
+- All 5 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 37 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.

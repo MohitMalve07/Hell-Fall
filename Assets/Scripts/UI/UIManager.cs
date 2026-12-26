@@ -108,6 +108,7 @@ namespace HellFall
             public Sprite Icon;
             public Color Accent;
             public bool IsAvatarUnlock;
+            public bool Silent;
         }
 
         [Header("Root Panels")]
@@ -120,6 +121,7 @@ namespace HellFall
         [SerializeField] private GameObject upgradesPanel;
         [SerializeField] private GameObject loadoutPanel;
         [SerializeField] private GameObject settingsPanel;
+        [SerializeField] private GameObject creditsPanel;
         [SerializeField] private GameObject statsPanel;
         [SerializeField] private GameObject tutorialPanel;
         [SerializeField] private GameObject dailyHubPanel;
@@ -280,6 +282,8 @@ namespace HellFall
 
         [Header("Settings Panel")]
         [SerializeField] private UnityEngine.UI.Button settingsCloseButton;
+        [SerializeField] private UnityEngine.UI.Button creditsOpenButton;
+        [SerializeField] private UnityEngine.UI.Button creditsCloseButton;
         [SerializeField] private UnityEngine.UI.Slider masterSlider;
         [SerializeField] private TMPro.TMP_Text masterValueText;
         [SerializeField] private UnityEngine.UI.Slider musicSlider;
@@ -332,6 +336,21 @@ namespace HellFall
         private Coroutine _countUpRoutine;
         private Coroutine _bannerPopRoutine;
         private Coroutine _toastRoutine;
+        private Coroutine _gameOverRevealRoutine;
+        private RunSummary _lastRunSummary;
+
+        // Time between death and the game over card, so the death animation and explosion are seen first.
+        private const float GameOverRevealDelay = 0.8f;
+        private const float GameOverAnnouncerDelay = 0.45f;
+        // Just under the HUD pills and the buff strip.
+        private const float ToastInRunY = -94f;
+        private const float ToastMenuY = -14f;
+        private const float ToastInRunScale = 0.85f;
+        // Above the GAME OVER title, which is only about 55 units from the top on 16:9 screens.
+        private const float ToastGameOverY = -3f;
+        private const float ToastGameOverScale = 0.75f;
+        private const float ToastMinReadSeconds = 1.2f;
+        private const float ToastAfterAnnouncerDelay = 0.9f;
 
         public bool IsPauseSettingsOpen => settingsPanel != null && settingsPanel.activeSelf && _settingsOpenedFromPause;
         public bool IsConfirmRestartOpen => confirmRestartPanel != null && confirmRestartPanel.activeSelf;
@@ -445,7 +464,7 @@ namespace HellFall
                 bool showLow = _isLowHealth && gameplayHudPanel != null && gameplayHudPanel.activeSelf;
                 if (showLow)
                 {
-                    float a = 0.14f + 0.12f * (0.5f + 0.5f * Mathf.Sin(t * 5.5f));
+                    float a = 0.26f + 0.20f * (0.5f + 0.5f * Mathf.Sin(t * 5.5f));
                     lowHealthVignette.color = new Color(1f, 0.27f, 0.37f, a);
                     if (!lowHealthVignette.gameObject.activeSelf) lowHealthVignette.gameObject.SetActive(true);
                 }
@@ -491,6 +510,8 @@ namespace HellFall
             if (upgradesCloseButton != null) upgradesCloseButton.onClick.AddListener(CloseSubPanelsWithSound);
             if (loadoutCloseButton != null) loadoutCloseButton.onClick.AddListener(CloseSubPanelsWithSound);
             if (settingsCloseButton != null) settingsCloseButton.onClick.AddListener(CloseSettingsWithSound);
+            if (creditsOpenButton != null) creditsOpenButton.onClick.AddListener(OpenCreditsPanel);
+            if (creditsCloseButton != null) creditsCloseButton.onClick.AddListener(CloseCreditsWithSound);
             if (statsCloseButton != null) statsCloseButton.onClick.AddListener(CloseSubPanelsWithSound);
 
             if (loadoutTabSkinsBtn != null) loadoutTabSkinsBtn.onClick.AddListener(() => SelectLoadoutTab(0));
@@ -735,7 +756,7 @@ namespace HellFall
             if (!string.IsNullOrEmpty(savedPath))
             {
                 if (shareCardLabel != null) shareCardLabel.text = "SAVED!";
-                EnqueueCustomToast("RUN CARD SAVED!", "540x540 PIXEL CARD READY", gm.Art?.uiIconTrophy, ColCyan);
+                EnqueueCustomToast("RUN CARD SAVED!", "540x540 PIXEL CARD READY", gm.Art?.uiIconTrophy, ColCyan, silent: true);
             }
         }
 
@@ -804,7 +825,6 @@ namespace HellFall
         private void HandleBountyCompleted(string title, int rewardCoins)
         {
             var art = GameManager.Instance?.Art;
-            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
             EnqueueCustomToast($"BOUNTY: {title}", $"+{rewardCoins} G CLAIMED!", art?.uiIconCoin, ColGold);
             RefreshDailyHubPanel();
         }
@@ -825,13 +845,14 @@ namespace HellFall
             }
         }
 
-        private void EnqueueCustomToast(string title, string subtitle, Sprite icon, Color accent)
+        private void EnqueueCustomToast(string title, string subtitle, Sprite icon, Color accent, bool silent = false)
         {
             _toastQueue.Enqueue(new ToastEntry
             {
                 Title = title,
                 Subtitle = subtitle,
                 Icon = icon,
+                Silent = silent,
                 Accent = accent,
                 IsAvatarUnlock = false
             });
@@ -904,6 +925,21 @@ namespace HellFall
                 pausePanel.SetActive(true);
                 PopCard(pausePanel);
             }
+            GameEvents.RaiseSfxRequested(SfxType.UiBack);
+        }
+
+        // Opens on top of Settings, which stays open underneath so BACK returns to it.
+        public void OpenCreditsPanel()
+        {
+            if (creditsPanel == null) return;
+            creditsPanel.SetActive(true);
+            PopCard(creditsPanel);
+            GameEvents.RaiseSfxRequested(SfxType.UiClick);
+        }
+
+        private void CloseCreditsWithSound()
+        {
+            if (creditsPanel != null) creditsPanel.SetActive(false);
             GameEvents.RaiseSfxRequested(SfxType.UiBack);
         }
 
@@ -1085,6 +1121,7 @@ namespace HellFall
             if (upgradesPanel != null) upgradesPanel.SetActive(false);
             if (loadoutPanel != null) loadoutPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (creditsPanel != null) creditsPanel.SetActive(false);
             if (statsPanel != null) statsPanel.SetActive(false);
             if (tutorialPanel != null) tutorialPanel.SetActive(false);
             if (dailyHubPanel != null) dailyHubPanel.SetActive(false);
@@ -1096,6 +1133,11 @@ namespace HellFall
             if (confirmRestartPanel != null && confirmRestartPanel.activeSelf)
             {
                 CancelConfirmRestart();
+                return true;
+            }
+            if (creditsPanel != null && creditsPanel.activeSelf)
+            {
+                CloseCreditsWithSound();
                 return true;
             }
             if (settingsPanel != null && settingsPanel.activeSelf)
@@ -1139,10 +1181,16 @@ namespace HellFall
                     PopCard(pausePanel);
                 }
             }
+            if (_gameOverRevealRoutine != null)
+            {
+                StopCoroutine(_gameOverRevealRoutine);
+                _gameOverRevealRoutine = null;
+            }
             if (gameOverPanel != null)
             {
                 gameOverPanel.SetActive(state == GameState.GameOver);
-                if (state == GameState.GameOver) PopCard(gameOverPanel);
+                if (state == GameState.GameOver && isActiveAndEnabled)
+                    _gameOverRevealRoutine = StartCoroutine(GameOverRevealRoutine());
             }
 
             RefreshTouchControlsVisibility(state);
@@ -1176,6 +1224,47 @@ namespace HellFall
             }
         }
 
+        /// <summary>Holds the invisible game over card until the death animation has played, then pops it in with its sounds.</summary>
+        private IEnumerator GameOverRevealRoutine()
+        {
+            var group = gameOverPanel.GetComponent<CanvasGroup>();
+            SetGroupVisible(group, false);
+            yield return WaitUnscaled(GameOverRevealDelay);
+
+            SetGroupVisible(group, true);
+            PopCard(gameOverPanel);
+            GameEvents.RaiseSfxRequested(SfxType.GameOver);
+            if (_countUpRoutine != null) StopCoroutine(_countUpRoutine);
+            _countUpRoutine = StartCoroutine(CountUpGameOverRoutine(_lastRunSummary));
+            if (_lastRunSummary.IsNewBest && GameManager.Instance?.Player != null)
+                BiomeAtmosphereController.Instance?.EmitCelebrationCone(GameManager.Instance.Player.transform.position);
+
+            yield return WaitUnscaled(GameOverAnnouncerDelay);
+            GameEvents.RaiseSfxRequested(SfxType.AnnouncerGameOver);
+
+            // Toasts stay queued until this routine ends, so their sound does not cover the sting or the announcer.
+            yield return WaitUnscaled(ToastAfterAnnouncerDelay);
+            _gameOverRevealRoutine = null;
+        }
+
+        private static void SetGroupVisible(CanvasGroup group, bool visible)
+        {
+            if (group == null) return;
+            group.alpha = visible ? 1f : 0f;
+            group.interactable = visible;
+            group.blocksRaycasts = visible;
+        }
+
+        // A long frame (such as the save at death) counts as at most 50 ms, so it cannot skip the wait.
+        private static IEnumerator WaitUnscaled(float seconds)
+        {
+            while (seconds > 0f)
+            {
+                yield return null;
+                seconds -= Mathf.Min(0.05f, Time.unscaledDeltaTime);
+            }
+        }
+
         private void HandleAchievementUnlocked(string id, string title, int coins, string itemName)
         {
             var catalog = ProgressionService.Instance?.Catalog;
@@ -1198,23 +1287,15 @@ namespace HellFall
             Color accent = isAvatar ? avatar.accentColor : ColGold;
             Sprite icon = isAvatar ? avatar.GetPortrait(art) : art?.uiIconTrophy;
 
-            // Celebratory unlock SFX & visual effects
-            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+            // The unlock sound and flash play when the toast is shown (see ToastQueueRoutine).
             if (isAvatar)
             {
-                GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
-                MobileHaptics.MediumImpact();
-                TriggerMilestoneFlash(accent);
                 var player = GameManager.Instance?.Player;
                 if (player != null && GameManager.Instance.CurrentState == GameState.Playing)
                 {
                     VfxManager.Instance?.Spawn(VfxType.PowerupActivate, player.transform.position);
                     BiomeAtmosphereController.Instance?.EmitBurst(player.transform.position, accent, 18, 4.2f);
                 }
-            }
-            else
-            {
-                TriggerMilestoneFlash(ColGold);
             }
 
             _toastQueue.Enqueue(new ToastEntry
@@ -1229,11 +1310,32 @@ namespace HellFall
                 _toastRoutine = StartCoroutine(ToastQueueRoutine());
         }
 
+        /// <summary>Toasts wait while a boss, a banner, the pause menu or the death pause needs the same space.</summary>
+        private bool IsToastBlocked()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) return false;
+            switch (gm.CurrentState)
+            {
+                case GameState.Paused: return true;
+                case GameState.GameOver: return _gameOverRevealRoutine != null || gameOverPanel == null || !gameOverPanel.activeSelf;
+                case GameState.Playing: return _bannerTimer > 0f || (bossBarRoot != null && bossBarRoot.activeSelf);
+                default: return false;
+            }
+        }
+
         private IEnumerator ToastQueueRoutine()
         {
+            bool isRepeat = false;
             while (_toastQueue.Count > 0 && achievementToastRoot != null)
             {
-                var item = _toastQueue.Dequeue();
+                while (IsToastBlocked()) yield return null;
+                if (_toastQueue.Count == 0) break;
+
+                var state = GameManager.Instance != null ? GameManager.Instance.CurrentState : GameState.MainMenu;
+                bool inRun = state == GameState.Playing;
+                bool onGameOver = state == GameState.GameOver;
+                var item = _toastQueue.Peek();
                 if (achievementToastTitle != null)
                 {
                     achievementToastTitle.text = item.Title;
@@ -1255,10 +1357,27 @@ namespace HellFall
                     achievementToastIcon.rectTransform.localScale = Vector3.one * 0.72f;
                 }
 
+                if (!achievementToastRoot.TryGetComponent(out CanvasGroup toastGroup))
+                    toastGroup = achievementToastRoot.gameObject.AddComponent<CanvasGroup>();
+                toastGroup.blocksRaycasts = false;
+                achievementToastRoot.localScale = Vector3.one * (inRun ? ToastInRunScale : onGameOver ? ToastGameOverScale : 1f);
+
+                if (!item.Silent && !isRepeat) GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+                if (item.IsAvatarUnlock && !isRepeat)
+                {
+                    GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
+                    MobileHaptics.MediumImpact();
+                }
+                if (inRun && !isRepeat) TriggerMilestoneFlash(item.IsAvatarUnlock ? item.Accent : ColGold);
+
+                // In a run the toast fades in below the HUD; sliding from the top edge would cross the hearts and depth.
+                float shownY = inRun ? ToastInRunY : onGameOver ? ToastGameOverY : ToastMenuY;
+                float hiddenY = inRun ? ToastInRunY - 10f : 72f;
                 achievementToastRoot.gameObject.SetActive(true);
                 yield return JuiceEase.Tween(0.28f, p =>
                 {
-                    achievementToastRoot.anchoredPosition = new Vector2(0f, Mathf.Lerp(72f, -14f, p));
+                    toastGroup.alpha = inRun ? Mathf.Clamp01(p) : 1f;
+                    achievementToastRoot.anchoredPosition = new Vector2(0f, Mathf.Lerp(hiddenY, shownY, p));
                     if (achievementToastIcon != null)
                     {
                         float s = Mathf.LerpUnclamped(0.72f, 1.0f, p);
@@ -1267,18 +1386,25 @@ namespace HellFall
                 }, JuiceEase.OutBack, true);
 
                 float hold = item.IsAvatarUnlock ? 3.0f : 2.4f;
-                while (hold > 0f)
+                float shownSeconds = 0f;
+                while (hold > 0f && !IsToastBlocked())
                 {
+                    shownSeconds += Time.unscaledDeltaTime;
                     hold -= Time.unscaledDeltaTime;
                     yield return null;
                 }
 
                 yield return JuiceEase.Tween(0.22f, p =>
                 {
-                    achievementToastRoot.anchoredPosition = new Vector2(0f, Mathf.Lerp(-14f, 72f, p));
+                    toastGroup.alpha = inRun ? 1f - Mathf.Clamp01(p) : 1f;
+                    achievementToastRoot.anchoredPosition = new Vector2(0f, Mathf.Lerp(shownY, hiddenY, p));
                 }, JuiceEase.OutCubic, true);
 
                 achievementToastRoot.gameObject.SetActive(false);
+
+                // A boss, banner, pause or death can cut a toast short; show it again later if it was barely readable.
+                isRepeat = hold > 0f && shownSeconds < ToastMinReadSeconds;
+                if (!isRepeat) _toastQueue.Dequeue();
             }
             _toastRoutine = null;
         }
@@ -1528,12 +1654,6 @@ namespace HellFall
             if (shareCardLabel != null) shareCardLabel.text = "SHARE";
 
             if (goNewBestBadge != null) goNewBestBadge.SetActive(summary.IsNewBest);
-            if (summary.IsNewBest)
-            {
-                TriggerMilestoneFlash(BiomeAtmosphereController.Hex(0xFFC857));
-                if (GameManager.Instance?.Player != null)
-                    BiomeAtmosphereController.Instance?.EmitCelebrationCone(GameManager.Instance.Player.transform.position);
-            }
 
             if (goDeltaText != null)
             {
@@ -1576,11 +1696,10 @@ namespace HellFall
             // Next Goal Spotlight Card (P0.1 retention pull!)
             RefreshGameOverNextGoal(summary);
 
+            // The count-up starts when GameOverRevealRoutine shows the card.
             if (_countUpRoutine != null) StopCoroutine(_countUpRoutine);
-            if (isActiveAndEnabled)
-                _countUpRoutine = StartCoroutine(CountUpGameOverRoutine(summary));
-            else
-                ApplyGameOverValues(summary, 1f);
+            _lastRunSummary = summary;
+            ApplyGameOverValues(summary, isActiveAndEnabled ? 0f : 1f);
         }
 
         private void RefreshGameOverNextGoal(RunSummary summary)
@@ -1936,6 +2055,7 @@ namespace HellFall
                     wpnEquipOrUnlockLabel.color = ColUiLight;
                     wpnEquipOrUnlockBtn.interactable = true;
                 }
+                DeniedTapFeedback.Set(wpnEquipOrUnlockBtn, !isUnlocked && !wpnEquipOrUnlockBtn.interactable, wpnEquipOrUnlockLabel);
             }
 
             if (wpnUpgradeBtn != null && wpnUpgradeLabel != null)
@@ -1958,6 +2078,7 @@ namespace HellFall
                     wpnUpgradeLabel.color = ColGold;
                     wpnUpgradeBtn.interactable = save.totalCoins >= nextStep.coinCost;
                 }
+                DeniedTapFeedback.Set(wpnUpgradeBtn, !wpnUpgradeBtn.interactable && (!isUnlocked || nextStep != null), wpnUpgradeLabel);
             }
 
             if (wpnVariantBtn != null && wpnVariantLabel != null)
@@ -1986,6 +2107,7 @@ namespace HellFall
                         wpnVariantLabel.color = ColGold;
                         wpnVariantBtn.interactable = isUnlocked && save.totalCoins >= variant.coinCost;
                     }
+                    DeniedTapFeedback.Set(wpnVariantBtn, !wpnVariantBtn.interactable, wpnVariantLabel);
                 }
             }
         }
@@ -2036,6 +2158,7 @@ namespace HellFall
                         card.costText.color = ColMuted;
                     }
                     if (card.buyButton != null) card.buyButton.interactable = false;
+                    DeniedTapFeedback.Set(card.buyButton, true, card.costText);
                 }
                 else
                 {
@@ -2055,6 +2178,7 @@ namespace HellFall
                         card.costText.color = cost < 0 ? ColCyan : ColGold;
                     }
                     if (card.buyButton != null) card.buyButton.interactable = cost >= 0 && save.totalCoins >= cost;
+                    DeniedTapFeedback.Set(card.buyButton, cost >= 0 && save.totalCoins < cost, card.costText);
                 }
             }
         }
@@ -2169,6 +2293,7 @@ namespace HellFall
                     if (row.actionButton != null)
                     {
                         row.actionButton.interactable = unlocked && !equipped;
+                        DeniedTapFeedback.Set(row.actionButton, !unlocked && !equipped, row.actionLabel);
                         var btnImg = row.actionButton.targetGraphic as UnityEngine.UI.Image;
                         if (btnImg != null && art != null)
                         {
@@ -2197,7 +2322,10 @@ namespace HellFall
                         row.actionLabel.color = equipped ? ColCyan : unlocked ? ColUiLight : mileMet ? ColGold : ColMuted;
                     }
                     if (row.actionButton != null)
+                    {
                         row.actionButton.interactable = !equipped && (unlocked || (mileMet && save.totalCoins >= perk.coinCost));
+                        DeniedTapFeedback.Set(row.actionButton, !equipped && !row.actionButton.interactable, row.actionLabel);
+                    }
                 }
                 else
                 {
@@ -2220,7 +2348,10 @@ namespace HellFall
                         row.actionLabel.color = equipped ? ColCyan : unlocked ? ColUiLight : ColGold;
                     }
                     if (row.actionButton != null)
+                    {
                         row.actionButton.interactable = !equipped && (unlocked || freeReady || save.totalCoins >= item.coinCost);
+                        DeniedTapFeedback.Set(row.actionButton, !equipped && !row.actionButton.interactable, row.actionLabel);
+                    }
                 }
             }
         }

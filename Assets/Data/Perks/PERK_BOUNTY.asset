@@ -17,7 +17,7 @@ MonoBehaviour:
   description: +1 extra coin on Stomp kills
   milestoneHint: 25 lifetime stomps
   effectType: 3
-  coinCost: 260
+  coinCost: 355
   unlockedByDefault: 0
   requiredDepth: 0
   requiredUnlockedWeapons: 0

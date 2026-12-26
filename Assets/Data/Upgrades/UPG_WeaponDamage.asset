@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Boost all weapon damage
   effectFormat: +{0}% DMG
   maxLevel: 5
-  baseCost: 65
+  baseCost: 90
   costMultiplier: 2
   valuePerLevel: 0.08
   secondaryValuePerLevel: 0

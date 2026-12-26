@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Ricochet Gun
   description: Orbs bounce off walls and ledges.
   unlockedByDefault: 0
-  unlockCost: 420
+  unlockCost: 570
   baseDamage: 1.35
   fireInterval: 0.34
   projectileSpeed: 13.5

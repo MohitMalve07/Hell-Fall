@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Start run with 1 Shield
   milestoneHint: Reach 250 m
   effectType: 1
-  coinCost: 120
+  coinCost: 165
   unlockedByDefault: 0
   requiredDepth: 250
   requiredUnlockedWeapons: 0

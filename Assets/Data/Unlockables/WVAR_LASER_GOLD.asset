@@ -15,11 +15,11 @@ MonoBehaviour:
   id: WVAR_LASER_GOLD
   kind: 2
   displayName: Prismatic Gold
-  milestoneHint: Free at Lv 5 MAX or 400 G
+  milestoneHint: Free at Lv 5 MAX or 545 G
   targetWeapon: 3
   primaryTint: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
   secondaryTint: {r: 1, g: 1, b: 1, a: 1}
-  coinCost: 400
+  coinCost: 545
   unlockedByDefault: 0
   requiredDepth: 0
   requiredLifetimeStomps: 0

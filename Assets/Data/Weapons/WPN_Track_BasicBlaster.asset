@@ -20,7 +20,7 @@ MonoBehaviour:
   steps:
   - title: HIGH VELOCITY
     summary: +10% DMG, +10% BOLT SPEED
-    coinCost: 100
+    coinCost: 135
     damageBonusPct: 0.1
     fireRateBonusPct: 0
     speedBonusPct: 0.1
@@ -38,7 +38,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: TWIN PULSE
     summary: EVERY 4TH SHOT FIRES TWIN BOLTS
-    coinCost: 200
+    coinCost: 270
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     twinPulseEveryN: 4
   - title: RAPID CYCLING
     summary: +10% FIRE RATE
-    coinCost: 380
+    coinCost: 515
     damageBonusPct: 0
     fireRateBonusPct: 0.1
     speedBonusPct: 0
@@ -74,7 +74,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: ARMOR PIERCER
     summary: +1 PIERCE THROUGH ENEMIES
-    coinCost: 680
+    coinCost: 925
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0

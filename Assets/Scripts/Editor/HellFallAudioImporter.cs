@@ -190,6 +190,9 @@ namespace HellFall.Editor
                 Entry(SfxType.FallingRock,       "Assets/Audio/SFX/Hazards/SFX_Hazard_FallingRock.wav",     AudioBus.Sfx, 0.76f, 0.92f, 1.08f, 0.140f, 2, 115),
                 Entry(SfxType.LaserActivate,     "Assets/Audio/SFX/Hazards/SFX_Hazard_LaserActivate.wav",   AudioBus.Sfx, 0.74f, 0.95f, 1.05f, 0.160f, 2, 120),
                 Entry(SfxType.PlatformCrumble,   "Assets/Audio/SFX/Hazards/SFX_Hazard_PlatformCrumble.wav", AudioBus.Sfx, 0.72f, 0.92f, 1.08f, 0.120f, 2, 105),
+                Entry(SfxType.EnemyWarning,      "Assets/Audio/SFX/Enemies/SFX_Enemy_Warning.wav",       AudioBus.Sfx, 0.30f, 0.98f, 1.03f, 0.180f, 2, 120),
+                Entry(SfxType.BossWarning,       "Assets/Audio/SFX/Enemies/SFX_Boss_Warning.wav",        AudioBus.Sfx, 0.80f, 1.00f, 1.00f, 0.300f, 1, 160),
+                Entry(SfxType.HazardWarning,     "Assets/Audio/SFX/Hazards/SFX_Hazard_Warning.wav",      AudioBus.Sfx, 0.46f, 0.98f, 1.02f, 0.200f, 2, 125),
                 Entry(SfxType.CrushSlam,         "Assets/Audio/SFX/Hazards/SFX_Hazard_CrushSlam.wav",       AudioBus.Sfx, 0.82f, 0.94f, 1.04f, 0.220f, 1, 130),
 
                 // Pickups
@@ -201,6 +204,7 @@ namespace HellFall.Editor
                 // UI
                 Entry(SfxType.UiClick,           "Assets/Audio/SFX/UI/SFX_UI_Click.wav",                    AudioBus.Ui,  0.72f, 0.98f, 1.02f, 0.040f, 2, 180),
                 Entry(SfxType.UiBack,            "Assets/Audio/SFX/UI/SFX_UI_Back.wav",                     AudioBus.Ui,  0.72f, 1.00f, 1.00f, 0.040f, 2, 180),
+                Entry(SfxType.UiDenied,          "Assets/Audio/SFX/UI/SFX_UI_Denied.wav",                   AudioBus.Ui,  0.50f, 1.00f, 1.00f, 0.120f, 1, 185),
                 Entry(SfxType.UiPurchase,        "Assets/Audio/SFX/UI/SFX_UI_Purchase.wav",                 AudioBus.Ui,  0.86f, 1.00f, 1.00f, 0.080f, 1, 190),
                 Entry(SfxType.BiomeTransition,   "Assets/Audio/SFX/UI/SFX_UI_BiomeTransition.wav",          AudioBus.Ui,  0.80f, 1.00f, 1.00f, 0.400f, 1, 185),
                 Entry(SfxType.GameOver,          "Assets/Audio/SFX/UI/SFX_UI_GameOver.wav",                 AudioBus.Ui,  0.90f, 1.00f, 1.00f, 0.250f, 1, 240),

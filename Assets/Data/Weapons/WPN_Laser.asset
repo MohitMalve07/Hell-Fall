@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Laser
   description: Continuous piercing cyan beam.
   unlockedByDefault: 0
-  unlockCost: 620
+  unlockCost: 845
   baseDamage: 1.1
   fireInterval: 0.08
   projectileSpeed: 16

@@ -15,11 +15,11 @@ MonoBehaviour:
   id: TRAIL_FROST
   kind: 1
   displayName: Frost Nova
-  milestoneHint: Free at 1,500 m or 300 G
+  milestoneHint: Free at 1,500 m or 410 G
   targetWeapon: 0
   primaryTint: {r: 0.60784316, g: 0.89411765, b: 0.9607843, a: 1}
   secondaryTint: {r: 1, g: 1, b: 1, a: 1}
-  coinCost: 300
+  coinCost: 410
   unlockedByDefault: 0
   requiredDepth: 1500
   requiredLifetimeStomps: 0

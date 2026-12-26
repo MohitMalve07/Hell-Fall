@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
   weaponType: 4
   unlockDepthMeters: 750
-  milestoneCoinCost: 420
-  earlyBuyCoinCost: 630
+  milestoneCoinCost: 570
+  earlyBuyCoinCost: 855
   tacticalRole: Bank shots off walls
   steps:
   - title: CHARGED ORBS
     summary: +10% ORB DMG
-    coinCost: 170
+    coinCost: 230
     damageBonusPct: 0.1
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -38,7 +38,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: KINETIC WALL
     summary: +1 EXTRA BOUNCE (3)
-    coinCost: 335
+    coinCost: 455
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0
@@ -56,7 +56,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: LONG ECHO
     summary: +15% ORB SPEED & LIFETIME
-    coinCost: 580
+    coinCost: 790
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0.15
@@ -74,7 +74,7 @@ MonoBehaviour:
     twinPulseEveryN: 0
   - title: ECHO SURGE
     summary: +25% DMG AFTER 1ST BOUNCE
-    coinCost: 960
+    coinCost: 1305
     damageBonusPct: 0
     fireRateBonusPct: 0
     speedBonusPct: 0

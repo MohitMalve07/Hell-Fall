@@ -18,7 +18,7 @@ MonoBehaviour:
   description: Shorter stomp cooldown
   effectFormat: -{0}s CD
   maxLevel: 4
-  baseCost: 80
+  baseCost: 110
   costMultiplier: 2
   valuePerLevel: 0.1
   secondaryValuePerLevel: 0

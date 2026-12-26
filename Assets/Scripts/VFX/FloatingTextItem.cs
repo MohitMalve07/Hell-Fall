@@ -17,6 +17,9 @@ namespace HellFall
         private float _baseScale;
         private bool _active;
 
+        // JuiceEase.OutBack briefly draws the text about 10% larger than its final size.
+        private const float PopOvershoot = 1.1f;
+
         public bool IsActive => _active;
 
         public void EnsureText()
@@ -24,7 +27,6 @@ namespace HellFall
             if (_tmp != null) return;
             _tmp = gameObject.AddComponent<TMPro.TextMeshPro>();
             _tmp.alignment = TMPro.TextAlignmentOptions.Center;
-            _tmp.fontStyle = TMPro.FontStyles.Bold;
             _tmp.fontSize = 4.2f;
             _tmp.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
             _tmp.sortingOrder = 40;
@@ -37,6 +39,8 @@ namespace HellFall
         public void Play(Vector3 worldPos, string text, Color color, float scale = 1f, float duration = 0.62f, float rise = 0.9f)
         {
             EnsureText();
+            _tmp.text = text;
+            FitToScreen(ref worldPos, ref scale);
             _startPos = worldPos;
             _baseColor = color;
             _elapsed = 0f;
@@ -47,9 +51,22 @@ namespace HellFall
 
             transform.position = worldPos;
             transform.localScale = Vector3.one * (0.25f * _baseScale);
-            _tmp.text = text;
             _tmp.color = color;
             gameObject.SetActive(true);
+        }
+
+        /// <summary>Shrinks text wider than the view, then moves it sideways until all of it is on screen.</summary>
+        private void FitToScreen(ref Vector3 worldPos, ref float scale)
+        {
+            var cam = Camera.main;
+            if (cam == null || !cam.orthographic) return;
+            float halfView = cam.orthographicSize * cam.aspect - 0.25f;
+            float halfText = _tmp.GetPreferredValues(_tmp.text).x * 0.5f * PopOvershoot;
+            if (halfText <= 0f || halfView <= 0f) return;
+            scale = Mathf.Min(scale, halfView / halfText);
+            float room = Mathf.Max(0f, halfView - halfText * scale);
+            float camX = cam.transform.position.x;
+            worldPos.x = Mathf.Clamp(worldPos.x, camX - room, camX + room);
         }
 
         public void Tick(float dt)
