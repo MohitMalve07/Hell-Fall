@@ -26,9 +26,16 @@ namespace HellFall
         [SerializeField] private float fgParallax = 0.90f;
         [SerializeField] private float transitionDuration = 1.8f;
 
+        [Header("Background Contrast Separation")]
+        [SerializeField] private Color farTint = new Color(0.84f, 0.84f, 0.88f, 1f);
+        [SerializeField] private Color midTint = new Color(0.90f, 0.90f, 0.93f, 1f);
+        [SerializeField] private Color fgTint = Color.white;
+
         public bool IsTransitioning { get; private set; }
         public float TransitionProgress { get; private set; } = 1f;
         public BiomeType ActiveBiome { get; private set; } = BiomeType.ForgottenCaverns;
+        public Color FarTint => farTint;
+        public Color MidTint => midTint;
         public SpriteRenderer[] FarTiles => farTiles;
         public SpriteRenderer[] MidTiles => midTiles;
         public SpriteRenderer[] FgTiles => fgTiles;
@@ -109,9 +116,9 @@ namespace HellFall
 
             if (instant || !_initialized)
             {
-                ApplyRing(farTiles, art.bgFar, 1f, true);
-                ApplyRing(midTiles, art.bgMid, 1f, true);
-                ApplyRing(fgTiles, art.fgOverlay, 1f, true);
+                ApplyRing(farTiles, art.bgFar, farTint, 1f, true);
+                ApplyRing(midTiles, art.bgMid, midTint, 1f, true);
+                ApplyRing(fgTiles, art.fgOverlay, fgTint, 1f, true);
                 SetRingEnabled(farFadeTiles, false);
                 SetRingEnabled(midFadeTiles, false);
                 SetRingEnabled(fgFadeTiles, false);
@@ -151,9 +158,9 @@ namespace HellFall
             _pendingMid = art.bgMid;
             _pendingFg = art.fgOverlay;
 
-            ApplyRing(farFadeTiles, _pendingFar, 0f, true);
-            ApplyRing(midFadeTiles, _pendingMid, 0f, true);
-            ApplyRing(fgFadeTiles, _pendingFg, 0f, true);
+            ApplyRing(farFadeTiles, _pendingFar, farTint, 0f, true);
+            ApplyRing(midFadeTiles, _pendingMid, midTint, 0f, true);
+            ApplyRing(fgFadeTiles, _pendingFg, fgTint, 0f, true);
 
             ActiveBiome = biome;
             IsTransitioning = true;
@@ -168,9 +175,9 @@ namespace HellFall
 
         private void CommitPendingToBase()
         {
-            ApplyRing(farTiles, _pendingFar, 1f, true);
-            ApplyRing(midTiles, _pendingMid, 1f, true);
-            ApplyRing(fgTiles, _pendingFg, 1f, true);
+            ApplyRing(farTiles, _pendingFar, farTint, 1f, true);
+            ApplyRing(midTiles, _pendingMid, midTint, 1f, true);
+            ApplyRing(fgTiles, _pendingFg, fgTint, 1f, true);
             SetRingEnabled(farFadeTiles, false);
             SetRingEnabled(midFadeTiles, false);
             SetRingEnabled(fgFadeTiles, false);
@@ -178,23 +185,24 @@ namespace HellFall
             TransitionProgress = 1f;
         }
 
-        private static void ApplyRing(SpriteRenderer[] ring, Sprite sprite, float alpha, bool enabled)
+        private static void ApplyRing(SpriteRenderer[] ring, Sprite sprite, Color tint, float alpha, bool enabled)
         {
             if (ring == null) return;
+            var col = new Color(tint.r, tint.g, tint.b, alpha);
             for (int i = 0; i < ring.Length; i++)
             {
                 var sr = ring[i];
                 if (sr == null) continue;
                 sr.sprite = sprite;
-                sr.color = new Color(1f, 1f, 1f, alpha);
+                sr.color = col;
                 sr.enabled = enabled && sprite != null;
             }
         }
 
-        private static void SetRingAlpha(SpriteRenderer[] ring, float alpha)
+        private static void SetRingAlpha(SpriteRenderer[] ring, Color tint, float alpha)
         {
             if (ring == null) return;
-            var c = new Color(1f, 1f, 1f, alpha);
+            var c = new Color(tint.r, tint.g, tint.b, alpha);
             for (int i = 0; i < ring.Length; i++)
                 if (ring[i] != null) ring[i].color = c;
         }
@@ -215,14 +223,14 @@ namespace HellFall
             float eased = JuiceEase.InOutQuad(TransitionProgress);
 
             // Opaque BG_Far stays 1.0 underneath while incoming fades 0->1 (zero clear-color bleed!)
-            SetRingAlpha(farTiles, 1f);
-            SetRingAlpha(farFadeTiles, eased);
+            SetRingAlpha(farTiles, farTint, 1f);
+            SetRingAlpha(farFadeTiles, farTint, eased);
 
             // Semi-transparent BG_Mid & FG_Overlay crossfade cleanly so overlapping opacity never spikes
-            SetRingAlpha(midTiles, 1f - eased);
-            SetRingAlpha(midFadeTiles, eased);
-            SetRingAlpha(fgTiles, 1f - eased);
-            SetRingAlpha(fgFadeTiles, eased);
+            SetRingAlpha(midTiles, midTint, 1f - eased);
+            SetRingAlpha(midFadeTiles, midTint, eased);
+            SetRingAlpha(fgTiles, fgTint, 1f - eased);
+            SetRingAlpha(fgFadeTiles, fgTint, eased);
 
             if (TransitionProgress >= 1f)
             {

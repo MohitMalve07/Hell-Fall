@@ -210,47 +210,67 @@ export function generateHazards(manifest) {
     notes: 'Frozen Abyss falling ice spear hazard (3f, 16x24)',
   }, iceFrames);
 
-  // 6. Moving Platform (48x12, 2f — horizontal hover thrusters + directional indicator lights)
+  // 6. Moving Platform (48x12, 2f — crisp steel hover deck, bright amber end bumpers, chasing cyan motion cues)
   const movFrames = [0, 1].map((f) => {
     const s = createSpriteBuf(48, 12);
-    // Metallic platform deck (rows 0..7)
-    s.rect(1, 0, 46, 8, ST[2]);
-    s.hline(2, 45, 0, ST[4]);
-    s.hline(1, 46, 1, ST[3]);
-    s.hline(1, 46, 7, DM[0]);
-    // End bumpers with gold trim
-    s.rect(0, 1, 3, 6, RAMPS.GOLD[2]);
-    s.px(0, 1, RAMPS.GOLD[4]);
-    s.rect(45, 1, 3, 6, RAMPS.GOLD[2]);
-    s.px(47, 1, RAMPS.GOLD[4]);
-    // Running directional cyan lights along front face
+    // Crisp dark ink outer frame on deck sides/bottom
+    s.rect(0, 1, 48, 7, INK);
+    // Metallic steel deck (rows 0..6)
+    s.rect(1, 0, 46, 7, ST[2]);
+    s.hline(2, 45, 0, PURE_WHITE);
+    s.hline(1, 46, 1, ST[4]);
+    s.hline(1, 46, 2, ST[3]);
+    s.hline(1, 46, 6, DM[1]);
+    s.hline(1, 46, 7, INK);
+    // High-visibility amber-gold beveled end bumpers so exact edges stand out while sliding horizontally
+    s.rect(1, 1, 4, 5, RAMPS.GOLD[3]);
+    s.vline(1, 1, 5, RAMPS.GOLD[4]);
+    s.px(2, 1, PURE_WHITE);
+    s.vline(4, 1, 5, RAMPS.GOLD[1]);
+    s.rect(43, 1, 4, 5, RAMPS.GOLD[3]);
+    s.vline(46, 1, 5, RAMPS.GOLD[4]);
+    s.px(45, 1, PURE_WHITE);
+    s.vline(43, 1, 5, RAMPS.GOLD[1]);
+    // Recessed dark mechanical motion-light strip (rows 3..5) with chasing cyan/white directional beacons
+    s.rect(6, 3, 36, 3, INK);
     for (let i = 0; i < 6; i++) {
-      const lx = 7 + i * 6;
+      const lx = 8 + i * 6;
       const lit = (i % 2) === f;
-      s.rect(lx, 3, 3, 2, lit ? CY[4] : CY[1]);
+      s.rect(lx, 3, 3, 2, lit ? CY[3] : CY[0]);
+      if (lit) {
+        s.px(lx + 1, 3, PURE_WHITE);
+        s.px(lx + 1, 4, CY[4]);
+      }
     }
-    // Underside hover thruster nozzles & pulsing exhaust jets (rows 8..11)
-    for (const tx of [10, 34]) {
-      s.rect(tx, 8, 4, 2, DM[2]);
-      s.rect(tx + 1, 10, 2, 1 + f, CY[3]);
-      if (f === 1) s.px(tx + 1, 10, PURE_WHITE);
+    // Distinct underside hover thruster housings & bright pulsing cyan-white exhaust jets (rows 8..11)
+    for (const tx of [9, 33]) {
+      s.rect(tx, 8, 6, 2, INK);
+      s.rect(tx + 1, 8, 4, 1, ST[3]);
+      s.rect(tx + 2, 9, 2, 2 + f, CY[3]);
+      s.px(tx + 2, 9, PURE_WHITE);
+      if (f === 1) s.px(tx + 3, 10, CY[4]);
     }
-    s.outline(INK, { sides: 'bottom' });
     return s;
   });
   writeStrip(manifest, {
     id: 'HAZ_MovingPlatform', relPath: `${dir}/HAZ_MovingPlatform.png`, category: 'Hazard',
-    notes: 'Horizontal moving mechanical hover platform with pulsing jets (2f, 48x12)',
+    notes: 'Horizontal moving mechanical hover platform with gold bumpers, chasing lights & pulsing jets (2f, 48x12)',
   }, movFrames);
 
-  // 7. Crumbling Platform (48x8, 4f: cracked -> deep cracks -> fracturing -> breaking apart)
+  // 7. Crumbling Platform (48x8, 4f — distinct warm weathered ochre/sandstone with bold fractured cracks)
+  const CRUM = [0x3D2E22, 0x6B543F, 0x9C7F5F, 0xCEB48B, 0xF5E5C6];
   const crumFrames = [0, 1, 2, 3].map((f) => {
     const s = createSpriteBuf(48, 8);
-    const st = BIOMES.ForgottenCaverns.stone;
     for (let y = 0; y < 8; y++) {
       for (let x = 0; x < 48; x++) {
         if ((x === 0 || x === 47) && (y === 0 || y === 7)) continue;
-        // Stage 3 splits into tumbling separated chunks
+        if ((x === 1 || x === 46) && y === 7) continue;
+
+        // Distinct chipped/notched silhouette even on frame 0 so players immediately recognize fragility
+        if (y === 0 && (x === 13 || x === 27 || x === 38)) continue;
+        if (y === 7 && (x === 11 || x === 29 || x === 36)) continue;
+
+        // Stage 3 splits into 4 visibly separated tumbling chunks
         if (f === 3) {
           const gap = (x >= 11 && x <= 14) || (x >= 24 && x <= 28) || (x >= 36 && x <= 39);
           if (gap) continue;
@@ -261,15 +281,36 @@ export function generateHazards(manifest) {
         const yy = y + shakeY;
         if (yy >= 8) continue;
 
-        let col = y === 0 ? st[4] : y === 1 ? st[3] : y === 7 ? st[0] : st[2];
-        // Progressive dark fracture lines (Art Bible §7: cracked stone texture)
-        const crack1 = Math.abs(x - 13 - y * 0.4) < (f >= 1 ? 0.9 : 0.55);
-        const crack2 = Math.abs(x - 27 + y * 0.5) < (f >= 1 ? 0.9 : 0.55);
-        const crack3 = Math.abs(x - 38 - y * 0.3) < (f >= 2 ? 1.0 : 0.5);
-        if (crack1 || crack2 || (f >= 1 && crack3)) {
-          col = f >= 2 ? INK : st[0];
-          if (f === 2 && y >= 3 && y <= 5) continue; // open gaps before break!
+        let col;
+        if (x === 0 || x === 47 || yy === 7) {
+          col = INK;
+        } else if (yy === 0) {
+          col = CRUM[4];
+        } else if (yy === 1) {
+          col = (x === 1 || x === 46) ? CRUM[4] : CRUM[3];
+        } else if (yy === 6) {
+          col = CRUM[0];
+        } else if (x === 1 || x === 46) {
+          col = CRUM[3];
+        } else {
+          col = ((x + yy * 3) % 7 === 0) ? CRUM[1] : CRUM[2];
         }
+
+        // Bold jagged fracture zigzags with bright sheared sandstone rim highlight right beside each crack!
+        const c1 = x - (13 + Math.round(yy * 0.45) - ((yy & 1) ? 1 : 0));
+        const c2 = x - (27 - Math.round(yy * 0.5) + ((yy & 1) ? 1 : 0));
+        const c3 = x - (38 + Math.round(yy * 0.35) - ((yy & 1) ? 1 : 0));
+        const crackHalf = f === 0 ? 0.55 : f === 1 ? 0.95 : 1.15;
+        const onCrack = Math.abs(c1) < crackHalf || Math.abs(c2) < crackHalf || Math.abs(c3) < crackHalf;
+        const nextToCrack = Math.abs(c1 - 1) < 0.6 || Math.abs(c2 + 1) < 0.6 || Math.abs(c3 - 1) < 0.6;
+
+        if (onCrack) {
+          if (f === 2 && yy >= 2 && yy <= 5) continue; // open fissures right before collapse
+          col = INK;
+        } else if (nextToCrack && yy >= 1 && yy <= 5 && col !== INK) {
+          col = CRUM[4]; // bright sheared fracture highlight makes cracks pop on mobile screens!
+        }
+
         s.px(x, yy, col);
       }
     }
@@ -277,7 +318,7 @@ export function generateHazards(manifest) {
   });
   writeStrip(manifest, {
     id: 'HAZ_CrumblingPlatform', relPath: `${dir}/HAZ_CrumblingPlatform.png`, category: 'Hazard',
-    notes: 'Cracked stone crumbling platform breakdown sequence (4f, 48x8)',
+    notes: 'Weathered fractured sandstone crumbling platform with bold cracks & breakdown sequence (4f, 48x8)',
   }, crumFrames);
 
   // 8. Acid Pool (16x16, 4f — horizontally tileable bright green animated surface!)

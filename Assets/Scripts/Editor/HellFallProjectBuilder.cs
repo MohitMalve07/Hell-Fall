@@ -192,6 +192,23 @@ namespace HellFall.Editor
             return asset;
         }
 
+        private static PhysicsMaterial2D LoadOrCreateZeroFrictionMaterial(string path)
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>(path);
+            if (mat == null)
+            {
+                mat = new PhysicsMaterial2D("PlayerZeroFriction") { friction = 0f, bounciness = 0f };
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.friction = 0f;
+                mat.bounciness = 0f;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
         private static DifficultyConfig CreateDifficultyConfig()
         {
             var cfg = LoadOrCreate<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
@@ -807,11 +824,27 @@ namespace HellFall.Editor
             return SavePrefab(go, path);
         }
 
+        private static Material LoadUnlitSpriteMaterial()
+        {
+            return AssetDatabase.LoadAssetAtPath<Material>(
+                "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat");
+        }
+
         private static GameObject BuildHazardPrefab(string path, Sprite sprite)
         {
+            var unlitMat = LoadUnlitSpriteMaterial();
             var go = new GameObject("Hazard");
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = sprite; sr.sortingOrder = 8;
+            if (unlitMat != null) sr.sharedMaterial = unlitMat;
+            var rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Kinematic;
+            rb.simulated = true;
+            rb.useFullKinematicContacts = true;
+            rb.gravityScale = 0f;
+            rb.freezeRotation = true;
+            rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             go.AddComponent<BoxCollider2D>();
             go.AddComponent<PixelSpriteAnimator>();
             go.AddComponent<HazardController>();
@@ -832,13 +865,17 @@ namespace HellFall.Editor
 
         private static GameObject BuildPlatformPrefab(string path)
         {
+            var unlitMat = LoadUnlitSpriteMaterial();
             var go = new GameObject("Platform");
             var left = new GameObject("LeftCap"); left.transform.SetParent(go.transform, false);
             var lsr = left.AddComponent<SpriteRenderer>(); lsr.sortingOrder = 5;
+            if (unlitMat != null) lsr.sharedMaterial = unlitMat;
             var mid = new GameObject("MiddleTile"); mid.transform.SetParent(go.transform, false);
             var msr = mid.AddComponent<SpriteRenderer>(); msr.sortingOrder = 5;
+            if (unlitMat != null) msr.sharedMaterial = unlitMat;
             var right = new GameObject("RightCap"); right.transform.SetParent(go.transform, false);
             var rsr = right.AddComponent<SpriteRenderer>(); rsr.sortingOrder = 5;
+            if (unlitMat != null) rsr.sharedMaterial = unlitMat;
 
             var col = go.AddComponent<BoxCollider2D>();
             var pb = go.AddComponent<PlatformBehaviour>();
@@ -910,11 +947,15 @@ namespace HellFall.Editor
             var fgFade  = MakeBgTriple(bgRoot.transform, "FGFade",  31, null, false);
             parallax.AssignTiles(farRing, midRing, fgRing, farFade, midFade, fgFade);
 
-            // 3. Player Explorer
+            // 3. Player Explorer (physics root stays unscaled/unrotated; Visual child receives squash-and-stretch/lean)
             var playerGo = new GameObject("Player");
-            var pSr = playerGo.AddComponent<SpriteRenderer>();
+            var visualGo = new GameObject("Visual");
+            visualGo.transform.SetParent(playerGo.transform, false);
+            var pSr = visualGo.AddComponent<SpriteRenderer>();
             pSr.sprite = art.playerFall[0];
             pSr.sortingOrder = 20;
+            var pAnim = visualGo.AddComponent<PixelSpriteAnimator>();
+
             var pRb = playerGo.AddComponent<Rigidbody2D>();
             pRb.gravityScale = 2.0f;
             pRb.freezeRotation = true;
@@ -923,9 +964,16 @@ namespace HellFall.Editor
             var pCol = playerGo.AddComponent<BoxCollider2D>();
             pCol.size = new Vector2(0.85f, 1.35f);
             pCol.offset = new Vector2(0f, -0.05f);
-            var pAnim = playerGo.AddComponent<PixelSpriteAnimator>();
+            pCol.sharedMaterial = LoadOrCreateZeroFrictionMaterial("Assets/Data/PlayerZeroFriction.physicsMaterial2D");
             var pInput = playerGo.AddComponent<PlayerInputHandler>();
             var pCtrl = playerGo.AddComponent<PlayerController>();
+            var pCtrlSo = new SerializedObject(pCtrl);
+            pCtrlSo.FindProperty("rb").objectReferenceValue = pRb;
+            pCtrlSo.FindProperty("bodyCollider").objectReferenceValue = pCol;
+            pCtrlSo.FindProperty("visualTransform").objectReferenceValue = visualGo.transform;
+            pCtrlSo.FindProperty("animator").objectReferenceValue = pAnim;
+            pCtrlSo.FindProperty("inputHandler").objectReferenceValue = pInput;
+            pCtrlSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Shield bubble child
             var shieldGo = new GameObject("ShieldBubble");

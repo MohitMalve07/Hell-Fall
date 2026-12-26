@@ -44,6 +44,7 @@ namespace HellFall
         // Multi-touch isolation state (pre-allocated for zero GC allocations per frame)
         private readonly HashSet<int> _uiOwnedTouchIds = new HashSet<int>(8);
         private readonly HashSet<int> _activeIdsScratch = new HashSet<int>(8);
+        private readonly HashSet<int> _prevActiveTouchIds = new HashSet<int>(8);
         private readonly List<int> _removeIdsScratch = new List<int>(8);
         private readonly List<RaycastResult> _uiRaycastScratch = new List<RaycastResult>(8);
         private PointerEventData _pointerEventScratch;
@@ -119,6 +120,7 @@ namespace HellFall
             _lastMouseDragDir = 0f;
             _mouseStartedOnUi = false;
             _uiOwnedTouchIds.Clear();
+            _prevActiveTouchIds.Clear();
             HorizontalAxis = 0f;
             StompPressedThisFrame = false;
             JumpPressedThisFrame = false;
@@ -235,15 +237,17 @@ namespace HellFall
             for (int i = 0; i < count; i++)
             {
                 var tc = touches[i];
-                if (!tc.press.isPressed) continue;
+                TouchPhase phase = tc.phase.ReadValue();
+                if (!tc.press.isPressed || phase == TouchPhase.Ended || phase == TouchPhase.Canceled || phase == TouchPhase.None)
+                    continue;
 
                 int id = tc.touchId.ReadValue();
                 _activeIdsScratch.Add(id);
 
-                TouchPhase phase = tc.phase.ReadValue();
                 Vector2 pos = tc.position.ReadValue();
+                bool isNewTouch = phase == TouchPhase.Began || tc.press.wasPressedThisFrame || !_prevActiveTouchIds.Contains(id);
 
-                if (phase == TouchPhase.Began || tc.press.wasPressedThisFrame)
+                if (isNewTouch)
                 {
                     if (IsScreenPointOverUi(pos, id))
                     {
@@ -297,6 +301,9 @@ namespace HellFall
             }
             for (int i = 0; i < _removeIdsScratch.Count; i++)
                 _uiOwnedTouchIds.Remove(_removeIdsScratch[i]);
+
+            _prevActiveTouchIds.Clear();
+            foreach (int id in _activeIdsScratch) _prevActiveTouchIds.Add(id);
 
             if (steerTouch == null || !_activeIdsScratch.Contains(_steerTouchId))
             {
@@ -413,7 +420,6 @@ namespace HellFall
         {
             var es = EventSystem.current;
             if (es == null) return false;
-            if (pointerId >= 0 && es.IsPointerOverGameObject(pointerId)) return true;
 
             if (_lastEventSystem != es || _pointerEventScratch == null)
             {

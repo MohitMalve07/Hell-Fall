@@ -301,5 +301,70 @@ namespace HellFall.Tests
             Assert.IsTrue(migrated.IsWeaponUnlocked(WeaponType.BurstCannon), "Migration must preserve weapon unlocks.");
             Assert.AreEqual(0.42f, migrated.musicVolume, 0.001f, "Migration must preserve audio settings.");
         }
+
+        [Test]
+        public void Prefabs_HazardHasKinematicRigidbody2DAndZeroFrictionPlayerMaterialExists()
+        {
+            var hazPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Hazard_Generic.prefab");
+            Assert.IsNotNull(hazPrefab, "Missing Assets/Prefabs/Hazard_Generic.prefab");
+            var rb = hazPrefab.GetComponent<Rigidbody2D>();
+            Assert.IsNotNull(rb, "Hazard_Generic must have a Rigidbody2D so MovingPlatform/FallingRock stay collider-synced.");
+            Assert.AreEqual(RigidbodyType2D.Kinematic, rb.bodyType);
+            Assert.IsTrue(rb.simulated);
+            Assert.IsTrue(rb.useFullKinematicContacts);
+
+            var mat = AssetDatabase.LoadAssetAtPath<PhysicsMaterial2D>("Assets/Data/PlayerZeroFriction.physicsMaterial2D");
+            Assert.IsNotNull(mat, "PlayerZeroFriction.physicsMaterial2D must exist.");
+            Assert.AreEqual(0f, mat.friction, 0.0001f);
+            Assert.AreEqual(0f, mat.bounciness, 0.0001f);
+        }
+
+        [Test]
+        public void Platforms_UnlitCrispMaterialsExactDimensionsAndPointFilteringPreserved()
+        {
+            var platPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Platform_Modular.prefab");
+            Assert.IsNotNull(platPrefab);
+            foreach (var sr in platPrefab.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                Assert.IsNotNull(sr.sharedMaterial, $"Platform_Modular '{sr.name}' must have a material.");
+                Assert.AreEqual("Universal Render Pipeline/2D/Sprite-Unlit-Default", sr.sharedMaterial.shader.name);
+            }
+
+            var hazPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Hazard_Generic.prefab");
+            Assert.IsNotNull(hazPrefab);
+            var hsr = hazPrefab.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(hsr.sharedMaterial);
+            Assert.AreEqual("Universal Render Pipeline/2D/Sprite-Unlit-Default", hsr.sharedMaterial.shader.name);
+
+            string[] platformPaths =
+            {
+                "Assets/Art/Environments/ForgottenCaverns/ENV_Cavern_Platform_Standard.png",
+                "Assets/Art/Environments/ForgottenCaverns/ENV_Cavern_Platform_Themed.png",
+                "Assets/Art/Environments/ForgottenCaverns/ENV_Cavern_Platform_Floating.png",
+                "Assets/Art/Environments/ForgottenCaverns/ENV_Cavern_Platform_Dangerous.png",
+                "Assets/Art/Environments/MagmaDepths/ENV_Magma_Platform_Standard.png",
+                "Assets/Art/Environments/MagmaDepths/ENV_Magma_Platform_Themed.png",
+                "Assets/Art/Environments/MagmaDepths/ENV_Magma_Platform_Floating.png",
+                "Assets/Art/Environments/MagmaDepths/ENV_Magma_Platform_Dangerous.png",
+                "Assets/Art/Environments/FrozenAbyss/ENV_Frozen_Platform_Standard.png",
+                "Assets/Art/Environments/FrozenAbyss/ENV_Frozen_Platform_Themed.png",
+                "Assets/Art/Environments/FrozenAbyss/ENV_Frozen_Platform_Floating.png",
+                "Assets/Art/Environments/FrozenAbyss/ENV_Frozen_Platform_Dangerous.png",
+                "Assets/Art/Environments/AncientRuins/ENV_Ruins_Platform_Standard.png",
+                "Assets/Art/Environments/AncientRuins/ENV_Ruins_Platform_Themed.png",
+                "Assets/Art/Environments/AncientRuins/ENV_Ruins_Platform_Floating.png",
+                "Assets/Art/Environments/AncientRuins/ENV_Ruins_Platform_Dangerous.png",
+                "Assets/Art/Hazards/HAZ_MovingPlatform.png",
+                "Assets/Art/Hazards/HAZ_CrumblingPlatform.png",
+            };
+            foreach (var p in platformPaths)
+            {
+                var imp = AssetImporter.GetAtPath(p) as TextureImporter;
+                Assert.IsNotNull(imp, $"Missing TextureImporter for {p}");
+                Assert.AreEqual(FilterMode.Point, imp.filterMode, $"{p} must keep Point filtering.");
+                Assert.IsFalse(imp.mipmapEnabled, $"{p} must disable mipmaps.");
+                Assert.AreEqual(16f, imp.spritePixelsPerUnit, 0.001f, $"{p} must preserve 16 PPU.");
+            }
+        }
     }
 }

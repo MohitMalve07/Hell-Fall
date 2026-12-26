@@ -25,7 +25,7 @@ namespace HellFall
 
         private void Awake()
         {
-            if (playerRenderer == null) playerRenderer = GetComponent<SpriteRenderer>();
+            if (playerRenderer == null) playerRenderer = GetComponentInChildren<SpriteRenderer>();
         }
 
         public void ResetHealth(int maxHealth, bool startWithShield)

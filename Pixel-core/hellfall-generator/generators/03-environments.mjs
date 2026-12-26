@@ -19,36 +19,67 @@ function h2(x, y, seed = 1) {
 
 // ---- 1. MODULAR PLATFORMS (48x8 3-slice = 3x 16x8 tiles; 32x12 floating; 48x12 dangerous) ------
 
+/**
+ * Biome-faithful lifted foreground platform ramps so small 2-tile platforms maintain crisp
+ * figure-ground separation over dark stone arches and bright magma/frost accents while
+ * preserving each biome's exact Art Bible §3 hue identity.
+ * [darkShadow, bodyDark, bodyMid, bodyLit, topBevel, topHighlight]
+ */
+function getPlatformStoneRamp(b) {
+  switch (b.prefix) {
+    case 'Magma':
+      // Lit warm volcanic basalt/sandstone so platforms pop over dark red-brown caves & lava veins
+      return [0x261513, 0x4E2D26, 0x7A4B3E, 0xA86D58, 0xD9A286, 0xF5D2BA];
+    case 'Frozen':
+      // Crisp frost-lit blue slate with glacial white-cyan rim
+      return [0x132240, 0x294470, 0x456D9E, 0x6D9BC9, 0xA8D7F2, 0xEBF9FF];
+    case 'Ruins':
+      // Warm carved lilac-grey temple stone with bright pale-stone top bevel
+      return [0x211933, 0x423A57, 0x675E7D, 0x9187A8, 0xC4BAD9, 0xECE5FA];
+    default: // ForgottenCaverns
+      // Crisp cool cavern slate lifted clearly above dark navy arches
+      return [0x18213D, 0x353B5E, 0x575D82, 0x7E85AD, 0xB4BCE0, 0xE2E8FA];
+  }
+}
+
 function buildStandardPlatform(b, seed) {
   const s = createSpriteBuf(48, 8);
-  const st = b.stone;
+  const ps = getPlatformStoneRamp(b); // 0..5 dark -> bright highlight
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 48; x++) {
-      // Round outer corners of left cap (x=0) and right cap (x=47)
+      // Chamfer outer corners of left cap (x=0) and right cap (x=47)
       if ((x === 0 || x === 47) && (y === 0 || y === 7)) continue;
       if ((x === 1 || x === 46) && y === 7) continue;
 
-      // Periodic X inside center tile (16..31) so it tiles horizontally cleanly!
+      // Periodic X inside center tile (16..31) so middle tile wraps with zero seam (offset mortar away from x=16)
       const px = x >= 16 && x < 32 ? ((x - 16) % 16) : x;
-      const brickBreak = ((px + (y >= 4 ? 4 : 0)) % 8) === 0;
+      const brickBreak = ((px + 2 + (y >= 4 ? 4 : 0)) % 8) === 0;
       const n = periodicNoiseX(px * 0.35, y * 0.5, 16, seed);
 
       let col;
-      if (y === 0) {
-        col = (px % 5 === 0) ? st[3] : st[4]; // Bright crisp top surface
-      } else if (y === 1) {
-        col = brickBreak ? st[2] : st[3];
-      } else if (y === 6) {
-        col = st[1];
+      if (x === 0 || x === 47) {
+        // Crisp 1px dark outer silhouette border on left/right platform ends
+        col = INK;
       } else if (y === 7) {
-        col = st[0];
+        // Crisp 1px dark bottom outline separating platform cleanly from any background layer
+        col = INK;
+      } else if (y === 0) {
+        // Unmistakable bright walkable top edge (inset highlight + subtle stone notch rhythm)
+        col = (x === 1 || x === 46) ? ps[5] : (((px + 2) % 8 === 0) ? ps[4] : ps[5]);
+      } else if (y === 1) {
+        // Strong 2nd-row lit top bevel for instant readability on small 2-tile platforms
+        col = (x === 1 || x === 46) ? ps[4] : (brickBreak ? ps[3] : ps[4]);
+      } else if (y === 6) {
+        // Dark shaded stone underside just above ink border
+        col = (x === 1 || x === 46) ? ps[1] : ps[0];
+      } else if (x === 1 || x === 46) {
+        // Bright beveled vertical end-cap rim so exact landing edges read clearly while falling
+        col = y <= 3 ? ps[4] : ps[3];
       } else {
-        // Textured side structure with clear mortar joints
-        if (brickBreak || y === 4) col = st[1];
-        else col = n > 0.62 ? st[3] : n < 0.25 ? st[1] : st[2];
+        // Sculpted masonry blocks with clear mortar joints
+        if (brickBreak || y === 4) col = ps[1];
+        else col = n > 0.60 ? ps[3] : n < 0.24 ? ps[1] : ps[2];
       }
-      // Subtle edge trim on left/right caps
-      if (x === 0 || x === 47) col = st[1];
       s.px(x, y, col);
     }
   }
@@ -57,7 +88,7 @@ function buildStandardPlatform(b, seed) {
 
 function buildThemedPlatform(b, seed) {
   const s = createSpriteBuf(48, 8);
-  const st = b.stone;
+  const ps = getPlatformStoneRamp(b);
   const ac = b.accent;
   const gl = b.glow;
 
@@ -68,48 +99,73 @@ function buildThemedPlatform(b, seed) {
       const px = x >= 16 && x < 32 ? ((x - 16) % 16) : x;
       const n = periodicNoiseX(px * 0.4, y * 0.6, 16, seed + 17);
 
+      // Crisp dark ink outer left/right border across all biomes
+      if (x === 0 || x === 47) {
+        s.px(x, y, INK);
+        continue;
+      }
+
       if (b.prefix === 'Cavern') {
-        // Moss-covered stone (Art Bible §6)
-        const drape = 1 + Math.floor(periodicNoiseX(px * 0.55, 0, 16, seed + 5) * 3.1);
-        if (y === 0) {
-          s.px(x, y, n > 0.45 ? ac[3] : ac[4]);
+        // Sunlit bioluminescent moss-draped stone
+        const drape = 2 + Math.floor(periodicNoiseX(px * 0.55, 0, 16, seed + 5) * 2.2);
+        if (y === 7) {
+          s.px(x, y, INK);
+        } else if (y === 0) {
+          s.px(x, y, n > 0.42 ? ac[4] : 0xE2F7C4);
+        } else if (y === 1) {
+          s.px(x, y, (x === 1 || x === 46) ? ac[4] : ac[3]);
         } else if (y <= drape) {
           s.px(x, y, y === drape ? ac[1] : ac[2]);
-        } else if (y === 7) {
-          s.px(x, y, st[0]);
+        } else if (y === 6) {
+          s.px(x, y, ps[0]);
+        } else if (x === 1 || x === 46) {
+          s.px(x, y, ps[3]);
         } else {
           const joint = ((px + 3) % 8 === 0) || y === 5;
-          s.px(x, y, joint ? st[1] : (n > 0.6 ? st[3] : st[2]));
+          s.px(x, y, joint ? ps[1] : (n > 0.58 ? ps[3] : ps[2]));
         }
-        // Tiny glowing cyan spore dot on moss
-        if (y === 1 && px % 11 === 4) s.px(x, y, gl[3]);
+        // Subtle glowing cyan spore beads along moss edge
+        if (y === 2 && px % 8 === 4) s.px(x, y, gl[4]);
       } else if (b.prefix === 'Magma') {
-        // Charred basalt with glowing magma fissures
-        const crack = ((px + y * 2) % 16 === 6) || (y === 5 && (px % 8 >= 2 && px % 8 <= 5));
-        if (y === 0) s.px(x, y, n > 0.55 ? st[4] : st[3]);
-        else if (crack && y >= 2 && y <= 6) s.px(x, y, y === 5 ? ac[4] : ac[2]);
-        else if (y === 7) s.px(x, y, st[0]);
-        else s.px(x, y, n > 0.6 ? st[2] : st[1]);
+        // Warm rim-lit basalt with bright glowing ember fissures
+        const crack = ((px + y * 2) % 16 === 6) || (y === 4 && (px % 8 >= 2 && px % 8 <= 5));
+        if (y === 7) {
+          s.px(x, y, INK);
+        } else if (y === 0) {
+          s.px(x, y, (px % 8 === 3) ? ac[4] : 0xFFCE9E);
+        } else if (y === 1) {
+          s.px(x, y, (x === 1 || x === 46) ? ac[3] : ps[4]);
+        } else if (crack && y >= 2 && y <= 5) {
+          s.px(x, y, y === 4 ? ac[4] : ac[3]);
+        } else if (y === 6) {
+          s.px(x, y, ps[0]);
+        } else if (x === 1 || x === 46) {
+          s.px(x, y, ac[2]);
+        } else {
+          s.px(x, y, n > 0.58 ? ps[2] : ps[1]);
+        }
       } else if (b.prefix === 'Frozen') {
-        // Glossy slippery ice platform (Art Bible §6 + GDD §8)
+        // Glossy slippery glacial ice platform with crisp dark underside/side silhouette
         const diagSheen = ((px + y * 2) % 8) === 1;
-        if (y === 0) s.px(x, y, ac[4]); // icy white-blue sheen
-        else if (y === 1) s.px(x, y, diagSheen ? ac[4] : ac[3]);
-        else if (y <= 4) s.px(x, y, diagSheen ? ac[3] : ac[2]);
-        else if (y === 5 || y === 6) s.px(x, y, (px % 4 === 0) ? ac[2] : ac[1]);
+        if (y === 0) s.px(x, y, PURE_WHITE);
+        else if (y === 1) s.px(x, y, diagSheen ? PURE_WHITE : ac[4]);
+        else if (y <= 4) s.px(x, y, (x === 1 || x === 46) ? ac[4] : (diagSheen ? ac[4] : ac[3]));
+        else if (y === 5) s.px(x, y, (px % 4 === 0) ? ac[2] : ac[1]);
+        else if (y === 6) s.px(x, y, (px % 4 === 1 || px % 4 === 2) ? ac[0] : INK);
         else {
-          // Jagged icicle bottom edge
-          if (px % 4 === 1 || px % 4 === 2) s.px(x, y, ac[0]);
+          // Jagged dark-outlined icicle tips along bottom row
+          if (px % 4 === 1 || px % 4 === 2) s.px(x, y, INK);
         }
       } else {
-        // Ancient Ruins: gold-trimmed stone with recessed turquoise glyph line
+        // Ancient Ruins: bright antique-gold top bevel with crisp glowing turquoise glyph band
         const glyph = y === 3 && (px % 4 === 1 || px % 4 === 2);
-        if (y === 0) s.px(x, y, ac[3]); // gold trim top
-        else if (y === 1) s.px(x, y, px % 8 === 0 ? ac[1] : ac[2]);
+        if (y === 7) s.px(x, y, INK);
+        else if (y === 0) s.px(x, y, ac[4]);
+        else if (y === 1) s.px(x, y, (x === 1 || x === 46) ? ac[4] : ac[3]);
         else if (glyph) s.px(x, y, px % 8 === 1 ? gl[4] : gl[3]);
-        else if (y === 6) s.px(x, y, ac[1]);
-        else if (y === 7) s.px(x, y, st[0]);
-        else s.px(x, y, px % 8 === 0 ? st[1] : st[2]);
+        else if (y === 6) s.px(x, y, ps[0]);
+        else if (x === 1 || x === 46) s.px(x, y, ac[3]);
+        else s.px(x, y, px % 8 === 0 ? ps[1] : (y === 4 ? ps[3] : ps[2]));
       }
     }
   }
@@ -118,62 +174,105 @@ function buildThemedPlatform(b, seed) {
 
 function buildFloatingPlatform(b, seed) {
   const s = createSpriteBuf(32, 12);
-  const st = b.stone;
+  const ps = getPlatformStoneRamp(b);
   const ac = b.accent;
   const gl = b.glow;
 
+  // Compact 32x12 floating island with bold 2px bright walkable ledge at y=0..1 and full ink silhouette
   for (let x = 1; x < 31; x++) {
     const t = Math.abs((x - 15.5) / 15.5); // 0 at center, 1 at ends
-    const depth = Math.max(3, Math.round(10.5 - t * t * 7.2 + (h2(x, 3, seed) - 0.5) * 1.4));
-    for (let y = 1; y < Math.min(11, depth); y++) {
+    const depth = Math.max(4, Math.round(10.4 - t * t * 6.4 + (h2(x, 3, seed) - 0.5) * 1.1));
+    for (let y = 0; y < Math.min(11, depth); y++) {
+      // Chamfer top outer corners at x=1, x=30
+      if ((x === 1 || x === 30) && y === 0) continue;
       let col;
-      if (y === 1) col = b.prefix === 'Frozen' ? ac[4] : b.prefix === 'Cavern' ? ac[3] : st[4];
-      else if (y === 2) col = b.prefix === 'Frozen' ? ac[3] : b.prefix === 'Cavern' ? ac[2] : st[3];
-      else if (y >= depth - 2) col = st[0];
-      else col = h2(x, y, seed) > 0.6 ? st[2] : st[1];
+      if (y === 0) {
+        col = b.prefix === 'Frozen' ? PURE_WHITE
+            : b.prefix === 'Cavern' ? 0xE2F7C4
+            : b.prefix === 'Ruins'  ? ac[4]
+            : ps[5];
+      } else if (y === 1) {
+        col = b.prefix === 'Frozen' ? ac[4]
+            : b.prefix === 'Cavern' ? ac[3]
+            : b.prefix === 'Ruins'  ? ac[3]
+            : ps[4];
+      } else if (y === 2) {
+        col = (x <= 3 || x >= 28) ? ps[4] : ps[3];
+      } else if (y >= depth - 2) {
+        col = ps[0];
+      } else {
+        col = h2(x, y, seed) > 0.55 ? ps[3] : ps[2];
+      }
       s.px(x, y, col);
     }
   }
-  // Glowing floating rune / crystal core embedded in center underside
-  s.rect(14, 5, 4, 3, gl[2]);
-  s.rect(15, 5, 2, 2, gl[4]);
+  // Complete crisp 1px dark ink outline on sides and tapered bottom so small islands never fade into BG
   s.outline(INK, { sides: 'bottom' });
+  // Ensure side outer edges x=0 and x=31 have clean ink border along deck rim
+  s.px(0, 1, INK); s.px(0, 2, INK); s.px(0, 3, INK);
+  s.px(31, 1, INK); s.px(31, 2, INK); s.px(31, 3, INK);
+
+  // Crisp glowing levitation rune / crystal core centered in underside with 1px dark bezel
+  s.rect(13, 4, 6, 5, INK);
+  s.rect(14, 5, 4, 3, gl[3]);
+  s.rect(15, 5, 2, 2, gl[4]);
+  s.px(15, 5, PURE_WHITE);
   return s.toImage();
 }
 
 function buildDangerousPlatform(b, seed) {
   const s = createSpriteBuf(48, 12);
+  const st = RAMPS.STEEL;
   const dm = RAMPS.DARK_METAL;
   const hr = RAMPS.HAZARD_RED;
-  const st = b.stone;
+  const gd = RAMPS.GOLD;
+  const ps = getPlatformStoneRamp(b);
 
-  // Row 0..3: High-contrast sharp danger barbs / glowing vents along top surface!
-  for (let x = 2; x < 46; x++) {
+  // Rows 0..3: High-contrast crimson danger teeth with pure-white tips & dark ink bases
+  for (let x = 1; x < 47; x++) {
     const px = x >= 16 && x < 32 ? ((x - 16) % 16) : x;
     const tooth = px % 4;
     if (tooth === 1) {
+      s.px(x, 0, PURE_WHITE);
       s.px(x, 1, hr[4]);
       s.px(x, 2, hr[3]);
       s.px(x, 3, hr[2]);
     } else if (tooth === 2) {
+      s.px(x, 1, hr[3]);
       s.px(x, 2, hr[3]);
       s.px(x, 3, hr[1]);
     } else {
-      s.px(x, 3, dm[2]);
+      s.px(x, 3, INK);
     }
   }
-  // Row 4..11: Heavy dark-iron / biome stone hazard deck with red warning strip
+
+  // Rows 4..11: Heavy iron hazard deck with bright steel top rail, red/gold caution stripes & crisp ink border
   for (let y = 4; y < 12; y++) {
     for (let x = 0; x < 48; x++) {
       if ((x === 0 || x === 47) && (y === 4 || y === 11)) continue;
+      if ((x === 1 || x === 46) && y === 11) continue;
       const px = x >= 16 && x < 32 ? ((x - 16) % 16) : x;
-      if (y === 4) s.px(x, y, dm[4]);
-      else if (y === 6 || y === 7) {
-        // Diagonal red/dark hazard chevron
-        const warn = ((px + y) % 8) < 3;
-        s.px(x, y, warn ? hr[3] : dm[1]);
-      } else if (y === 11) s.px(x, y, dm[0]);
-      else s.px(x, y, h2(px, y, seed) > 0.55 ? st[2] : dm[2]);
+
+      if (x === 0 || x === 47 || y === 11) {
+        s.px(x, y, INK);
+      } else if (y === 4) {
+        // Bright steel rail + vivid red end-cap warning beacons
+        s.px(x, y, (x <= 3 || x >= 44) ? hr[4] : st[4]);
+      } else if (y === 5) {
+        s.px(x, y, (x <= 3 || x >= 44) ? hr[3] : st[3]);
+      } else if (y >= 6 && y <= 8) {
+        // Unmistakable diagonal hazard-red + caution-gold stripe pattern over dark iron
+        const phase = (px + y) % 8;
+        if (x === 1 || x === 46) s.px(x, y, hr[3]);
+        else if (phase === 0) s.px(x, y, gd[3]);
+        else if (phase === 1 || phase === 2) s.px(x, y, hr[3]);
+        else if (phase === 3) s.px(x, y, hr[2]);
+        else s.px(x, y, dm[1]);
+      } else if (y === 10) {
+        s.px(x, y, dm[0]);
+      } else {
+        s.px(x, y, (px % 4 === 0) ? st[2] : (h2(px, y, seed) > 0.55 ? ps[2] : dm[2]));
+      }
     }
   }
   return s.toImage();

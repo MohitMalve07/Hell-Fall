@@ -6,19 +6,29 @@ namespace HellFall
     /// Modular pooled hazard controller implementing all 7 GDD hazards + Falling Ice:
     /// Spikes (Up/Down/Side), Periodic Laser (telegraph + beam), Falling Rock & Ice,
     /// Moving Platform, Crumbling Platform, Acid Pool, and Crushing Wall.
+    /// Uses a kinematic Rigidbody2D so moving hazards/platforms stay 100% synced with
+    /// Box2D colliders even when Physics2D.autoSyncTransforms is disabled, and always
+    /// restores visual/collider state cleanly across pool reuse.
     /// </summary>
-    [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
+    [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D), typeof(Rigidbody2D))]
     public class HazardController : MonoBehaviour, IPoolable
     {
         public string PoolKey { get; set; }
 
         [SerializeField] private SpriteRenderer spriteRenderer;
         [SerializeField] private BoxCollider2D mainCollider;
+        [SerializeField] private Rigidbody2D body;
         [SerializeField] private PixelSpriteAnimator animator;
         [SerializeField] private SpriteRenderer secondaryRenderer;
 
         public HazardType Type { get; private set; }
-        public bool IsSolidPlatform => Type == HazardType.MovingPlatform || (Type == HazardType.CrumblingPlatform && !_crumbled);
+
+        public bool IsSolidPlatform =>
+            (Type == HazardType.MovingPlatform || (Type == HazardType.CrumblingPlatform && !_crumbled)) &&
+            isActiveAndEnabled &&
+            gameObject.activeInHierarchy &&
+            mainCollider != null && mainCollider.enabled && !mainCollider.isTrigger &&
+            spriteRenderer != null && spriteRenderer.enabled;
 
         private float _cycleSeconds = 3f;
         private float _timer;
@@ -42,6 +52,20 @@ namespace HellFall
             if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
             if (mainCollider == null) mainCollider = GetComponent<BoxCollider2D>();
             if (animator == null) animator = GetComponent<PixelSpriteAnimator>();
+            EnsureKinematicBody();
+        }
+
+        private void EnsureKinematicBody()
+        {
+            if (body == null) body = GetComponent<Rigidbody2D>();
+            if (body == null) body = gameObject.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.simulated = true;
+            body.useFullKinematicContacts = true;
+            body.gravityScale = 0f;
+            body.freezeRotation = true;
+            body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
 
         public void Initialize(HazardType type, float spanUnits, float cycleSeconds, float phaseOffset, bool flipSide, float speedMult)
@@ -62,15 +86,22 @@ namespace HellFall
             _playerTouchingMoving = false;
             _crushSlammedThisCycle = false;
 
+            EnsureKinematicBody();
+            body.position = transform.position;
+            body.linearVelocity = Vector2.zero;
+
             var art = GameManager.Instance?.Art;
             if (art == null) return;
 
             if (secondaryRenderer != null) secondaryRenderer.gameObject.SetActive(false);
             if (spriteRenderer != null)
             {
+                // Always restore SpriteRenderer.enabled & reset scale after Tiled->Simple pool reuse!
+                spriteRenderer.enabled = true;
                 spriteRenderer.flipX = false;
                 spriteRenderer.color = Color.white;
                 spriteRenderer.drawMode = SpriteDrawMode.Simple;
+                transform.localScale = Vector3.one;
                 spriteRenderer.sortingOrder = 8;
             }
             if (mainCollider != null)
@@ -174,11 +205,28 @@ namespace HellFall
             }
         }
 
-        public void OnSpawned() { }
+        public void OnSpawned()
+        {
+            EnsureKinematicBody();
+            body.position = transform.position;
+            body.linearVelocity = Vector2.zero;
+        }
 
         public void OnDespawned()
         {
+            _crumbled = false;
+            _crumbleTriggered = false;
+            _crumbleTimer = 0f;
+            _playerTouchingMoving = false;
             if (animator != null) animator.Stop();
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.enabled = true;
+                spriteRenderer.drawMode = SpriteDrawMode.Simple;
+            }
+            transform.localScale = Vector3.one;
+            if (mainCollider != null) mainCollider.enabled = false;
+            if (body != null) body.linearVelocity = Vector2.zero;
             if (secondaryRenderer != null) secondaryRenderer.gameObject.SetActive(false);
         }
 
@@ -197,28 +245,40 @@ namespace HellFall
 
             float dt = Time.deltaTime;
             var art = GameManager.Instance.Art;
-            _timer += dt * _speedMult;
 
             switch (Type)
             {
                 case HazardType.PeriodicLaser:
+                    _timer += dt * _speedMult;
                     UpdatePeriodicLaser(art);
                     break;
 
+                case HazardType.CrumblingPlatform:
+                    UpdateCrumblingPlatform(dt);
+                    break;
+            }
+        }
+
+        private void FixedUpdate()
+        {
+            if (GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing)
+                return;
+
+            float dt = Time.fixedDeltaTime;
+            switch (Type)
+            {
                 case HazardType.FallingRock:
                 case HazardType.FallingIce:
                     UpdateFallingHazard(dt);
                     break;
 
                 case HazardType.MovingPlatform:
+                    _timer += dt * _speedMult;
                     UpdateMovingPlatform();
                     break;
 
-                case HazardType.CrumblingPlatform:
-                    UpdateCrumblingPlatform(dt);
-                    break;
-
                 case HazardType.CrushingWall:
+                    _timer += dt * _speedMult;
                     UpdateCrushingWall();
                     break;
             }
@@ -263,11 +323,12 @@ namespace HellFall
         private void UpdateFallingHazard(float dt)
         {
             var player = GameManager.Instance.Player;
+            Vector2 curPos = body != null ? body.position : (Vector2)transform.position;
+
             if (_phase == 0 && player != null)
             {
-                float dy = transform.position.y - player.transform.position.y;
-                float dx = Mathf.Abs(player.transform.position.x - transform.position.x);
-                // Detect player below or passing close beneath the overhanging rock/ice
+                float dy = curPos.y - player.transform.position.y;
+                float dx = Mathf.Abs(player.transform.position.x - curPos.x);
                 if (dy > -1.5f && dy < 7.5f && dx < 2.2f)
                 {
                     _phase = 1;
@@ -280,19 +341,24 @@ namespace HellFall
             {
                 _crumbleTimer -= dt;
                 float shake = Mathf.Sin(Time.time * 65f) * 0.08f;
-                transform.position = new Vector3(_origin.x + shake, _origin.y, _origin.z);
+                Vector2 shaken = new Vector2(_origin.x + shake, _origin.y);
+                if (body != null) body.MovePosition(shaken);
+                else transform.position = shaken;
                 if (_crumbleTimer <= 0f)
                 {
                     _phase = 2;
                     _fallVelocity = 2.5f;
-                    transform.position = _origin;
+                    if (body != null) body.MovePosition(_origin);
+                    else transform.position = _origin;
                     animator.SetFrame(2);
                 }
             }
             else if (_phase == 2)
             {
                 _fallVelocity = Mathf.Min(12.5f, _fallVelocity + 16f * dt);
-                transform.position += Vector3.down * (_fallVelocity * dt);
+                Vector2 next = curPos + Vector2.down * (_fallVelocity * dt);
+                if (body != null) body.MovePosition(next);
+                else transform.position = next;
             }
         }
 
@@ -302,7 +368,10 @@ namespace HellFall
             float newX = _origin.x + Mathf.Sin(_timer * 1.6f) * range;
             float dx = newX - _prevX;
             _prevX = newX;
-            transform.position = new Vector3(newX, _origin.y, _origin.z);
+
+            Vector2 next = new Vector2(newX, _origin.y);
+            if (body != null) body.MovePosition(next);
+            else transform.position = next;
 
             if (_playerTouchingMoving && GameManager.Instance.Player != null)
             {
@@ -313,19 +382,28 @@ namespace HellFall
 
         private void UpdateCrumblingPlatform(float dt)
         {
-            if (!_crumbleTriggered || _crumbled) return;
+            if (!_crumbleTriggered) return;
+            if (_crumbled && (spriteRenderer == null || !spriteRenderer.enabled)) return;
+
             _crumbleTimer += dt;
-            if (_crumbleTimer < 0.18f) animator.SetFrame(1);
-            else if (_crumbleTimer < 0.36f) animator.SetFrame(2);
+            if (_crumbleTimer < 0.18f)
+            {
+                animator.SetFrame(1);
+            }
+            else if (_crumbleTimer < 0.36f)
+            {
+                animator.SetFrame(2);
+            }
             else if (_crumbleTimer < 0.52f)
             {
                 animator.SetFrame(3);
+                _crumbled = true;
                 mainCollider.enabled = false;
             }
             else
             {
                 _crumbled = true;
-                spriteRenderer.enabled = false;
+                if (spriteRenderer != null) spriteRenderer.enabled = false;
                 mainCollider.enabled = false;
                 GameEvents.RaiseSfxRequested(SfxType.PlatformCrumble);
             }
@@ -337,19 +415,33 @@ namespace HellFall
             float t = Mathf.Clamp01((wave + 0.25f) * 1.25f);
             float extendDir = _flipSide ? -1f : 1f;
             float travel = Mathf.Clamp(_spanUnits, 1.2f, 2.2f);
-            transform.position = new Vector3(_origin.x + extendDir * t * travel, _origin.y, _origin.z);
+            Vector2 next = new Vector2(_origin.x + extendDir * t * travel, _origin.y);
+            if (body != null) body.MovePosition(next);
+            else transform.position = next;
 
             if (t >= 0.98f && !_crushSlammedThisCycle)
             {
                 _crushSlammedThisCycle = true;
                 var player = GameManager.Instance != null ? GameManager.Instance.Player : null;
-                if (player != null && Mathf.Abs(player.transform.position.y - transform.position.y) < 10f)
+                if (player != null && Mathf.Abs(player.transform.position.y - next.y) < 10f)
                     GameEvents.RaiseSfxRequested(SfxType.CrushSlam);
             }
             else if (t < 0.5f)
             {
                 _crushSlammedThisCycle = false;
             }
+        }
+
+        public void BreakFromStomp()
+        {
+            if (Type != HazardType.CrumblingPlatform || _crumbled) return;
+            _crumbled = true;
+            _crumbleTriggered = true;
+            if (animator != null) animator.SetFrame(3);
+            if (mainCollider != null) mainCollider.enabled = false;
+            if (spriteRenderer != null) spriteRenderer.enabled = false;
+            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0x9A95BD), 8, 3.2f);
+            GameEvents.RaiseSfxRequested(SfxType.PlatformCrumble);
         }
 
         public void NotifyPlayerContact(PlayerController player, bool isStomping)
@@ -363,11 +455,7 @@ namespace HellFall
             {
                 if (isStomping)
                 {
-                    _crumbled = true;
-                    animator.SetFrame(3);
-                    mainCollider.enabled = false;
-                    spriteRenderer.enabled = false;
-                    GameEvents.RaiseSfxRequested(SfxType.PlatformCrumble);
+                    BreakFromStomp();
                 }
                 else
                 {

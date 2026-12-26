@@ -6,22 +6,40 @@ namespace HellFall
     /// <summary>
     /// Instantiates and tracks pooled entities belonging to one modular vertical segment,
     /// recycling the entire segment cleanly once above the camera cull line.
+    /// Tracks PoolManager spawn tokens so culling an old segment can never despawn a pooled
+    /// object that was already recycled into a newer segment below the player.
     /// </summary>
     public class LevelSegmentManager : MonoBehaviour
     {
         public const string PlatformPoolKey = "ENV_Platform";
         public const string PropPoolKey = "ENV_Prop";
 
+        private struct SpawnedEntry
+        {
+            public GameObject Go;
+            public int Token;
+        }
+
         private class ActiveSegment
         {
             public float TopY;
             public float BottomY;
-            public readonly List<GameObject> Objects = new List<GameObject>(24);
+            public readonly List<SpawnedEntry> Objects = new List<SpawnedEntry>(24);
         }
 
         private readonly List<ActiveSegment> _activeSegments = new List<ActiveSegment>(8);
 
         public int ActiveSegmentCount => _activeSegments.Count;
+
+        private static void Track(ActiveSegment seg, GameObject go)
+        {
+            if (seg == null || go == null || PoolManager.Instance == null) return;
+            seg.Objects.Add(new SpawnedEntry
+            {
+                Go = go,
+                Token = PoolManager.Instance.GetSpawnToken(go)
+            });
+        }
 
         public void ClearAll()
         {
@@ -32,8 +50,7 @@ namespace HellFall
                     var objs = _activeSegments[s].Objects;
                     for (int i = 0; i < objs.Count; i++)
                     {
-                        if (objs[i] != null && objs[i].activeInHierarchy)
-                            PoolManager.Instance.Despawn(objs[i]);
+                        PoolManager.Instance.DespawnIfTokenMatches(objs[i].Go, objs[i].Token);
                     }
                 }
             }
@@ -64,7 +81,7 @@ namespace HellFall
                         if (hz != null)
                         {
                             hz.Initialize(HazardType.MovingPlatform, p.moveRange * 2f, 3f, Random.Range(0f, 3f), false, band.hazardSpeedMultiplier);
-                            seg.Objects.Add(hz.gameObject);
+                            Track(seg, hz.gameObject);
                         }
                         continue;
                     }
@@ -74,7 +91,7 @@ namespace HellFall
                         if (hz != null)
                         {
                             hz.Initialize(HazardType.CrumblingPlatform, p.widthUnits, 3f, 0f, false, 1f);
-                            seg.Objects.Add(hz.gameObject);
+                            Track(seg, hz.gameObject);
                         }
                         continue;
                     }
@@ -84,7 +101,7 @@ namespace HellFall
                     {
                         bool slippery = biomeCfg != null && biomeCfg.slipperyThemedPlatforms;
                         plat.Setup(p.kind, p.widthUnits, artSet, slippery);
-                        seg.Objects.Add(plat.gameObject);
+                        Track(seg, plat.gameObject);
                     }
                 }
             }
@@ -111,7 +128,7 @@ namespace HellFall
                                 default: anim.PlaySingle(artSet.propD); break;
                             }
                         }
-                        seg.Objects.Add(go);
+                        Track(seg, go);
                     }
                 }
             }
@@ -131,7 +148,7 @@ namespace HellFall
                     if (hz != null)
                     {
                         hz.Initialize(resolved, h.spanUnits, h.cycleSeconds, h.phaseOffset, h.flipSide, band.hazardSpeedMultiplier);
-                        seg.Objects.Add(hz.gameObject);
+                        Track(seg, hz.gameObject);
                     }
                 }
             }
@@ -147,7 +164,7 @@ namespace HellFall
 
                     Vector3 pos = new Vector3(e.localPos.x, topY + e.localPos.y, 0f);
                     var spawned = EnemySpawner.Instance.Spawn(e.enemyType, pos, e.allowBiomeSubstitution ? biomeCfg : null, band);
-                    if (spawned != null) seg.Objects.Add(spawned.gameObject);
+                    if (spawned != null) Track(seg, spawned.gameObject);
                 }
             }
 
@@ -160,7 +177,7 @@ namespace HellFall
                     if (Random.value > pk.spawnChance) continue;
                     Vector3 pos = new Vector3(pk.localPos.x, topY + pk.localPos.y, 0f);
                     var spawned = PickupManager.Instance.SpawnPickup(pk.pickupType, pos);
-                    if (spawned != null) seg.Objects.Add(spawned.gameObject);
+                    if (spawned != null) Track(seg, spawned.gameObject);
                 }
             }
 
@@ -176,8 +193,8 @@ namespace HellFall
                     var objs = _activeSegments[s].Objects;
                     for (int i = 0; i < objs.Count; i++)
                     {
-                        if (objs[i] != null && objs[i].activeInHierarchy && PoolManager.Instance != null)
-                            PoolManager.Instance.Despawn(objs[i]);
+                        if (PoolManager.Instance != null)
+                            PoolManager.Instance.DespawnIfTokenMatches(objs[i].Go, objs[i].Token);
                     }
                     _activeSegments.RemoveAt(s);
                 }

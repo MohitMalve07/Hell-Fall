@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3779820385588546394}
   - component: {fileID: 2634971295450435930}
+  - component: {fileID: 7931948839459943420}
   - component: {fileID: 3079460370425986354}
   - component: {fileID: 684256341183070640}
   - component: {fileID: 2194626259840505253}
@@ -61,7 +62,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -95,6 +96,33 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!50 &7931948839459943420
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1463299322848582364}
+  m_BodyType: 1
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 1
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 0
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 1
+  m_SleepingMode: 1
+  m_CollisionDetection: 1
+  m_Constraints: 4
 --- !u!61 &3079460370425986354
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -169,5 +197,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.HazardController
   spriteRenderer: {fileID: 0}
   mainCollider: {fileID: 0}
+  body: {fileID: 0}
   animator: {fileID: 0}
   secondaryRenderer: {fileID: 0}

@@ -1,17 +1,26 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HellFall
 {
     /// <summary>
     /// Responsive downward-scrolling player controller with:
-    /// - Coyote time (0.10s) & jump buffering (0.12s)
-    /// - Expressive squash-and-stretch, horizontal velocity lean, and shot recoil
-    /// - Stomp Dive afterimages, Stomp Splash AoE, and Stomp Combo chain rewards
-    /// - Clean skin tint support & Main Menu visibility toggle
+    /// - Authoritative Box2D contact-normal grounding (rejects platform sides, undersides, and invisible/stale colliders)
+    /// - Zero-friction player PhysicsMaterial2D preventing wall-sticking and post-stomp surface gluing
+    /// - Clean Stomp Dive state machine: reliable airborne stomp, instant CrumblingPlatform smash-through,
+    ///   single-platform drop-through when stomping while grounded, unconditional exit on solid top impact,
+    ///   and max-duration safety cap in open air
+    /// - Coyote time (0.10s), jump buffering (0.12s), squash-and-stretch, afterimages, and stomp combo rewards.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
     public class PlayerController : MonoBehaviour
     {
+        private struct IgnoredPlatform
+        {
+            public Collider2D Collider;
+            public float ExpireTime;
+        }
+
         [Header("Movement Tuning")]
         [SerializeField] private float horizontalSpeed = 6.4f;
         [SerializeField] private float groundAccel = 52f;
@@ -29,15 +38,15 @@ namespace HellFall
         [SerializeField] private float stompBounceVelocity = 9.0f;
         [SerializeField] private float stompCooldown = 1.5f;
         [SerializeField] private float stompSplashRadius = 1.55f;
+        [SerializeField] private float stompMaxDuration = 0.55f;
 
         [Header("Ground Check")]
-        [SerializeField] private Vector2 groundCheckOffset = new Vector2(0f, -0.78f);
-        [SerializeField] private Vector2 groundCheckSize = new Vector2(0.75f, 0.22f);
         [SerializeField] private LayerMask groundLayer;
 
         [Header("Components")]
         [SerializeField] private Rigidbody2D rb;
         [SerializeField] private BoxCollider2D bodyCollider;
+        [SerializeField] private Transform visualTransform;
         [SerializeField] private PixelSpriteAnimator animator;
         [SerializeField] private PlayerInputHandler inputHandler;
 
@@ -51,8 +60,12 @@ namespace HellFall
         public float CoyoteTimeRemaining => _coyoteTimer;
         public float FacingDirection => _facing;
         public Rigidbody2D Body => rb;
+        public Collider2D GroundedCollider => _groundedCollider;
+        public int IgnoredPlatformCount => _ignoredPlatforms.Count;
 
         private float _stompCooldownTimer;
+        private float _stompTimer;
+        private float _stompDangerousGraceTimer;
         private float _shootAnimTimer;
         private float _hurtAnimTimer;
         private float _landAnimTimer;
@@ -65,6 +78,7 @@ namespace HellFall
         private bool _isDead;
         private bool _carryingPlatformDelta;
         private float _platformDeltaX;
+        private Collider2D _groundedCollider;
 
         // Expressive juice transform state
         private Vector3 _targetScale = Vector3.one;
@@ -72,19 +86,69 @@ namespace HellFall
         private float _currentLeanDeg;
         private Color _skinTint = Color.white;
 
-        private readonly Collider2D[] _groundHits = new Collider2D[6];
+        // Pre-allocated physics buffers (zero GC per FixedUpdate)
+        private readonly ContactPoint2D[] _contactBuffer = new ContactPoint2D[12];
+        private readonly RaycastHit2D[] _supportCastHits = new RaycastHit2D[6];
         private readonly Collider2D[] _splashHits = new Collider2D[12];
+        private readonly List<IgnoredPlatform> _ignoredPlatforms = new List<IgnoredPlatform>(4);
+        private ContactFilter2D _solidContactFilter;
+        private static PhysicsMaterial2D _runtimeZeroFrictionMat;
+
+        private const float MinGroundNormalY = 0.70f;
 
         private void Awake()
         {
             if (rb == null) rb = GetComponent<Rigidbody2D>();
             if (rb != null) rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             if (bodyCollider == null) bodyCollider = GetComponent<BoxCollider2D>();
-            if (animator == null) animator = GetComponent<PixelSpriteAnimator>();
+            if (animator == null) animator = GetComponentInChildren<PixelSpriteAnimator>();
+            if (visualTransform == null && animator != null && animator.transform != transform)
+                visualTransform = animator.transform;
             if (inputHandler == null) inputHandler = GetComponent<PlayerInputHandler>();
+            EnsureZeroFrictionMaterial();
+            RebuildSolidContactFilter();
         }
 
-        public void ConfigureGroundLayer(LayerMask mask) => groundLayer = mask;
+        private void OnDisable()
+        {
+            ClearIgnoredPlatforms();
+        }
+
+        private void EnsureZeroFrictionMaterial()
+        {
+            if (bodyCollider == null) return;
+            if (bodyCollider.sharedMaterial != null &&
+                Mathf.Approximately(bodyCollider.sharedMaterial.friction, 0f) &&
+                Mathf.Approximately(bodyCollider.sharedMaterial.bounciness, 0f))
+            {
+                return;
+            }
+            if (_runtimeZeroFrictionMat == null)
+            {
+                _runtimeZeroFrictionMat = new PhysicsMaterial2D("PlayerZeroFriction_Runtime")
+                {
+                    friction = 0f,
+                    bounciness = 0f
+                };
+            }
+            bodyCollider.sharedMaterial = _runtimeZeroFrictionMat;
+        }
+
+        private void RebuildSolidContactFilter()
+        {
+            _solidContactFilter = new ContactFilter2D
+            {
+                useTriggers = false,
+                useLayerMask = groundLayer.value != 0
+            };
+            if (groundLayer.value != 0) _solidContactFilter.SetLayerMask(groundLayer);
+        }
+
+        public void ConfigureGroundLayer(LayerMask mask)
+        {
+            groundLayer = mask;
+            RebuildSolidContactFilter();
+        }
 
         public void SetSkinTint(Color tint)
         {
@@ -123,9 +187,15 @@ namespace HellFall
 
         public void ResetForRun(Vector3 spawnPos)
         {
+            ClearIgnoredPlatforms();
             transform.position = spawnPos;
             transform.localRotation = Quaternion.identity;
             transform.localScale = Vector3.one;
+            if (visualTransform != null)
+            {
+                visualTransform.localRotation = Quaternion.identity;
+                visualTransform.localScale = Vector3.one;
+            }
             _currentScale = Vector3.one;
             _targetScale = Vector3.one;
             _currentLeanDeg = 0f;
@@ -135,7 +205,10 @@ namespace HellFall
             IsGrounded = false;
             _wasGrounded = false;
             IsOnIce = false;
+            _groundedCollider = null;
             _stompCooldownTimer = 0f;
+            _stompTimer = 0f;
+            _stompDangerousGraceTimer = 0f;
             _shootAnimTimer = 0f;
             _hurtAnimTimer = 0f;
             _landAnimTimer = 0f;
@@ -149,8 +222,10 @@ namespace HellFall
 
             if (rb != null)
             {
+                rb.position = spawnPos;
                 rb.linearVelocity = Vector2.zero;
                 rb.angularVelocity = 0f;
+                rb.WakeUp();
             }
             if (animator != null && animator.Renderer != null)
             {
@@ -166,18 +241,19 @@ namespace HellFall
         public void NotifyShotFired()
         {
             _shootAnimTimer = 0.14f;
-            // Subtle upward recoil pop on shot fired
             _currentScale = new Vector3(1.08f, 0.92f, 1f);
         }
 
         public void NotifyDamaged(bool fatal)
         {
             IsStomping = false;
+            _stompTimer = 0f;
             _stompCombo = 0;
             _isDead = fatal;
             _currentScale = new Vector3(1.26f, 0.78f, 1f);
             if (fatal)
             {
+                ClearIgnoredPlatforms();
                 var art = GameManager.Instance?.Art;
                 if (art != null && animator != null) animator.Play(art.playerDeath, 9f, false, true);
                 if (rb != null) rb.linearVelocity = Vector2.zero;
@@ -193,6 +269,7 @@ namespace HellFall
 
         public void ApplyMovingPlatformDelta(float dx)
         {
+            if (IsStomping || !IsGrounded) return;
             _carryingPlatformDelta = true;
             _platformDeltaX += dx;
         }
@@ -200,6 +277,7 @@ namespace HellFall
         public void BounceFromStomp()
         {
             IsStomping = false;
+            _stompTimer = 0f;
             _stompCombo++;
             _currentScale = new Vector3(1.28f, 0.76f, 1f);
 
@@ -210,7 +288,6 @@ namespace HellFall
                 VfxManager.Instance.Spawn(VfxType.StompImpact, impactPos);
             BiomeAtmosphereController.Instance?.EmitBurst(impactPos, BiomeAtmosphereController.Hex(0x62D8E8), 10, 3.8f);
 
-            // Ascending chime pitch & bonus coins for chained stomps
             float pitchMult = Mathf.Min(1.40f, 1.0f + (_stompCombo - 1) * 0.09f);
             if (AudioManager.Instance != null)
                 AudioManager.Instance.PlaySfxWithPitchMultiplier(SfxType.StompImpact, pitchMult);
@@ -255,14 +332,138 @@ namespace HellFall
         public bool TryTriggerStomp()
         {
             if (!ControlEnabled || _isDead || IsStomping || _stompCooldownTimer > 0f) return false;
+
+            // If standing on a solid platform, cleanly drop through THAT single platform (or shatter CrumblingPlatform)
+            // instead of slamming downward into it and getting stuck.
+            if (IsGrounded && _groundedCollider != null)
+            {
+                if (_groundedCollider.TryGetComponent<HazardController>(out var haz) &&
+                    haz.Type == HazardType.CrumblingPlatform)
+                {
+                    haz.BreakFromStomp();
+                }
+                else
+                {
+                    IgnorePlatformBriefly(_groundedCollider, 0.35f);
+                }
+                IsGrounded = false;
+                _wasGrounded = false;
+                _groundedCollider = null;
+                _coyoteTimer = 0f;
+            }
+
             IsStomping = true;
+            _stompTimer = stompMaxDuration;
             _stompCooldownTimer = stompCooldown;
             _afterimageTimer = 0f;
+            _landAnimTimer = 0f;
             _currentScale = new Vector3(0.76f, 1.30f, 1f);
-            if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.35f, -stompSpeed);
+
+            if (rb != null)
+            {
+                rb.WakeUp();
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.45f, -stompSpeed);
+            }
+
             GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, stompCooldown);
             GameEvents.RaiseSfxRequested(SfxType.Stomp);
             return true;
+        }
+
+        private void EndStompOnPlatform(Vector3 footPos)
+        {
+            if (!IsStomping) return;
+
+            IsStomping = false;
+            _stompTimer = 0f;
+            _stompDangerousGraceTimer = 0.15f;
+            _stompCombo = 0;
+            _landAnimTimer = 0.16f;
+            _currentScale = new Vector3(1.26f, 0.74f, 1f);
+
+            if (rb != null && rb.linearVelocity.y < 0f)
+            {
+                rb.linearVelocity = new Vector2(rb.linearVelocity.x, 0f);
+            }
+
+            if (VfxManager.Instance != null)
+                VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
+            BiomeAtmosphereController.Instance?.EmitBurst(footPos, BiomeAtmosphereController.Hex(0x62D8E8), 10, 3.6f);
+            TriggerStompSplash(footPos);
+            GameEvents.RaiseSfxRequested(SfxType.StompImpact);
+            GameManager.Instance?.CameraController?.Shake(0.22f, 0.15f);
+            MobileHaptics.MediumImpact();
+        }
+
+        private void IgnorePlatformBriefly(Collider2D col, float duration)
+        {
+            if (col == null || bodyCollider == null) return;
+            for (int i = 0; i < _ignoredPlatforms.Count; i++)
+            {
+                if (_ignoredPlatforms[i].Collider == col)
+                {
+                    _ignoredPlatforms[i] = new IgnoredPlatform
+                    {
+                        Collider = col,
+                        ExpireTime = Time.time + duration
+                    };
+                    Physics2D.IgnoreCollision(bodyCollider, col, true);
+                    return;
+                }
+            }
+            Physics2D.IgnoreCollision(bodyCollider, col, true);
+            _ignoredPlatforms.Add(new IgnoredPlatform
+            {
+                Collider = col,
+                ExpireTime = Time.time + duration
+            });
+        }
+
+        private bool IsColliderIgnored(Collider2D col)
+        {
+            if (col == null || _ignoredPlatforms.Count == 0) return false;
+            for (int i = 0; i < _ignoredPlatforms.Count; i++)
+            {
+                if (_ignoredPlatforms[i].Collider == col) return true;
+            }
+            return false;
+        }
+
+        private void UpdateIgnoredPlatforms()
+        {
+            if (_ignoredPlatforms.Count == 0 || bodyCollider == null) return;
+            float playerTopY = (rb != null ? rb.position.y : transform.position.y) +
+                               bodyCollider.offset.y + bodyCollider.size.y * 0.5f;
+            float now = Time.time;
+
+            for (int i = _ignoredPlatforms.Count - 1; i >= 0; i--)
+            {
+                var entry = _ignoredPlatforms[i];
+                bool shouldRestore = entry.Collider == null ||
+                                     !entry.Collider.gameObject.activeInHierarchy ||
+                                     now >= entry.ExpireTime ||
+                                     playerTopY < entry.Collider.bounds.min.y - 0.08f;
+                if (shouldRestore)
+                {
+                    if (entry.Collider != null)
+                        Physics2D.IgnoreCollision(bodyCollider, entry.Collider, false);
+                    _ignoredPlatforms.RemoveAt(i);
+                }
+            }
+        }
+
+        private void ClearIgnoredPlatforms()
+        {
+            if (_ignoredPlatforms.Count == 0) return;
+            if (bodyCollider != null)
+            {
+                for (int i = 0; i < _ignoredPlatforms.Count; i++)
+                {
+                    var col = _ignoredPlatforms[i].Collider;
+                    if (col != null) Physics2D.IgnoreCollision(bodyCollider, col, false);
+                }
+            }
+            _ignoredPlatforms.Clear();
         }
 
         private void Update()
@@ -291,8 +492,10 @@ namespace HellFall
                 {
                     rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpVelocity);
                     IsGrounded = false;
+                    _groundedCollider = null;
                     _coyoteTimer = 0f;
                     _jumpBufferTimer = 0f;
+                    _landAnimTimer = 0f;
                     _currentScale = new Vector3(0.84f, 1.22f, 1f);
                     BiomeAtmosphereController.Instance?.EmitLandingPuff(
                         transform.position + new Vector3(0f, -0.7f, 0f),
@@ -301,7 +504,7 @@ namespace HellFall
                 }
             }
 
-            // Spawn crisp cyan/red afterimages during Stomp Dive
+            // Spawn crisp cyan afterimages during active Stomp Dive
             if (IsStomping && animator != null && animator.Renderer != null && AfterimageGhost.Instance != null)
             {
                 _afterimageTimer -= dt;
@@ -311,8 +514,8 @@ namespace HellFall
                     AfterimageGhost.Instance.Spawn(
                         animator.Renderer.sprite,
                         transform.position,
-                        transform.localRotation,
-                        transform.localScale,
+                        visualTransform != null ? visualTransform.localRotation : Quaternion.identity,
+                        visualTransform != null ? visualTransform.localScale : Vector3.one,
                         animator.Renderer.flipX,
                         new Color(0.38f, 0.85f, 0.91f, 0.55f),
                         0.18f);
@@ -325,70 +528,155 @@ namespace HellFall
 
         private void UpdateVisualJuice(float dt)
         {
-            // Recover squash-and-stretch smoothly back to unit scale
-            _currentScale = Vector3.Lerp(_currentScale, _targetScale, 1f - Mathf.Exp(-14f * dt));
-            transform.localScale = _currentScale;
+            // Keep physics root unscaled and unrotated so Box2D collider never shrinks, expands, or tilts!
+            transform.localScale = Vector3.one;
+            transform.localRotation = Quaternion.identity;
 
-            // Subtle horizontal lean matching movement velocity
+            _currentScale = Vector3.Lerp(_currentScale, _targetScale, 1f - Mathf.Exp(-14f * dt));
             float vx = rb != null ? rb.linearVelocity.x : 0f;
             float targetLean = Mathf.Clamp(-vx * 1.15f, -7.5f, 7.5f);
             _currentLeanDeg = Mathf.Lerp(_currentLeanDeg, targetLean, 1f - Mathf.Exp(-12f * dt));
-            transform.localRotation = Quaternion.Euler(0f, 0f, _currentLeanDeg);
+
+            if (visualTransform != null)
+            {
+                visualTransform.localScale = _currentScale;
+                visualTransform.localRotation = Quaternion.Euler(0f, 0f, _currentLeanDeg);
+            }
+        }
+
+        private bool EvaluateGroundSupport(out Collider2D supportCol, out bool onIce)
+        {
+            supportCol = null;
+            onIce = false;
+            if (rb == null || bodyCollider == null) return false;
+
+            // Cannot be grounded while rising upward away from a platform
+            if (rb.linearVelocity.y > 0.25f) return false;
+
+            Vector2 physPos = rb.position;
+            float footY = physPos.y + bodyCollider.offset.y - bodyCollider.size.y * 0.5f;
+            float halfW = bodyCollider.size.x * 0.5f;
+
+            // 1. Authoritative Box2D contact check: requires an upward-facing top surface normal
+            int contactCount = rb.GetContacts(_solidContactFilter, _contactBuffer);
+            for (int i = 0; i < contactCount; i++)
+            {
+                var c = _contactBuffer[i];
+                if (c.collider == null || c.normal.y < MinGroundNormalY) continue;
+                if (IsColliderIgnored(c.collider)) continue;
+                if (!IsValidSolidPlatform(c.collider, out bool slippery)) continue;
+
+                Bounds b = c.collider.bounds;
+                if (footY < b.max.y - 0.22f) continue;
+                if (physPos.x + halfW <= b.min.x + 0.02f || physPos.x - halfW >= b.max.x - 0.02f) continue;
+
+                supportCol = c.collider;
+                onIce = slippery;
+                return true;
+            }
+
+            // 2. Tight skin-depth anti-flicker probe ONLY when vertically settled on a surface (never during freefall or stomp)
+            if (!IsStomping && Mathf.Abs(rb.linearVelocity.y) <= 0.25f)
+            {
+                Vector2 castOrigin = new Vector2(physPos.x, footY + 0.03f);
+                Vector2 castSize = new Vector2(bodyCollider.size.x * 0.84f, 0.04f);
+                int hitCount = Physics2D.BoxCast(castOrigin, castSize, 0f, Vector2.down, _solidContactFilter, _supportCastHits, 0.06f);
+                for (int i = 0; i < hitCount; i++)
+                {
+                    var h = _supportCastHits[i];
+                    if (h.collider == null || h.collider == bodyCollider) continue;
+                    if (h.normal.y < MinGroundNormalY) continue;
+                    if (IsColliderIgnored(h.collider)) continue;
+                    if (!IsValidSolidPlatform(h.collider, out bool slippery)) continue;
+
+                    Bounds b = h.collider.bounds;
+                    if (footY < b.max.y - 0.14f) continue;
+                    if (physPos.x + halfW <= b.min.x + 0.02f || physPos.x - halfW >= b.max.x - 0.02f) continue;
+
+                    supportCol = h.collider;
+                    onIce = slippery;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsValidSolidPlatform(Collider2D col, out bool slippery)
+        {
+            slippery = false;
+            if (col == null || !col.enabled || col.isTrigger || !col.gameObject.activeInHierarchy)
+                return false;
+
+            if (col.TryGetComponent<PlatformBehaviour>(out var plat))
+            {
+                slippery = plat.IsSlippery;
+                return plat.IsSolidSurface;
+            }
+
+            if (col.TryGetComponent<HazardController>(out var haz))
+            {
+                return haz.IsSolidPlatform;
+            }
+
+            return false;
         }
 
         private void FixedUpdate()
         {
             if (!ControlEnabled || _isDead || rb == null) return;
 
-            _wasGrounded = IsGrounded;
-            Vector2 checkPos = (Vector2)transform.position + groundCheckOffset;
-            var filter = new ContactFilter2D { useTriggers = false };
-            if (groundLayer.value != 0) filter.SetLayerMask(groundLayer);
-            int hitCount = Physics2D.OverlapBox(checkPos, groundCheckSize, 0f, filter, _groundHits);
+            float dt = Time.fixedDeltaTime;
+            UpdateIgnoredPlatforms();
 
-            IsGrounded = false;
-            IsOnIce = false;
-            for (int i = 0; i < hitCount; i++)
+            if (_stompDangerousGraceTimer > 0f)
+                _stompDangerousGraceTimer = Mathf.Max(0f, _stompDangerousGraceTimer - dt);
+
+            if (IsStomping)
             {
-                var col = _groundHits[i];
-                if (col == null || col.gameObject == gameObject || col.isTrigger) continue;
-                var plat = col.GetComponent<PlatformBehaviour>();
-                if (plat != null)
+                _stompTimer -= dt;
+                if (_stompTimer <= 0f)
                 {
-                    if (rb.linearVelocity.y <= 0.15f)
-                    {
-                        IsGrounded = true;
-                        IsOnIce = plat.IsSlippery;
-                    }
-                    break;
-                }
-                var haz = col.GetComponent<HazardController>();
-                if (haz != null && haz.IsSolidPlatform)
-                {
-                    if (rb.linearVelocity.y <= 0.15f) IsGrounded = true;
-                    break;
+                    IsStomping = false;
+                    _stompTimer = 0f;
                 }
             }
 
+            _wasGrounded = IsGrounded;
+            float preLandVy = rb.linearVelocity.y;
+            IsGrounded = EvaluateGroundSupport(out Collider2D supportCol, out bool onIce);
+            _groundedCollider = supportCol;
+            IsOnIce = onIce;
+
             if (IsGrounded) _coyoteTimer = coyoteTimeDuration;
 
-            // Landing transition with squash, dust puff, and stomp AoE
-            if (IsGrounded && !_wasGrounded)
+            // Unconditional stomp-on-platform resolution (never gated on !_wasGrounded!)
+            if (IsGrounded && IsStomping)
             {
-                Vector3 footPos = transform.position + new Vector3(0f, -0.75f, 0f);
-                if (IsStomping)
+                Vector3 footPos = new Vector3(rb.position.x, rb.position.y - 0.72f, 0f);
+                if (_groundedCollider != null &&
+                    _groundedCollider.TryGetComponent<HazardController>(out var haz) &&
+                    haz.Type == HazardType.CrumblingPlatform)
                 {
-                    IsStomping = false;
-                    _currentScale = new Vector3(1.26f, 0.74f, 1f);
-                    if (VfxManager.Instance != null)
-                        VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
-                    BiomeAtmosphereController.Instance?.EmitBurst(footPos, BiomeAtmosphereController.Hex(0x62D8E8), 10, 3.6f);
+                    // Smash straight through crumbling platforms during stomp without stopping
+                    haz.BreakFromStomp();
+                    IsGrounded = false;
+                    _groundedCollider = null;
+                    if (VfxManager.Instance != null) VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
                     TriggerStompSplash(footPos);
-                    GameEvents.RaiseSfxRequested(SfxType.StompImpact);
-                    GameManager.Instance?.CameraController?.Shake(0.22f, 0.15f);
+                    GameManager.Instance?.CameraController?.Shake(0.18f, 0.12f);
                     MobileHaptics.MediumImpact();
                 }
-                else if (rb.linearVelocity.y <= -3.5f)
+                else
+                {
+                    EndStompOnPlatform(footPos);
+                }
+            }
+            else if (IsGrounded && !_wasGrounded)
+            {
+                // Normal non-stomp landing transition
+                Vector3 footPos = new Vector3(rb.position.x, rb.position.y - 0.72f, 0f);
+                if (preLandVy <= -3.5f)
                 {
                     _currentScale = new Vector3(1.18f, 0.82f, 1f);
                     BiomeAtmosphereController.Instance?.EmitLandingPuff(footPos, BiomeAtmosphereController.Hex(0x9A95BD));
@@ -397,13 +685,18 @@ namespace HellFall
                 _stompCombo = 0;
                 _landAnimTimer = 0.16f;
             }
+            else if (!IsGrounded)
+            {
+                // Keep falling animation strictly synced whenever airborne
+                _landAnimTimer = 0f;
+            }
 
             float moveX = inputHandler != null ? inputHandler.HorizontalAxis : 0f;
             if (Mathf.Abs(moveX) > 0.05f) _facing = Mathf.Sign(moveX);
 
             float targetVx = moveX * horizontalSpeed;
             float accel = IsGrounded ? (IsOnIce ? iceAccel : groundAccel) : airAccel;
-            float vx = Mathf.MoveTowards(rb.linearVelocity.x, targetVx, accel * Time.fixedDeltaTime);
+            float vx = Mathf.MoveTowards(rb.linearVelocity.x, targetVx, accel * dt);
 
             float depthFallBonus = 0f;
             if (GameManager.Instance?.DifficultyManager != null)
@@ -421,39 +714,84 @@ namespace HellFall
 
             rb.linearVelocity = new Vector2(vx, vy);
 
-            Vector3 pos = transform.position;
+            // Apply moving-platform carry and shaft bounds directly on rb.position (never overwrite with stale interpolated transform!)
+            Vector2 pos = rb.position;
+            bool posModified = false;
             if (_carryingPlatformDelta)
             {
                 pos.x += _platformDeltaX;
                 _carryingPlatformDelta = false;
                 _platformDeltaX = 0f;
+                posModified = true;
             }
             if (Mathf.Abs(pos.x) > shaftHalfWidth)
             {
                 pos.x = Mathf.Clamp(pos.x, -shaftHalfWidth, shaftHalfWidth);
                 rb.linearVelocity = new Vector2(0f, rb.linearVelocity.y);
+                posModified = true;
             }
-            transform.position = pos;
+            if (posModified) rb.position = pos;
         }
 
         private void OnCollisionEnter2D(Collision2D collision)
         {
-            HandleLandingHazardInteraction(collision.collider);
+            HandleSolidCollision(collision, true);
         }
 
         private void OnCollisionStay2D(Collision2D collision)
         {
-            HandleLandingHazardInteraction(collision.collider);
+            HandleSolidCollision(collision, false);
         }
 
-        private void HandleLandingHazardInteraction(Collider2D col)
+        private void HandleSolidCollision(Collision2D collision, bool isEnter)
         {
-            if (col == null) return;
-            var haz = col.GetComponent<HazardController>();
-            if (haz != null) haz.NotifyPlayerContact(this, IsStomping);
+            if (collision == null || collision.collider == null) return;
+            Collider2D col = collision.collider;
 
-            var plat = col.GetComponent<PlatformBehaviour>();
-            if (plat != null && plat.Kind == PlatformKind.Dangerous && !IsStomping)
+            bool hitTopSurface = false;
+            int count = collision.contactCount;
+            for (int i = 0; i < count; i++)
+            {
+                if (collision.GetContact(i).normal.y >= MinGroundNormalY)
+                {
+                    hitTopSurface = true;
+                    break;
+                }
+            }
+
+            // Handle CrumblingPlatform smash-through immediately inside the same physics step
+            if (col.TryGetComponent<HazardController>(out var haz))
+            {
+                if (IsStomping && haz.Type == HazardType.CrumblingPlatform && haz.IsSolidPlatform && hitTopSurface)
+                {
+                    haz.BreakFromStomp();
+                    Vector3 footPos = new Vector3(rb.position.x, rb.position.y - 0.72f, 0f);
+                    if (VfxManager.Instance != null) VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
+                    TriggerStompSplash(footPos);
+                    GameManager.Instance?.CameraController?.Shake(0.18f, 0.12f);
+                    MobileHaptics.MediumImpact();
+                    if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x, -stompSpeed);
+                    return;
+                }
+
+                if (hitTopSurface)
+                    haz.NotifyPlayerContact(this, IsStomping);
+            }
+
+            // Immediately conclude stomp upon hitting any regular solid platform top surface (never stay stuck!)
+            if (IsStomping && hitTopSurface && IsValidSolidPlatform(col, out _))
+            {
+                Vector3 footPos = new Vector3(rb.position.x, rb.position.y - 0.72f, 0f);
+                EndStompOnPlatform(footPos);
+                return;
+            }
+
+            // Dangerous platform contact damage (respects stomp grace window)
+            if (col.TryGetComponent<PlatformBehaviour>(out var plat) &&
+                plat.Kind == PlatformKind.Dangerous &&
+                plat.IsSolidSurface &&
+                !IsStomping &&
+                _stompDangerousGraceTimer <= 0f)
             {
                 var health = GetComponent<PlayerHealth>();
                 if (health != null) health.TakeDamage(1);
@@ -471,7 +809,7 @@ namespace HellFall
                 animator.Play(art.playerDamage, 10f, true);
             else if (IsStomping)
                 animator.Play(art.playerStomp, 12f, true);
-            else if (_landAnimTimer > 0f)
+            else if (_landAnimTimer > 0f && IsGrounded)
                 animator.Play(art.playerLanding, 12f, false);
             else if (_shootAnimTimer > 0f && !IsGrounded)
                 animator.Play(art.playerShoot, 12f, false);

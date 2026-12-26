@@ -1,7 +1,7 @@
 {
   "project": "HELL FALL",
   "version": "1.0",
-  "generatedAt": "2026-12-25T17:48:52.771Z",
+  "generatedAt": "2026-12-26T08:17:32.300Z",
   "generator": "Pixel-Core Bulk Pipeline (Pixel-core/hellfall-generator)",
   "baseCanvas": {
     "width": 180,
@@ -962,10 +962,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 245,
-        "uniqueColors": 5,
+        "bytes": 267,
+        "uniqueColors": 7,
         "transparentRatio": 0.016,
-        "seamMetric": 9.63,
+        "seamMetric": 3.81,
         "errors": [],
         "warnings": []
       }
@@ -993,10 +993,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 344,
-        "uniqueColors": 9,
+        "bytes": 345,
+        "uniqueColors": 11,
         "transparentRatio": 0.016,
-        "seamMetric": 21.94,
+        "seamMetric": 13.97,
         "errors": [],
         "warnings": []
       }
@@ -1024,9 +1024,9 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 320,
-        "uniqueColors": 8,
-        "transparentRatio": 0.359,
+        "bytes": 345,
+        "uniqueColors": 10,
+        "transparentRatio": 0.26,
         "seamMetric": null,
         "errors": [],
         "warnings": []
@@ -1055,10 +1055,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 279,
-        "uniqueColors": 9,
-        "transparentRatio": 0.207,
-        "seamMetric": 0.29,
+        "bytes": 299,
+        "uniqueColors": 14,
+        "transparentRatio": 0.16,
+        "seamMetric": 10.54,
         "errors": [],
         "warnings": []
       }
@@ -1334,10 +1334,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 231,
-        "uniqueColors": 5,
+        "bytes": 274,
+        "uniqueColors": 7,
         "transparentRatio": 0.016,
-        "seamMetric": 10.72,
+        "seamMetric": 3.31,
         "errors": [],
         "warnings": []
       }
@@ -1365,10 +1365,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 248,
-        "uniqueColors": 7,
+        "bytes": 291,
+        "uniqueColors": 9,
         "transparentRatio": 0.016,
-        "seamMetric": 10,
+        "seamMetric": 12.34,
         "errors": [],
         "warnings": []
       }
@@ -1396,9 +1396,9 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 336,
-        "uniqueColors": 8,
-        "transparentRatio": 0.357,
+        "bytes": 368,
+        "uniqueColors": 9,
+        "transparentRatio": 0.263,
         "seamMetric": null,
         "errors": [],
         "warnings": []
@@ -1427,10 +1427,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 263,
-        "uniqueColors": 9,
-        "transparentRatio": 0.207,
-        "seamMetric": 5.88,
+        "bytes": 296,
+        "uniqueColors": 14,
+        "transparentRatio": 0.16,
+        "seamMetric": 11,
         "errors": [],
         "warnings": []
       }
@@ -1706,10 +1706,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 237,
-        "uniqueColors": 5,
+        "bytes": 288,
+        "uniqueColors": 7,
         "transparentRatio": 0.016,
-        "seamMetric": 9.53,
+        "seamMetric": 8.06,
         "errors": [],
         "warnings": []
       }
@@ -1737,10 +1737,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 165,
-        "uniqueColors": 5,
+        "bytes": 182,
+        "uniqueColors": 7,
         "transparentRatio": 0.073,
-        "seamMetric": 11.72,
+        "seamMetric": 5.13,
         "errors": [],
         "warnings": []
       }
@@ -1768,9 +1768,9 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 354,
-        "uniqueColors": 8,
-        "transparentRatio": 0.346,
+        "bytes": 409,
+        "uniqueColors": 9,
+        "transparentRatio": 0.245,
         "seamMetric": null,
         "errors": [],
         "warnings": []
@@ -1799,10 +1799,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 258,
-        "uniqueColors": 9,
-        "transparentRatio": 0.207,
-        "seamMetric": 4,
+        "bytes": 299,
+        "uniqueColors": 14,
+        "transparentRatio": 0.16,
+        "seamMetric": 10.54,
         "errors": [],
         "warnings": []
       }
@@ -2078,10 +2078,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 236,
-        "uniqueColors": 5,
+        "bytes": 279,
+        "uniqueColors": 7,
         "transparentRatio": 0.016,
-        "seamMetric": 20.38,
+        "seamMetric": 22.22,
         "errors": [],
         "warnings": []
       }
@@ -2109,10 +2109,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 176,
-        "uniqueColors": 8,
+        "bytes": 233,
+        "uniqueColors": 9,
         "transparentRatio": 0.016,
-        "seamMetric": 14,
+        "seamMetric": 17.81,
         "errors": [],
         "warnings": []
       }
@@ -2140,9 +2140,9 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 337,
-        "uniqueColors": 8,
-        "transparentRatio": 0.362,
+        "bytes": 354,
+        "uniqueColors": 10,
+        "transparentRatio": 0.263,
         "seamMetric": null,
         "errors": [],
         "warnings": []
@@ -2171,10 +2171,10 @@
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 264,
-        "uniqueColors": 9,
-        "transparentRatio": 0.207,
-        "seamMetric": 1.5,
+        "bytes": 293,
+        "uniqueColors": 14,
+        "transparentRatio": 0.16,
+        "seamMetric": 10.54,
         "errors": [],
         "warnings": []
       }
@@ -2663,13 +2663,13 @@
       "tileable": "none",
       "pivot": "center",
       "ppu": 16,
-      "notes": "Horizontal moving mechanical hover platform with pulsing jets (2f, 48x12)",
+      "notes": "Horizontal moving mechanical hover platform with gold bumpers, chasing lights & pulsing jets (2f, 48x12)",
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 296,
+        "bytes": 366,
         "uniqueColors": 12,
-        "transparentRatio": 0.222,
+        "transparentRatio": 0.285,
         "seamMetric": null,
         "errors": [],
         "warnings": []
@@ -2694,13 +2694,13 @@
       "tileable": "none",
       "pivot": "center",
       "ppu": 16,
-      "notes": "Cracked stone crumbling platform breakdown sequence (4f, 48x8)",
+      "notes": "Weathered fractured sandstone crumbling platform with bold cracks & breakdown sequence (4f, 48x8)",
       "status": "validated",
       "validation": {
         "passed": true,
-        "bytes": 503,
-        "uniqueColors": 5,
-        "transparentRatio": 0.132,
+        "bytes": 595,
+        "uniqueColors": 6,
+        "transparentRatio": 0.16,
         "seamMetric": null,
         "errors": [],
         "warnings": []

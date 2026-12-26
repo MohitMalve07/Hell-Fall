@@ -22,7 +22,9 @@ namespace HellFall
         private readonly Dictionary<string, PoolBucket> _buckets = new Dictionary<string, PoolBucket>();
         private readonly Dictionary<GameObject, string> _instanceToKey = new Dictionary<GameObject, string>();
         private readonly Dictionary<GameObject, IPoolable[]> _instancePoolables = new Dictionary<GameObject, IPoolable[]>();
+        private readonly Dictionary<GameObject, int> _spawnTokens = new Dictionary<GameObject, int>();
         private readonly List<GameObject> _returnBuffer = new List<GameObject>(64);
+        private int _nextSpawnToken = 1;
 
         private void Awake()
         {
@@ -93,6 +95,7 @@ namespace HellFall
             go.transform.localScale = bucket.Prefab.transform.localScale;
             go.SetActive(true);
             bucket.Active.Add(go);
+            _spawnTokens[go] = _nextSpawnToken++;
 
             if (_instancePoolables.TryGetValue(go, out var poolables))
             {
@@ -149,6 +152,19 @@ namespace HellFall
                 }
             }
             _returnBuffer.Clear();
+        }
+
+        public int GetSpawnToken(GameObject go)
+        {
+            return (go != null && _spawnTokens.TryGetValue(go, out int token)) ? token : 0;
+        }
+
+        public bool DespawnIfTokenMatches(GameObject go, int expectedToken)
+        {
+            if (go == null || expectedToken <= 0 || !go.activeInHierarchy) return false;
+            if (GetSpawnToken(go) != expectedToken) return false;
+            Despawn(go);
+            return true;
         }
 
         public int ActiveCount(string key)
