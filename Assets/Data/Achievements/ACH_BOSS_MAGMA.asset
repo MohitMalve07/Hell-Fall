@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.AchievementConfig
   id: BOSS_MAGMA
   title: CORE BREAKER
-  description: Defeat Magma Core Turret (1,500 m)
+  description: Defeat Magma Core Turret
   statType: 12
   targetValue: 1
   coinReward: 110

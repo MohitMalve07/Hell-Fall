@@ -241,7 +241,6 @@ namespace HellFall
                 }
             }
 
-            // Hurt flash takes visual priority over telegraph tint so hits ALWAYS visibly register
             if (_hurtTimer > 0f)
             {
                 _hurtTimer -= dt;
@@ -255,12 +254,14 @@ namespace HellFall
                 {
                     if (spriteRenderer != null)
                         spriteRenderer.color = IsGolden ? BiomeAtmosphereController.Hex(0xFFD66B) : Color.white;
-                    PlayPrimaryAnimation();
+                    if (!_pendingAttack) PlayPrimaryAnimation();
                 }
             }
-            else if (_telegraphTimer > 0f)
+
+            // Ticks during hurt flash too, so rapid hits (laser) can't stall the attack; its red pulse
+            // overrides the flash so Drone / EmberImp / Hunter attacks still read clearly
+            if (_pendingAttack)
             {
-                // Pre-attack red telegraph pulse so Drone / EmberImp / Hunter attacks read clearly
                 _telegraphTimer -= dt;
                 if (spriteRenderer != null)
                 {
@@ -268,20 +269,10 @@ namespace HellFall
                     spriteRenderer.color = Color.Lerp(Color.white, BiomeAtmosphereController.Hex(0xFF465F), 0.35f + 0.65f * flash);
                 }
                 _scaleCurrent = Vector3.one * 1.15f;
-                if (_telegraphTimer <= 0f && _pendingAttack)
-                {
-                    _pendingAttack = false;
-                    if (spriteRenderer != null) spriteRenderer.color = Color.white;
-                    ExecuteTelegraphedAttack();
-                }
-            }
-            else if (_pendingAttack)
-            {
-                // Complete telegraph countdown even while hurt flash plays
-                _telegraphTimer -= dt;
                 if (_telegraphTimer <= 0f)
                 {
                     _pendingAttack = false;
+                    if (spriteRenderer != null) spriteRenderer.color = Color.white;
                     ExecuteTelegraphedAttack();
                 }
             }
@@ -518,7 +509,7 @@ namespace HellFall
                 ? BiomeAtmosphereController.Hex(0x9BE4F5)
                 : BiomeAtmosphereController.Hex(0xFF5268);
             if (spriteRenderer != null) spriteRenderer.color = flashCol;
-            PlayHurtAnimation();
+            if (!_pendingAttack) PlayHurtAnimation();
 
             Vector3 fxPos = hitPoint ?? transform.position;
             BiomeAtmosphereController.Instance?.EmitBurst(fxPos, flashCol, byStomp ? 8 : 5, 3.0f, 0.07f, 0.15f);

@@ -30,7 +30,6 @@ namespace HellFall
         public static event Action<string> OnAvatarEquipped;
         public static event Action<int> OnBestDepthBroken;
         public static event Action<BiomeType, string, int> OnBiomeApproaching;
-        public static event Action<DescentBoonConfig[]> OnBoonDraftRequested;
         public static event Action<DescentBoonConfig> OnBoonSelected;
         public static event Action<string, float, UnityEngine.Color> OnBossEncounterStarted;
         public static event Action<float, float> OnBossHealthChanged;
@@ -68,8 +67,6 @@ namespace HellFall
             OnBestDepthBroken?.Invoke(oldBest);
         public static void RaiseBiomeApproaching(BiomeType biome, string displayName, int metersRemaining) =>
             OnBiomeApproaching?.Invoke(biome, displayName, metersRemaining);
-        public static void RaiseBoonDraftRequested(DescentBoonConfig[] choices) =>
-            OnBoonDraftRequested?.Invoke(choices);
         public static void RaiseBoonSelected(DescentBoonConfig boon) =>
             OnBoonSelected?.Invoke(boon);
         public static void RaiseBossEncounterStarted(string bossName, float maxHp, UnityEngine.Color accent) =>
@@ -112,7 +109,6 @@ namespace HellFall
             OnAvatarEquipped = null;
             OnBestDepthBroken = null;
             OnBiomeApproaching = null;
-            OnBoonDraftRequested = null;
             OnBoonSelected = null;
             OnBossEncounterStarted = null;
             OnBossHealthChanged = null;

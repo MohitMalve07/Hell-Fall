@@ -62,17 +62,6 @@ namespace HellFall
     }
 
     [Serializable]
-    public class BoonCardRefs
-    {
-        public GameObject cardRoot;
-        public UnityEngine.UI.Button selectButton;
-        public UnityEngine.UI.Image cardFrame;
-        public TMPro.TMP_Text tagText;
-        public TMPro.TMP_Text titleText;
-        public TMPro.TMP_Text descText;
-    }
-
-    [Serializable]
     public class BountyRowRefs
     {
         public UnityEngine.UI.Image cardFrame;
@@ -133,7 +122,6 @@ namespace HellFall
         [SerializeField] private GameObject settingsPanel;
         [SerializeField] private GameObject statsPanel;
         [SerializeField] private GameObject tutorialPanel;
-        [SerializeField] private GameObject boonDraftPanel;
         [SerializeField] private GameObject dailyHubPanel;
 
         [Header("Fullscreen Feedback & Toast")]
@@ -192,6 +180,7 @@ namespace HellFall
         [SerializeField] private UnityEngine.UI.Image hudStompFill;
         [SerializeField] private GameObject hudBuffPill;
         [SerializeField] private TMPro.TMP_Text hudBuffText;
+        [SerializeField] private UnityEngine.UI.Image[] hudBoonIcons;
         [SerializeField] private UnityEngine.UI.Button pauseButton;
         [SerializeField] private GameObject touchControlsRoot;
         [SerializeField] private GameObject moveButtonsRoot;
@@ -240,9 +229,6 @@ namespace HellFall
         [SerializeField] private UnityEngine.UI.Button shareCardButton;
         [SerializeField] private TMPro.TMP_Text shareCardLabel;
         [SerializeField] private UnityEngine.UI.Button goMenuButton;
-
-        [Header("Boon Draft Panel")]
-        [SerializeField] private BoonCardRefs[] boonCards;
 
         [Header("Daily Hub Panel (Seeded Run & Bounties)")]
         [SerializeField] private UnityEngine.UI.Button dailyCloseButton;
@@ -333,8 +319,6 @@ namespace HellFall
         private int _statsTab;   // 0 = Records, 1 = Achievements
         private int _dailyTab;   // 0 = Daily Run, 1 = Bounties
         private NextGoalActionType _pendingNextGoalAction;
-        private DescentBoonConfig[] _activeBoonChoices;
-        private float _boonInputGuardUntil;
         private Vector2 _logoBaseAnchoredPos;
         private bool _logoPosCaptured;
         private bool _isLowHealth;
@@ -351,7 +335,6 @@ namespace HellFall
 
         public bool IsPauseSettingsOpen => settingsPanel != null && settingsPanel.activeSelf && _settingsOpenedFromPause;
         public bool IsConfirmRestartOpen => confirmRestartPanel != null && confirmRestartPanel.activeSelf;
-        public bool IsBoonDraftPanelOpen => boonDraftPanel != null && boonDraftPanel.activeSelf;
         public bool IsDailyHubOpen => dailyHubPanel != null && dailyHubPanel.activeSelf;
         public int ActiveLoadoutTab => _loadoutTab;
         public int ActiveStatsTab => _statsTab;
@@ -375,7 +358,7 @@ namespace HellFall
             GameEvents.OnAchievementUnlocked += HandleAchievementUnlocked;
             GameEvents.OnAvatarEquipped += HandleAvatarEquipped;
             GameEvents.OnBiomeApproaching += HandleBiomeApproaching;
-            GameEvents.OnBoonDraftRequested += HandleBoonDraftRequested;
+            GameEvents.OnBoonSelected += HandleBoonSelected;
             GameEvents.OnBossEncounterStarted += HandleBossEncounterStarted;
             GameEvents.OnBossHealthChanged += HandleBossHealthChanged;
             GameEvents.OnBossDefeated += HandleBossDefeated;
@@ -402,7 +385,7 @@ namespace HellFall
             GameEvents.OnAchievementUnlocked -= HandleAchievementUnlocked;
             GameEvents.OnAvatarEquipped -= HandleAvatarEquipped;
             GameEvents.OnBiomeApproaching -= HandleBiomeApproaching;
-            GameEvents.OnBoonDraftRequested -= HandleBoonDraftRequested;
+            GameEvents.OnBoonSelected -= HandleBoonSelected;
             GameEvents.OnBossEncounterStarted -= HandleBossEncounterStarted;
             GameEvents.OnBossHealthChanged -= HandleBossHealthChanged;
             GameEvents.OnBossDefeated -= HandleBossDefeated;
@@ -544,17 +527,6 @@ namespace HellFall
                 CloseSubPanels();
                 GameManager.Instance?.StartDailyRun();
             });
-
-            if (boonCards != null)
-            {
-                for (int i = 0; i < boonCards.Length; i++)
-                {
-                    var card = boonCards[i];
-                    if (card?.selectButton == null) continue;
-                    int captured = i;
-                    card.selectButton.onClick.AddListener(() => OnBoonCardClicked(captured));
-                }
-            }
 
             if (masterSlider != null) masterSlider.onValueChanged.AddListener(v =>
             {
@@ -767,55 +739,23 @@ namespace HellFall
             }
         }
 
-        private void OnBoonCardClicked(int index)
+        private void HandleBoonSelected(DescentBoonConfig boon)
         {
-            if (Time.unscaledTime < _boonInputGuardUntil) return;
-            if (_activeBoonChoices == null || index < 0 || index >= _activeBoonChoices.Length) return;
-            var picked = _activeBoonChoices[index];
-            _activeBoonChoices = null;
-            if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
-            GameManager.Instance?.SelectBoon(picked);
+            ShowTransientBanner($"{boon.displayName}\n<size=62%><color=#F0E9FF>{boon.description.ToUpperInvariant()}</color></size>", boon.accentColor, 2.0f);
+            RefreshHudBoonIcons();
         }
 
-        private void HandleBoonDraftRequested(DescentBoonConfig[] choices)
+        private void RefreshHudBoonIcons()
         {
-            if (boonDraftPanel == null || choices == null || choices.Length == 0) return;
-            _activeBoonChoices = choices;
-            _boonInputGuardUntil = Time.unscaledTime + 0.35f;
-
-            var art = GameManager.Instance?.Art;
-            if (boonCards != null)
+            var gm = GameManager.Instance;
+            if (hudBoonIcons == null || gm == null || gm.Art == null) return;
+            for (int i = 0; i < hudBoonIcons.Length; i++)
             {
-                for (int i = 0; i < boonCards.Length; i++)
-                {
-                    var c = boonCards[i];
-                    if (c?.cardRoot == null) continue;
-                    bool has = i < choices.Length && choices[i] != null;
-                    c.cardRoot.SetActive(has);
-                    if (!has) continue;
-                    var b = choices[i];
-                    if (c.cardFrame != null && art != null)
-                        c.cardFrame.sprite = b.isRiskReward ? art.uiPanelDark : art.uiPanelHighlight;
-                    if (c.tagText != null)
-                    {
-                        c.tagText.text = $"[{b.shortTag}]";
-                        c.tagText.color = b.accentColor;
-                    }
-                    if (c.titleText != null)
-                    {
-                        c.titleText.text = b.displayName;
-                        c.titleText.color = b.isRiskReward ? ColEmber : ColGold;
-                    }
-                    if (c.descText != null)
-                    {
-                        c.descText.text = b.description.ToUpperInvariant();
-                        c.descText.color = ColUiLight;
-                    }
-                }
+                if (hudBoonIcons[i] == null) continue;
+                bool has = i < gm.ActiveBoons.Count;
+                hudBoonIcons[i].gameObject.SetActive(has);
+                if (has) hudBoonIcons[i].sprite = gm.Art.GetBoonIcon(gm.ActiveBoons[i].effectType);
             }
-
-            boonDraftPanel.SetActive(true);
-            PopCard(boonDraftPanel);
         }
 
         private void HandleBossEncounterStarted(string bossName, float maxHp, Color accent)
@@ -1209,7 +1149,6 @@ namespace HellFall
 
             if (state == GameState.MainMenu)
             {
-                if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
                 if (bossBarRoot != null) bossBarRoot.SetActive(false);
                 _isLowHealth = false;
                 _lastHealth = -1;
@@ -1221,7 +1160,6 @@ namespace HellFall
             }
             if (state == GameState.GameOver)
             {
-                if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
                 if (bossBarRoot != null) bossBarRoot.SetActive(false);
             }
             if (state == GameState.Playing)
@@ -1229,6 +1167,7 @@ namespace HellFall
                 _lastDisplayedDepth = -1;
                 _lastDisplayedRunCoins = -1;
                 _lastBuffHash = int.MinValue;
+                RefreshHudBoonIcons();
                 if (GameManager.Instance != null && GameManager.Instance.CurrentDepth == 0)
                 {
                     if (bossBarRoot != null) bossBarRoot.SetActive(false);

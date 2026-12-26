@@ -455,9 +455,9 @@ namespace HellFall.Editor
                 MakeAch("WEAPON_MAX", "MASTER SMITH", "Upgrade any weapon to Lv 5 MAX", AchievementStatType.MaxedWeaponsCount, 1, 125),
                 MakeAch("NO_HIT_300", "UNTOUCHABLE", "Reach 300 m with zero damage", AchievementStatType.RunNoHitDepth, 300, 90),
 
-                MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Cavern Broodmother (500 m)", AchievementStatType.BossBroodmotherDefeated, 1, 65),
-                MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret (1,500 m)", AchievementStatType.BossMagmaTurretDefeated, 1, 110),
-                MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha (3,000 m)", AchievementStatType.BossFrostStalkerDefeated, 1, 180),
+                MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Cavern Broodmother", AchievementStatType.BossBroodmotherDefeated, 1, 65),
+                MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret", AchievementStatType.BossMagmaTurretDefeated, 1, 110),
+                MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha", AchievementStatType.BossFrostStalkerDefeated, 1, 180),
             };
         }
 
@@ -522,7 +522,7 @@ namespace HellFall.Editor
                 MakeBounty("BNT_DEPTH_500", "MAGMA BREACH", "Reach Magma Depths (500 m)", 2, BountyStatType.ReachDepth, 500, 95, minDepth: 250),
                 MakeBounty("BNT_COINS_120", "VAULT RAIDER", "Collect 120 coins today", 2, BountyStatType.CollectCoins, 120, 95),
                 MakeBounty("BNT_COMBO_3", "SKY CRUSHER", "Land a STOMP x3 combo", 2, BountyStatType.PeakStompCombo, 3, 95),
-                MakeBounty("BNT_BOSS_1", "WARDEN HUNTER", "Defeat any Biome Warden boss", 2, BountyStatType.DefeatBoss, 1, 95, minDepth: 400),
+                MakeBounty("BNT_BOSS_1", "WARDEN HUNTER", "Defeat any Biome Warden boss", 2, BountyStatType.DefeatBoss, 1, 95, minDepth: 1000),
                 MakeBounty("BNT_KILLS_60", "ABYSS REAPER", "Defeat 60 enemies today", 2, BountyStatType.DefeatEnemies, 60, 95),
                 MakeBounty("BNT_DEPTH_1200", "DEEP DESCENT", "Reach 1,200 m in one run", 2, BountyStatType.ReachDepth, 1200, 95, minDepth: 900),
             };

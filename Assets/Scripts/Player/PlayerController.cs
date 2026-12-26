@@ -53,6 +53,7 @@ namespace HellFall
         public bool IsGrounded { get; private set; }
         public bool IsOnIce { get; private set; }
         public bool IsStomping { get; private set; }
+        public bool IsRecoveryLifting { get; private set; }
         public bool ControlEnabled { get; private set; }
         public float StompCooldownRemaining => _stompCooldownTimer;
         public float StompCooldownDuration => _effectiveStompCooldown;
@@ -70,6 +71,9 @@ namespace HellFall
         private float _stompCooldownTimer;
         private float _stompTimer;
         private float _stompDangerousGraceTimer;
+        private float _recoveryReleaseY;
+        private float _recoveryApexY;
+        private float _recoveryTimer;
         private float _shootAnimTimer;
         private float _hurtAnimTimer;
         private float _landAnimTimer;
@@ -109,6 +113,8 @@ namespace HellFall
         private static PhysicsMaterial2D _runtimeZeroFrictionMat;
 
         private const float MinGroundNormalY = 0.70f;
+        private const float RecoveryLiftSpeed = 14f;
+        private const float RecoveryLiftTimeout = 1.5f;
 
         private void Awake()
         {
@@ -225,6 +231,7 @@ namespace HellFall
         public void SetControlEnabled(bool enabled)
         {
             ControlEnabled = enabled;
+            IsRecoveryLifting = false;
             if (!enabled && rb != null)
             {
                 rb.simulated = true;
@@ -256,6 +263,7 @@ namespace HellFall
 
             _isDead = false;
             IsStomping = false;
+            IsRecoveryLifting = false;
             IsGrounded = false;
             _wasGrounded = false;
             IsOnIce = false;
@@ -307,6 +315,7 @@ namespace HellFall
             _currentScale = new Vector3(1.26f, 0.78f, 1f);
             if (fatal)
             {
+                IsRecoveryLifting = false;
                 ClearIgnoredPlatforms();
                 var art = GameManager.Instance?.Art;
                 if (art != null && animator != null) animator.Play(GetAnimDeath(art), 9f, false, true);
@@ -319,6 +328,44 @@ namespace HellFall
                 if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.5f, 4.6f);
                 BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xFF465F), 10, 3.2f);
             }
+        }
+
+        /// <summary>
+        /// Boss recovery: carries the player up at a fixed speed until releaseY, then releases them with exactly
+        /// enough speed to peak at apexY under the current gravity. Steering and shooting stay live throughout.
+        /// </summary>
+        public void BeginRecoveryLift(float releaseY, float apexY)
+        {
+            IsStomping = false;
+            _stompTimer = 0f;
+            _stompCombo = 0;
+            IsGrounded = false;
+            _groundedCollider = null;
+            _coyoteTimer = 0f;
+            _jumpBufferTimer = 0f;
+            _afterimageTimer = 0f;
+            _recoveryReleaseY = releaseY;
+            _recoveryApexY = apexY;
+            _recoveryTimer = RecoveryLiftTimeout;
+            IsRecoveryLifting = true;
+        }
+
+        public void CancelRecoveryLift()
+        {
+            if (!IsRecoveryLifting) return;
+            IsRecoveryLifting = false;
+            if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x, Mathf.Min(rb.linearVelocity.y, 6f));
+        }
+
+        private float TickRecoveryLift(float dt)
+        {
+            _recoveryTimer -= dt;
+            if (rb.position.y < _recoveryReleaseY && _recoveryTimer > 0f) return RecoveryLiftSpeed;
+
+            IsRecoveryLifting = false;
+            _currentScale = new Vector3(0.78f, 1.28f, 1f);
+            float gravity = Mathf.Abs(Physics2D.gravity.y) * rb.gravityScale;
+            return Mathf.Sqrt(2f * gravity * Mathf.Max(0.5f, _recoveryApexY - rb.position.y));
         }
 
         public void ApplyMovingPlatformDelta(float dx)
@@ -422,7 +469,7 @@ namespace HellFall
 
         public bool TryTriggerStomp()
         {
-            if (!ControlEnabled || _isDead || IsStomping || _stompCooldownTimer > 0f) return false;
+            if (!ControlEnabled || _isDead || IsStomping || IsRecoveryLifting || _stompCooldownTimer > 0f) return false;
 
             // If standing on a solid platform, cleanly drop through THAT single platform (or shatter CrumblingPlatform)
             // instead of slamming downward into it and getting stuck.
@@ -596,8 +643,8 @@ namespace HellFall
                 }
             }
 
-            // Spawn crisp cyan afterimages during active Stomp Dive
-            if (IsStomping && animator != null && animator.Renderer != null && AfterimageGhost.Instance != null)
+            // Spawn crisp cyan afterimages during active Stomp Dive and boss recovery lift
+            if ((IsStomping || IsRecoveryLifting) && animator != null && animator.Renderer != null && AfterimageGhost.Instance != null)
             {
                 _afterimageTimer -= dt;
                 if (_afterimageTimer <= 0f)
@@ -795,7 +842,11 @@ namespace HellFall
                 depthFallBonus = GameManager.Instance.DifficultyManager.CurrentBand.targetFallSpeedBonus;
 
             float vy = rb.linearVelocity.y;
-            if (IsStomping)
+            if (IsRecoveryLifting)
+            {
+                vy = TickRecoveryLift(dt);
+            }
+            else if (IsStomping)
             {
                 vy = -stompSpeed;
             }

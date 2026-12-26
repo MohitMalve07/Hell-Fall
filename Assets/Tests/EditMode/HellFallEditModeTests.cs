@@ -39,17 +39,98 @@ namespace HellFall.Tests
         }
 
         [Test]
-        public void DifficultyProgression_FollowsExactGddBands()
+        public void DifficultyProgression_StartsTiersAwayFromBiomesAndRampsThemIn()
         {
             var cfg = AssetDatabase.LoadAssetAtPath<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
             Assert.IsNotNull(cfg, "DifficultyConfig.asset must exist");
 
-            Assert.AreEqual(DifficultyTier.Easy, cfg.EvaluateBand(0).tier);
-            Assert.AreEqual(DifficultyTier.Easy, cfg.EvaluateBand(499).tier);
-            Assert.AreEqual(DifficultyTier.Moderate, cfg.EvaluateBand(500).tier);
-            Assert.AreEqual(DifficultyTier.Hard, cfg.EvaluateBand(1500).tier);
-            Assert.AreEqual(DifficultyTier.VeryHard, cfg.EvaluateBand(3000).tier);
+            Assert.AreEqual(DifficultyTier.Easy, cfg.EvaluateBand(799).tier);
+            Assert.AreEqual(DifficultyTier.Moderate, cfg.EvaluateBand(800).tier);
+            Assert.AreEqual(DifficultyTier.Hard, cfg.EvaluateBand(2000).tier);
+            Assert.AreEqual(DifficultyTier.VeryHard, cfg.EvaluateBand(3600).tier);
             Assert.AreEqual(DifficultyTier.Extreme, cfg.EvaluateBand(5000).tier);
+
+            // The step curve this replaced: tiers and biomes changed together at 500 / 1,500 / 3,000 m
+            var previous = DifficultyConfig.DefaultBands();
+            int[] oldStarts = { 0, 500, 1500, 3000, 5000 };
+            for (int i = 0; i < previous.Length; i++) previous[i].startDepthMeters = oldStarts[i];
+
+            var last = cfg.EvaluateBand(0);
+            for (int depth = 0; depth <= 7000; depth += 10)
+            {
+                var now = cfg.EvaluateBand(depth);
+                var old = DifficultyConfig.Evaluate(previous, depth, 0);
+                Assert.LessOrEqual((int)now.tier, (int)old.tier, $"{depth} m must not be harder than before.");
+                Assert.LessOrEqual(now.enemySpawnMultiplier, old.enemySpawnMultiplier + 0.0001f, $"Enemy count at {depth} m");
+                Assert.LessOrEqual(now.aggressionMultiplier, old.aggressionMultiplier + 0.0001f, $"Aggression at {depth} m");
+                Assert.LessOrEqual(now.hazardSpeedMultiplier, old.hazardSpeedMultiplier + 0.0001f, $"Hazard speed at {depth} m");
+                Assert.LessOrEqual(now.enemyHealthMultiplier, old.enemyHealthMultiplier + 0.0001f, $"Enemy health at {depth} m");
+
+                Assert.GreaterOrEqual(now.aggressionMultiplier, last.aggressionMultiplier, "Difficulty must never drop.");
+                Assert.Less(now.aggressionMultiplier - last.aggressionMultiplier, 0.01f, $"Sudden step at {depth} m");
+                Assert.Less(now.enemySpawnMultiplier - last.enemySpawnMultiplier, 0.01f, $"Sudden step at {depth} m");
+                last = now;
+            }
+            Assert.AreEqual(1.50f, last.enemyHealthMultiplier, 0.001f, "Late game must still reach full difficulty.");
+        }
+
+        [Test]
+        public void EncounterMilestones_AreSpacedFromEachOtherBiomesAndTiers()
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
+            Assert.GreaterOrEqual(cfg.boonDepths[0], 1000, "No boon before 1,000 m.");
+            Assert.GreaterOrEqual(cfg.bossMilestones[0].depthMeters, 1250, "No boss before 1,250 m.");
+
+            for (int i = 2; i < cfg.boonDepths.Length; i++)
+                Assert.GreaterOrEqual(cfg.boonDepths[i] - cfg.boonDepths[i - 1], cfg.boonDepths[i - 1] - cfg.boonDepths[i - 2], "Boon gaps must widen.");
+            for (int i = 1; i < cfg.bossMilestones.Length; i++)
+                Assert.GreaterOrEqual(cfg.bossMilestones[i].depthMeters - cfg.bossMilestones[i - 1].depthMeters, 1000);
+
+            var points = new System.Collections.Generic.List<int>(cfg.boonDepths);
+            foreach (var boss in cfg.bossMilestones) points.Add(boss.depthMeters);
+            foreach (var band in cfg.bands) points.Add(band.startDepthMeters);
+            foreach (string guid in AssetDatabase.FindAssets("t:BiomeConfig"))
+            {
+                int start = AssetDatabase.LoadAssetAtPath<BiomeConfig>(AssetDatabase.GUIDToAssetPath(guid)).startDepthMeters;
+                if (start > 0) points.Add(start);
+            }
+            points.Sort();
+            for (int i = 1; i < points.Count; i++)
+                Assert.GreaterOrEqual(points[i] - points[i - 1], 200, $"{points[i - 1]} m and {points[i]} m introduce two things at once.");
+        }
+
+        [Test]
+        public void EncounterScheduler_RunsEveryEventOnceInOrderAtAnySpeed()
+        {
+            var cfg = AssetDatabase.LoadAssetAtPath<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
+            int total = cfg.boonDepths.Length + cfg.bossMilestones.Length;
+
+            // Metres gained per tick, from a crawl to jumping clean over several milestones; plus slow, deep boss fights
+            foreach (int step in new[] { 1, 7, 90, 700, 3000 })
+            foreach (int eventLength in new[] { 0, 45, 600 })
+            {
+                var scheduler = new EncounterScheduler();
+                scheduler.Reset(cfg);
+                int lastMilestone = 0, lastEnd = -1000, endAt = 0, count = 0;
+                for (int depth = 0; depth < 100000 && (scheduler.HasNext || scheduler.IsRunning); depth += step)
+                {
+                    if (scheduler.IsRunning)
+                    {
+                        if (depth < endAt) continue;
+                        scheduler.End(depth);
+                        lastEnd = depth;
+                    }
+                    if (!scheduler.HasNext || depth < scheduler.NextDueDepth) continue;
+                    var started = scheduler.Begin();
+                    count++;
+                    Assert.GreaterOrEqual(depth, started.DepthMeters, "Never early.");
+                    Assert.Greater(started.DepthMeters, lastMilestone, "Milestones must run once each, in order.");
+                    Assert.GreaterOrEqual(depth - lastEnd, cfg.minEventGapMeters, "Events must keep their gap even when late.");
+                    lastMilestone = started.DepthMeters;
+                    endAt = depth + eventLength;
+                }
+                Assert.AreEqual(total, count, $"step {step}, length {eventLength}: no event may be skipped.");
+            }
         }
 
         [Test]
@@ -805,6 +886,21 @@ namespace HellFall.Tests
             {
                 Object.DestroyImmediate(host);
             }
+        }
+
+        [Test]
+        public void ArtLibrary_EveryBoonHasItsOwnIcon()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            var seen = new System.Collections.Generic.HashSet<Sprite>();
+            foreach (BoonEffectType type in System.Enum.GetValues(typeof(BoonEffectType)))
+            {
+                var icon = art.GetBoonIcon(type);
+                Assert.IsNotNull(icon, $"{type} needs an icon.");
+                Assert.IsTrue(seen.Add(icon), $"{type} must not share an icon.");
+            }
+            Assert.IsNotEmpty(art.pickupBoonFrame);
+            Assert.IsNotEmpty(art.bossRecoveryPlatform);
         }
     }
 }

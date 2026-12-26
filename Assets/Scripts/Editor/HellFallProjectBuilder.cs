@@ -220,15 +220,7 @@ namespace HellFall.Editor
         private static DifficultyConfig CreateDifficultyConfig()
         {
             var cfg = LoadOrCreate<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
-            cfg.metersPerUnit = 4f;
-            cfg.bands = new[]
-            {
-                new DifficultyBand { tier = DifficultyTier.Easy,     startDepthMeters = 0,    enemySpawnMultiplier = 0.75f, aggressionMultiplier = 0.85f, hazardSpeedMultiplier = 0.85f, enemyHealthMultiplier = 1.00f, targetFallSpeedBonus = 0.0f },
-                new DifficultyBand { tier = DifficultyTier.Moderate, startDepthMeters = 500,  enemySpawnMultiplier = 0.90f, aggressionMultiplier = 1.00f, hazardSpeedMultiplier = 1.00f, enemyHealthMultiplier = 1.15f, targetFallSpeedBonus = 0.4f },
-                new DifficultyBand { tier = DifficultyTier.Hard,     startDepthMeters = 1500, enemySpawnMultiplier = 1.00f, aggressionMultiplier = 1.15f, hazardSpeedMultiplier = 1.15f, enemyHealthMultiplier = 1.25f, targetFallSpeedBonus = 0.8f },
-                new DifficultyBand { tier = DifficultyTier.VeryHard, startDepthMeters = 3000, enemySpawnMultiplier = 1.15f, aggressionMultiplier = 1.30f, hazardSpeedMultiplier = 1.30f, enemyHealthMultiplier = 1.35f, targetFallSpeedBonus = 1.1f },
-                new DifficultyBand { tier = DifficultyTier.Extreme,  startDepthMeters = 5000, enemySpawnMultiplier = 1.25f, aggressionMultiplier = 1.45f, hazardSpeedMultiplier = 1.45f, enemyHealthMultiplier = 1.50f, targetFallSpeedBonus = 1.4f },
-            };
+            // A new asset starts from the DifficultyConfig defaults; tuning on an existing one is kept
             return cfg;
         }
 
@@ -1512,7 +1504,13 @@ namespace HellFall.Editor
             bossCol.size = new Vector2(2.35f, 2.20f);
             bossGo.AddComponent<PixelSpriteAnimator>();
             var bossCtrl = bossGo.AddComponent<BiomeBossController>();
+            var recoveryPlatform = CreateBossRecoveryPlatform(art);
+            var bossCtrlSo = new SerializedObject(bossCtrl);
+            bossCtrlSo.FindProperty("recoveryPlatform").objectReferenceValue = recoveryPlatform;
+            bossCtrlSo.ApplyModifiedPropertiesWithoutUndo();
             bossGo.SetActive(false);
+
+            var boonChoices = CreateBoonChoiceRow(art);
 
             var gm = systemsRoot.AddComponent<GameManager>();
             gm.SetConfigData(art, biomes, weapons, enemies, upgrades, diffConfig);
@@ -1522,6 +1520,7 @@ namespace HellFall.Editor
             gmSo.FindProperty("runCardSharer").objectReferenceValue = cardSharer;
             gmSo.FindProperty("bestDepthMarker").objectReferenceValue = depthMarker;
             gmSo.FindProperty("bossController").objectReferenceValue = bossCtrl;
+            gmSo.FindProperty("boonChoices").objectReferenceValue = boonChoices;
             gmSo.FindProperty("player").objectReferenceValue = pCtrl;
             gmSo.FindProperty("playerHealth").objectReferenceValue = pHealth;
             gmSo.FindProperty("playerCombat").objectReferenceValue = pCombat;
@@ -1553,6 +1552,110 @@ namespace HellFall.Editor
             }
 
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/HellFall.unity");
+        }
+
+        private static void AssignObjectArray(SerializedProperty prop, Object[] items)
+        {
+            prop.arraySize = items.Length;
+            for (int i = 0; i < items.Length; i++) prop.GetArrayElementAtIndex(i).objectReferenceValue = items[i];
+        }
+
+        private static SpriteRenderer CreateWorldSprite(string name, Transform parent, Sprite sprite, int sortingOrder)
+        {
+            var go = new GameObject(name);
+            if (parent != null) go.transform.SetParent(parent, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = sortingOrder;
+            var unlitMat = LoadUnlitSpriteMaterial();
+            if (unlitMat != null) sr.sharedMaterial = unlitMat;
+            return sr;
+        }
+
+        private static TMPro.TextMeshPro CreateWorldText(string name, Transform parent, string content, float fontSize, Vector3 localPos, Vector2 size)
+        {
+            if (_cachedPixelFont == null) _cachedPixelFont = EnsurePixelFontAsset();
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var txt = go.AddComponent<TMPro.TextMeshPro>();
+            if (_cachedPixelFont != null) txt.font = _cachedPixelFont;
+            txt.text = content;
+            txt.fontSize = fontSize;
+            txt.alignment = TMPro.TextAlignmentOptions.Top;
+            txt.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            txt.sortingOrder = 19;
+            txt.rectTransform.sizeDelta = size;
+            txt.rectTransform.anchoredPosition3D = localPos;
+            return txt;
+        }
+
+        private static BossRecoveryPlatform CreateBossRecoveryPlatform(ArtLibrary art)
+        {
+            var sr = CreateWorldSprite("BossRecoveryPlatform", null, art.bossRecoveryPlatform[0], 18);
+            var anim = sr.gameObject.AddComponent<PixelSpriteAnimator>();
+            var platform = sr.gameObject.AddComponent<BossRecoveryPlatform>();
+            var so = new SerializedObject(platform);
+            so.FindProperty("spriteRenderer").objectReferenceValue = sr;
+            so.FindProperty("animator").objectReferenceValue = anim;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            sr.gameObject.SetActive(false);
+            return platform;
+        }
+
+        private static BoonChoiceRow CreateBoonChoiceRow(ArtLibrary art)
+        {
+            var rowGo = new GameObject("BoonChoiceRow");
+            var row = rowGo.AddComponent<BoonChoiceRow>();
+            var header = CreateWorldText("Header", rowGo.transform, "CHOOSE ONE", 4.2f, new Vector3(0f, 3.1f, 0f), new Vector2(8f, 0.8f));
+            header.color = ColUiLight;
+
+            var pickups = new BoonChoicePickup[3];
+            for (int i = 0; i < pickups.Length; i++)
+            {
+                var frame = CreateWorldSprite($"BoonChoice_{i}", rowGo.transform, art.pickupBoonFrame[0], 14);
+                var go = frame.gameObject;
+                go.transform.localPosition = new Vector3((i - 1) * 3.5f, 0f, 0f);
+                var frameAnim = go.AddComponent<PixelSpriteAnimator>();
+                var col = go.AddComponent<CircleCollider2D>();
+                col.isTrigger = true;
+                col.radius = 0.90f;
+                var icon = CreateWorldSprite("Icon", go.transform, art.boonIcons[i], 15);
+                var label = CreateWorldText("Label", go.transform, "BOON", 3.3f, new Vector3(0f, 1.65f, 0f), new Vector2(3f, 1.4f)); // Above the icon: HUD buttons hide the row's lower edge first
+                label.alignment = TMPro.TextAlignmentOptions.Bottom;
+
+                pickups[i] = go.AddComponent<BoonChoicePickup>();
+                var so = new SerializedObject(pickups[i]);
+                so.FindProperty("row").objectReferenceValue = row;
+                so.FindProperty("triggerCollider").objectReferenceValue = col;
+                so.FindProperty("frameRenderer").objectReferenceValue = frame;
+                so.FindProperty("frameAnimator").objectReferenceValue = frameAnim;
+                so.FindProperty("iconRenderer").objectReferenceValue = icon;
+                so.FindProperty("label").objectReferenceValue = label;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            var rowSo = new SerializedObject(row);
+            rowSo.FindProperty("header").objectReferenceValue = header;
+            AssignObjectArray(rowSo.FindProperty("pickups"), pickups);
+            rowSo.ApplyModifiedPropertiesWithoutUndo();
+            rowGo.SetActive(false);
+            return row;
+        }
+
+        // Active boons run down the left wall margin, outside the playable shaft and every HUD pill
+        private static UnityEngine.UI.Image[] CreateHudBoonIcons(Transform hudPanel)
+        {
+            var icons = new UnityEngine.UI.Image[8];
+            for (int i = 0; i < icons.Length; i++)
+            {
+                var img = CreateImage($"HudBoonIcon_{i}", hudPanel, null, new Vector2(0f, 1f), new Vector2(22f, 22f));
+                img.preserveAspect = true;
+                img.rectTransform.pivot = new Vector2(0f, 1f);
+                img.rectTransform.anchoredPosition = new Vector2(8f, -76f - i * 25f);
+                img.gameObject.SetActive(false);
+                icons[i] = img;
+            }
+            return icons;
         }
 
         private static SpriteRenderer[] MakeBgTriple(Transform parent, string label, int sortOrder, Sprite sprite, bool startEnabled)
@@ -1810,6 +1913,8 @@ namespace HellFall.Editor
             buffPill.GetComponent<UnityEngine.UI.Image>().color = new Color(1f, 1f, 1f, 0.88f);
             var buffTxt = CreateText("HudBuffText", buffPill.transform, "", 11f, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(240f, 20f));
             buffPill.SetActive(false);
+
+            var hudBoonIcons = CreateHudBoonIcons(hudPanel.transform);
 
             // Biome transition banner
             var banner = CreateNineSlice("BiomeBanner", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.78f), new Vector2(288f, 44f));
@@ -2345,40 +2450,6 @@ namespace HellFall.Editor
             var tutStartBtn = CreateButton("TutStartBtn", tCard, art.uiButtonPrimary, "DROP IN!", 15, ColUiLight, new Vector2(0.5f, 0.10f), new Vector2(204f, 44f), art.uiIconPlay, 17f);
             tutorialPanel.SetActive(false);
 
-            // ===== DESCENT BOON DRAFT PANEL (P1.2: 3-Choice Synergy Drafts) =====
-            var boonPanel = CreateOverlayPanel("BoonDraftPanel", safeGo.transform, art.uiPanelDark, new Vector2(338f, 496f));
-            var bCard = boonPanel.transform.GetChild(0);
-            CreateText("BoonTitle", bCard, "CHOOSE A BOON", 18.5f, ColGold, new Vector2(0.5f, 0.922f), new Vector2(294f, 28f));
-            CreateText("BoonSub", bCard, "RUN-ONLY SYNERGY - TAP TO CLAIM", 9.0f, ColCyan, new Vector2(0.5f, 0.858f), new Vector2(294f, 18f));
-
-            var boonCardRefs = new BoonCardRefs[3];
-            float[] boonYs = { 0.675f, 0.430f, 0.185f };
-            for (int i = 0; i < 3; i++)
-            {
-                var slot = CreateNineSlice($"BoonOption_{i}", bCard, art.uiPanelHighlight, new Vector2(0.5f, boonYs[i]), new Vector2(304f, 108f));
-                var frameImg = slot.GetComponent<UnityEngine.UI.Image>();
-                frameImg.raycastTarget = true;
-                var btn = slot.AddComponent<UnityEngine.UI.Button>();
-                btn.targetGraphic = frameImg;
-                slot.AddComponent<UIButtonFeedback>();
-
-                var tagTxt = CreateText("Tag", slot.transform, "[STOMP]", 8.6f, ColCyan, new Vector2(0.225f, 0.74f), new Vector2(96f, 18f), TMPro.TextAlignmentOptions.Left);
-                var titleTxt = CreateText("Title", slot.transform, "SHOCKWAVE BOOTS", 11.2f, ColGold, new Vector2(0.635f, 0.74f), new Vector2(178f, 20f), TMPro.TextAlignmentOptions.Right);
-                var descTxt = CreateText("Desc", slot.transform, "STOMP FIRES 4 HORIZONTAL SHARDS", 9.4f, ColUiLight, new Vector2(0.50f, 0.34f), new Vector2(268f, 46f), TMPro.TextAlignmentOptions.Center, true);
-                descTxt.lineSpacing = 8f;
-
-                boonCardRefs[i] = new BoonCardRefs
-                {
-                    cardRoot = slot,
-                    selectButton = btn,
-                    cardFrame = frameImg,
-                    tagText = tagTxt,
-                    titleText = titleTxt,
-                    descText = descTxt
-                };
-            }
-            boonPanel.SetActive(false);
-
             // ===== DAILY HUB PANEL (P2.1 Daily Bounties + P2.2 Daily Seeded Descent) =====
             var dailyPanel = CreateOverlayPanel("DailyHubPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 548f));
             var dCard = dailyPanel.transform.GetChild(0);
@@ -2486,7 +2557,6 @@ namespace HellFall.Editor
             uiSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
             uiSo.FindProperty("statsPanel").objectReferenceValue = statsPanel;
             uiSo.FindProperty("tutorialPanel").objectReferenceValue = tutorialPanel;
-            uiSo.FindProperty("boonDraftPanel").objectReferenceValue = boonPanel;
             uiSo.FindProperty("dailyHubPanel").objectReferenceValue = dailyPanel;
 
             uiSo.FindProperty("screenFadeOverlay").objectReferenceValue = fadeImg;
@@ -2544,6 +2614,7 @@ namespace HellFall.Editor
             uiSo.FindProperty("hudStompFill").objectReferenceValue = stompFill;
             uiSo.FindProperty("hudBuffPill").objectReferenceValue = buffPill;
             uiSo.FindProperty("hudBuffText").objectReferenceValue = buffTxt;
+            AssignObjectArray(uiSo.FindProperty("hudBoonIcons"), hudBoonIcons);
             uiSo.FindProperty("pauseButton").objectReferenceValue = pauseBtn;
             uiSo.FindProperty("touchControlsRoot").objectReferenceValue = touchRoot;
             uiSo.FindProperty("moveButtonsRoot").objectReferenceValue = moveButtonsGroup;
@@ -2605,19 +2676,6 @@ namespace HellFall.Editor
             uiSo.FindProperty("dailyPlayButton").objectReferenceValue = dailyPlayBtn;
             uiSo.FindProperty("dailyPlayLabel").objectReferenceValue = dailyPlayBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("bountyChestText").objectReferenceValue = bountyChestTxt;
-
-            var bcProp = uiSo.FindProperty("boonCards");
-            bcProp.arraySize = boonCardRefs.Length;
-            for (int i = 0; i < boonCardRefs.Length; i++)
-            {
-                var el = bcProp.GetArrayElementAtIndex(i);
-                el.FindPropertyRelative("cardRoot").objectReferenceValue = boonCardRefs[i].cardRoot;
-                el.FindPropertyRelative("selectButton").objectReferenceValue = boonCardRefs[i].selectButton;
-                el.FindPropertyRelative("cardFrame").objectReferenceValue = boonCardRefs[i].cardFrame;
-                el.FindPropertyRelative("tagText").objectReferenceValue = boonCardRefs[i].tagText;
-                el.FindPropertyRelative("titleText").objectReferenceValue = boonCardRefs[i].titleText;
-                el.FindPropertyRelative("descText").objectReferenceValue = boonCardRefs[i].descText;
-            }
 
             var dtProp = uiSo.FindProperty("dailyTierPills");
             dtProp.arraySize = tierPills.Length;

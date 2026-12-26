@@ -235,8 +235,12 @@ namespace HellFall
             {
                 rewarded += CheckAllBountiesChestBonus(save);
                 _runBountyBonusEarned += rewarded;
-                if (persist) SaveSystem.Save(save);
-                GameEvents.RaiseDailyStateChanged();
+                // Runs up to every metre: partial progress stays in memory and GameManager saves it on pause/quit/run end
+                if (rewarded > 0)
+                {
+                    if (persist) SaveSystem.Save(save);
+                    GameEvents.RaiseDailyStateChanged();
+                }
             }
             return rewarded;
         }
@@ -291,8 +295,12 @@ namespace HellFall
             {
                 rewarded += CheckAllBountiesChestBonus(save);
                 _runBountyBonusEarned += rewarded;
-                if (persist) SaveSystem.Save(save);
-                GameEvents.RaiseDailyStateChanged();
+                // Runs up to every metre: partial progress stays in memory and GameManager saves it on pause/quit/run end
+                if (rewarded > 0)
+                {
+                    if (persist) SaveSystem.Save(save);
+                    GameEvents.RaiseDailyStateChanged();
+                }
             }
             return rewarded;
         }

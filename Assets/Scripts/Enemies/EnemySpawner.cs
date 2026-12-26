@@ -28,13 +28,14 @@ namespace HellFall
             BiomeConfig biome,
             DifficultyBand band,
             IGeneratorRng rng = null,
-            bool isGolden = false)
+            bool isGolden = false,
+            float biomeRamp = 1f)
         {
             if (PoolManager.Instance == null || GameManager.Instance == null) return null;
             var r = rng ?? UnityGeneratorRng.Shared;
 
             EnemyType resolvedType = type;
-            if (biome != null && biome.primaryEnemies != null && biome.primaryEnemies.Length > 0 && r.Value() < 0.45f)
+            if (biome != null && biome.primaryEnemies != null && biome.primaryEnemies.Length > 0 && r.Value() < 0.45f * Mathf.Lerp(0.3f, 1f, biomeRamp))
             {
                 resolvedType = biome.primaryEnemies[r.Range(0, biome.primaryEnemies.Length)];
             }

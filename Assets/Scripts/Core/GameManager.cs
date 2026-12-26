@@ -14,8 +14,8 @@ namespace HellFall
     {
         public static GameManager Instance { get; private set; }
 
-        public static readonly int[] BoonDepthMilestones = { 250, 500, 1000, 1500, 2250, 3000, 4000, 5000 };
-        public static readonly int[] BossTriggerDepths = { 480, 1480, 2980 };
+        private const int BoonRowLeadMeters = 88;      // Row is placed ~22 units below the player, well off screen
+        private const int BossArenaLeadMeters = 64;    // Arena is emptied ~16 units ahead, just off screen
         private static readonly int[] BiomeThresholds = { 500, 1500, 3000 };
         private static readonly BiomeType[] NextBiomes = { BiomeType.MagmaDepths, BiomeType.FrozenAbyss, BiomeType.AncientRuins };
 
@@ -33,6 +33,7 @@ namespace HellFall
         [SerializeField] private RunCardSharer runCardSharer;
         [SerializeField] private BestDepthMarker bestDepthMarker;
         [SerializeField] private BiomeBossController bossController;
+        [SerializeField] private BoonChoiceRow boonChoices;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private PlayerCombatController playerCombat;
@@ -59,10 +60,10 @@ namespace HellFall
         public RunCardSharer CardSharer => runCardSharer;
         public BestDepthMarker DepthMarker => bestDepthMarker;
         public BiomeBossController BossController => bossController;
+        public BoonChoiceRow BoonChoices => boonChoices;
         public RunProgressionModifiers ActiveModifiers { get; private set; } = RunProgressionModifiers.Default;
         public RunBoonModifiers ActiveBoonModifiers { get; private set; } = RunBoonModifiers.Default;
         public IReadOnlyList<DescentBoonConfig> ActiveBoons => _activeBoons;
-        public bool IsBoonDraftOpen { get; private set; }
         public bool HasTrialWeaponActive { get; private set; }
         public WeaponType ActiveRunWeapon { get; private set; } = WeaponType.BasicBlaster;
         public RunSummary LastRunSummary { get; private set; }
@@ -97,8 +98,8 @@ namespace HellFall
         // Retention run-state trackers (reset cleanly on StartNewRun)
         private readonly List<DescentBoonConfig> _activeBoons = new List<DescentBoonConfig>(10);
         private readonly List<DescentBoonConfig> _boonPoolScratch = new List<DescentBoonConfig>(16);
-        private int _nextBoonMilestoneIdx;
-        private int _bossesTriggeredMask;
+        private readonly EncounterScheduler _encounters = new EncounterScheduler();
+        private bool _nextArenaCleared;
         private int _bossesDefeatedMaskThisRun;
         private int _bossesDefeatedCountThisRun;
         private int _biomeApproachAlertedMask;
@@ -179,14 +180,19 @@ namespace HellFall
             if (!hasFocus && !Application.isEditor) PauseFromAppLifecycle();
         }
 
+        private void OnApplicationQuit()
+        {
+            if (CurrentState == GameState.Playing) SaveSystem.Save(SaveSystem.Data);
+        }
+
         public void PauseFromAppLifecycle()
         {
-            if (CurrentState != GameState.Playing || IsBoonDraftOpen) return;
+            if (CurrentState != GameState.Playing) return;
+            SaveSystem.Save(SaveSystem.Data);
             CurrentState = GameState.Paused;
             Time.timeScale = 0f;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (_playerInput != null) _playerInput.ResetAllInput();
-            SaveSystem.Save(SaveSystem.Data);
             GameEvents.RaiseGameStateChanged(GameState.Paused);
         }
 
@@ -209,6 +215,7 @@ namespace HellFall
             if (runCardSharer == null) runCardSharer = FindAnyObjectByType<RunCardSharer>();
             if (bestDepthMarker == null) bestDepthMarker = FindAnyObjectByType<BestDepthMarker>(FindObjectsInactive.Include);
             if (bossController == null) bossController = FindAnyObjectByType<BiomeBossController>(FindObjectsInactive.Include);
+            if (boonChoices == null) boonChoices = FindAnyObjectByType<BoonChoiceRow>(FindObjectsInactive.Include);
             if (player == null) player = FindAnyObjectByType<PlayerController>();
             if (_playerInput == null && player != null) _playerInput = player.GetComponent<PlayerInputHandler>();
             if (playerHealth == null && player != null) playerHealth = player.GetComponent<PlayerHealth>();
@@ -281,7 +288,7 @@ namespace HellFall
 
         private void Update()
         {
-            if (CurrentState != GameState.Playing || IsBoonDraftOpen || player == null) return;
+            if (CurrentState != GameState.Playing || player == null) return;
 
             // Track downward depth (never decreases on stomp bounce)
             float descended = Mathf.Max(0f, _startY - player.transform.position.y);
@@ -328,30 +335,8 @@ namespace HellFall
                     }
                 }
 
-                // Check Biome Gatekeeper Mini-Boss & In-Run Boon Milestones (only when procedural descent is active)
-                bool encounterFlowActive = levelGenerator == null || levelGenerator.enabled;
-                if (encounterFlowActive && bossController != null && !bossController.IsActiveEncounter)
-                {
-                    for (int b = 0; b < BossTriggerDepths.Length; b++)
-                    {
-                        int bit = 1 << b;
-                        if ((_bossesTriggeredMask & bit) == 0 && CurrentDepth >= BossTriggerDepths[b])
-                        {
-                            _bossesTriggeredMask |= bit;
-                            bossController.BeginEncounter(b, player.transform.position.y);
-                            break;
-                        }
-                    }
-                }
-
-                // Check In-Run Descent Boon Draft Milestones (skip while boss fight is active)
-                bool inBoss = bossController != null && bossController.IsActiveEncounter;
-                if (encounterFlowActive && !inBoss && _nextBoonMilestoneIdx < BoonDepthMilestones.Length &&
-                    CurrentDepth >= BoonDepthMilestones[_nextBoonMilestoneIdx])
-                {
-                    _nextBoonMilestoneIdx++;
-                    TriggerBoonDraft();
-                }
+                // Boss and boon milestones run only during procedural descent
+                if (levelGenerator == null || levelGenerator.enabled) TickEncounters();
             }
 
             // Tick temporary combat buffs
@@ -390,8 +375,54 @@ namespace HellFall
             }
         }
 
-        public bool TriggerBoonDraft()
+        private float DepthToWorldY(int depthMeters)
         {
+            return _startY - depthMeters / (difficultyConfig != null ? difficultyConfig.metersPerUnit : 4f);
+        }
+
+        private void TickEncounters()
+        {
+            if (_encounters.IsRunning)
+            {
+                bool busy = (bossController != null && bossController.IsActiveEncounter) || (boonChoices != null && boonChoices.IsActive);
+                if (busy) return;
+                _encounters.End(CurrentDepth);
+            }
+            if (!_encounters.HasNext) return;
+
+            int due = _encounters.NextDueDepth;
+            if (!_encounters.Next.IsBoss)
+            {
+                int early = due - BoonRowLeadMeters;
+                if (CurrentDepth < early) return;
+                _encounters.Begin();
+                // An overdue row still has to appear below the player, off screen
+                bool late = CurrentDepth > early + 12;
+                OfferBoonChoices(DepthToWorldY(late ? CurrentDepth + BoonRowLeadMeters : due));
+                return;
+            }
+
+            float entryY = DepthToWorldY(due);
+            if (!_nextArenaCleared && CurrentDepth >= due - BossArenaLeadMeters)
+            {
+                _nextArenaCleared = true;
+                levelGenerator?.ClearBand(entryY, entryY - BiomeBossController.ArenaDepthBelowEntry, false);
+            }
+            if (CurrentDepth < due) return;
+
+            _nextArenaCleared = false;
+            int bossIndex = _encounters.Begin().BossIndex;
+            // Anchor the arena to the milestone, not to where a frame happened to catch the player, unless they are far past it
+            float playerY = player.transform.position.y;
+            bossController?.BeginEncounter(bossIndex, Mathf.Abs(playerY - entryY) < 1f ? entryY : playerY);
+        }
+
+        /// <summary>
+        /// Rolls up to three unowned boons and places them in the shaft at rowY. Gameplay and input keep running.
+        /// </summary>
+        public bool OfferBoonChoices(float rowY)
+        {
+            if (boonChoices == null) return false;
             var cat = progressionService?.Catalog;
             if (cat == null || cat.boons == null || cat.boons.Length == 0) return false;
 
@@ -416,11 +447,10 @@ namespace HellFall
                 _boonPoolScratch.RemoveAt(idx);
             }
 
-            IsBoonDraftOpen = true;
-            Time.timeScale = 0f;
-            if (_playerInput != null) _playerInput.ResetAllInput();
-            GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
-            GameEvents.RaiseBoonDraftRequested(choices);
+            // Coins above the row stay as a lead-in; the row's own path is cleared completely
+            levelGenerator?.ClearBand(rowY + BoonChoiceRow.ClearAbove, rowY + 1.5f, false);
+            levelGenerator?.ClearBand(rowY + 1.5f, rowY - BoonChoiceRow.ClearBelow, true);
+            boonChoices.Show(choices, rowY);
             return true;
         }
 
@@ -448,15 +478,6 @@ namespace HellFall
                 if (player != null) player.ApplyProgressionModifiers(ActiveModifiers);
                 GameEvents.RaiseBoonSelected(boon);
                 GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
-                if (player != null)
-                    FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.9f, boon.displayName, boon.accentColor, 1.08f);
-            }
-
-            IsBoonDraftOpen = false;
-            if (CurrentState == GameState.Playing)
-            {
-                Time.timeScale = 1f;
-                if (_playerInput != null) _playerInput.ResetAllInput();
             }
         }
 
@@ -482,17 +503,6 @@ namespace HellFall
             dailyService?.RecordIncrementalBountyEvent(BountyStatType.DefeatBoss, 1, ActiveRunWeapon);
             CheckLiveAchievements();
             GameEvents.RaiseBossDefeated(bossName, coinReward);
-
-            // Advance any biome-boundary boon draft milestone so boss victory flows straight into a boon pick!
-            while (_nextBoonMilestoneIdx < BoonDepthMilestones.Length &&
-                   CurrentDepth + 40 >= BoonDepthMilestones[_nextBoonMilestoneIdx])
-            {
-                _nextBoonMilestoneIdx++;
-            }
-            if (CurrentState == GameState.Playing && !IsBoonDraftOpen)
-            {
-                TriggerBoonDraft();
-            }
         }
 
         private void RefreshActiveModifiers(WeaponType weapon)
@@ -521,7 +531,7 @@ namespace HellFall
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (_playerInput != null) _playerInput.ResetAllInput();
 
-            IsBoonDraftOpen = false;
+            if (boonChoices != null) boonChoices.Clear();
             HasTrialWeaponActive = false;
             ActiveMutator = null;
             CurrentRunMode = RunMode.Endless;
@@ -590,12 +600,12 @@ namespace HellFall
             if (_playerInput != null) _playerInput.ResetAllInput();
             if (_hitstopRoutine != null) { StopCoroutine(_hitstopRoutine); _hitstopRoutine = null; }
 
-            IsBoonDraftOpen = false;
+            if (boonChoices != null) boonChoices.Clear();
             HasTrialWeaponActive = false;
             CurrentRunMode = mode;
             _activeBoons.Clear();
-            _nextBoonMilestoneIdx = 0;
-            _bossesTriggeredMask = 0;
+            _encounters.Reset(difficultyConfig);
+            _nextArenaCleared = false;
             _bossesDefeatedMaskThisRun = 0;
             _bossesDefeatedCountThisRun = 0;
             _biomeApproachAlertedMask = 0;
@@ -706,13 +716,13 @@ namespace HellFall
 
         public void TogglePause()
         {
-            if (IsBoonDraftOpen) return;
             if (CurrentState == GameState.Playing)
             {
                 CurrentState = GameState.Paused;
                 Time.timeScale = 0f;
                 Screen.sleepTimeout = SleepTimeout.SystemSetting;
                 if (_playerInput != null) _playerInput.ResetAllInput();
+                SaveSystem.Save(SaveSystem.Data);
                 GameEvents.RaiseGameStateChanged(GameState.Paused);
                 GameEvents.RaiseSfxRequested(SfxType.UiClick);
             }
@@ -795,7 +805,7 @@ namespace HellFall
         {
             if (CurrentState != GameState.Playing && CurrentState != GameState.Paused) return;
             CurrentState = GameState.GameOver;
-            IsBoonDraftOpen = false;
+            if (boonChoices != null) boonChoices.Clear();
             Time.timeScale = 1f;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (_playerInput != null) _playerInput.ResetAllInput();
@@ -1037,7 +1047,7 @@ namespace HellFall
 
         public void TriggerHitstop(float duration = 0.045f)
         {
-            if (CurrentState != GameState.Playing || IsBoonDraftOpen) return;
+            if (CurrentState != GameState.Playing) return;
             if (_hitstopRoutine != null) StopCoroutine(_hitstopRoutine);
             _hitstopRoutine = StartCoroutine(HitstopRoutine(duration));
         }
@@ -1046,7 +1056,7 @@ namespace HellFall
         {
             Time.timeScale = 0.15f;
             yield return new WaitForSecondsRealtime(duration);
-            if (CurrentState == GameState.Playing && !IsBoonDraftOpen) Time.timeScale = 1f;
+            if (CurrentState == GameState.Playing) Time.timeScale = 1f;
             _hitstopRoutine = null;
         }
 

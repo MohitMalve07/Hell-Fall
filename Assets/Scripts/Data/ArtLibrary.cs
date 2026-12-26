@@ -82,6 +82,7 @@ namespace HellFall
         public Sprite[] crumblingPlatform;
         public Sprite[] acidPool;
         public Sprite[] crushingWall;
+        public Sprite[] bossRecoveryPlatform;
 
         [Header("Weapons & Projectiles")]
         public Sprite[] projBasicBlaster;
@@ -104,6 +105,8 @@ namespace HellFall
         public Sprite[] pickupWeaponMod;
         public Sprite[] pickupShield;
         public Sprite[] pickupWeaponTrial;
+        public Sprite[] pickupBoonFrame;
+        public Sprite[] boonIcons; // One per BoonEffectType, in enum order
 
         [Header("VFX")]
         public Sprite[] vfxMuzzleFlash;
@@ -187,6 +190,12 @@ namespace HellFall
                 case PickupType.WeaponTrial: return pickupWeaponTrial != null && pickupWeaponTrial.Length > 0 ? pickupWeaponTrial : pickupWeaponMod;
                 default: return pickupCoin;
             }
+        }
+
+        public Sprite GetBoonIcon(BoonEffectType type)
+        {
+            int i = (int)type;
+            return boonIcons != null && i >= 0 && i < boonIcons.Length ? boonIcons[i] : null;
         }
 
         public Sprite GetWeaponIcon(WeaponType type)

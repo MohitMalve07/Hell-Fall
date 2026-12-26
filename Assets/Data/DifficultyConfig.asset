@@ -13,6 +13,16 @@ MonoBehaviour:
   m_Name: DifficultyConfig
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.DifficultyConfig
   metersPerUnit: 4
+  boonDepths: e8030000d6060000be0a0000a00f00007c150000i
+  bossMilestones:
+  - bossIndex: 0
+    depthMeters: 1250
+  - bossIndex: 1
+    depthMeters: 2250
+  - bossIndex: 2
+    depthMeters: 3250
+  minEventGapMeters: 150
+  rampMeters: 400
   bands:
   - tier: 0
     startDepthMeters: 0
@@ -22,21 +32,21 @@ MonoBehaviour:
     enemyHealthMultiplier: 1
     targetFallSpeedBonus: 0
   - tier: 1
-    startDepthMeters: 500
+    startDepthMeters: 800
     enemySpawnMultiplier: 0.9
     aggressionMultiplier: 1
     hazardSpeedMultiplier: 1
     enemyHealthMultiplier: 1.15
     targetFallSpeedBonus: 0.4
   - tier: 2
-    startDepthMeters: 1500
+    startDepthMeters: 2000
     enemySpawnMultiplier: 1
     aggressionMultiplier: 1.15
     hazardSpeedMultiplier: 1.15
     enemyHealthMultiplier: 1.25
     targetFallSpeedBonus: 0.8
   - tier: 3
-    startDepthMeters: 3000
+    startDepthMeters: 3600
     enemySpawnMultiplier: 1.15
     aggressionMultiplier: 1.3
     hazardSpeedMultiplier: 1.3

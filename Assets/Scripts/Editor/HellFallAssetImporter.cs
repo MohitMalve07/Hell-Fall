@@ -86,6 +86,26 @@ namespace HellFall.Editor
             return lib;
         }
 
+        /// <summary>
+        /// Imports only the named manifest assets and refreshes ArtLibrary. Use when adding art: a full import
+        /// regenerates the sprite IDs of every existing sheet.
+        /// </summary>
+        public static ArtLibrary ImportAssets(params string[] ids)
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            var doc = JsonUtility.FromJson<ManifestDoc>(File.ReadAllText("Assets/Art/asset_manifest.json"));
+            var factory = new SpriteDataProviderFactories();
+            factory.Init();
+            foreach (var entry in doc.assets)
+                if (Array.IndexOf(ids, entry.id) >= 0) ConfigureTexture(entry, factory);
+
+            var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            PopulateArtLibrary(lib);
+            EditorUtility.SetDirty(lib);
+            AssetDatabase.SaveAssetIfDirty(lib);
+            return lib;
+        }
+
         private static void ConfigureTexture(ManifestEntry e, SpriteDataProviderFactories factory)
         {
             var importer = AssetImporter.GetAtPath(e.relPath) as TextureImporter;
@@ -308,6 +328,10 @@ namespace HellFall.Editor
             lib.pickupWeaponMod     = LoadSheet("Assets/Art/Pickups/PKP_WeaponMod.png", "PKP_WeaponMod");
             lib.pickupShield        = LoadSheet("Assets/Art/Pickups/PKP_Shield.png", "PKP_Shield");
             lib.pickupWeaponTrial   = LoadSheet("Assets/Art/Pickups/PKP_WeaponTrial.png", "PKP_WeaponTrial");
+
+            lib.pickupBoonFrame     = LoadSheet("Assets/Art/Pickups/PKP_Boon_Frame.png", "PKP_Boon_Frame");
+            lib.boonIcons           = LoadSheet("Assets/Art/Pickups/PKP_Boon_Icons.png", "PKP_Boon_Icons");
+            lib.bossRecoveryPlatform = LoadSheet("Assets/Art/Hazards/HAZ_BossRecoveryPlatform.png", "HAZ_BossRecoveryPlatform");
 
             // VFX
             lib.vfxMuzzleFlash      = LoadSheet("Assets/Art/VFX/VFX_MuzzleFlash.png", "VFX_MuzzleFlash");

@@ -19,6 +19,6 @@ MonoBehaviour:
   statType: 9
   targetValue: 1
   coinReward: 95
-  minBestDepthRequired: 400
+  minBestDepthRequired: 1000
   requiresSpecificWeapon: 0
   requiredWeapon: 0

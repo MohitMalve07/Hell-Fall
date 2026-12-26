@@ -74,6 +74,12 @@ namespace HellFall
             }
         }
 
+        public void GrantInvulnerability(float seconds)
+        {
+            if (IsDead) return;
+            _invulnTimer = Mathf.Max(_invulnTimer, seconds);
+        }
+
         public void GrantShield()
         {
             HasShield = true;

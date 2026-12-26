@@ -88,7 +88,8 @@ namespace HellFall
             BiomeConfig biomeCfg,
             DifficultyBand band,
             bool mirrorX = false,
-            IGeneratorRng rng = null)
+            IGeneratorRng rng = null,
+            float biomeRamp = 1f)
         {
             if (cfg == null || PoolManager.Instance == null || GameManager.Instance?.Art == null) return;
             var r = rng ?? UnityGeneratorRng.Shared;
@@ -231,7 +232,8 @@ namespace HellFall
                         e.allowBiomeSubstitution && !makeGolden ? biomeCfg : null,
                         band,
                         r,
-                        makeGolden);
+                        makeGolden,
+                        biomeRamp);
                     if (spawned != null) Track(seg, spawned.gameObject);
                 }
             }
@@ -250,6 +252,29 @@ namespace HellFall
             }
 
             _activeSegments.Add(seg);
+        }
+
+        /// <summary>
+        /// Despawns platforms, hazards, enemies and props between topY and bottomY so boss arenas and boon choices
+        /// get open space. Draws no RNG, so Daily shafts keep their layout sequence.
+        /// </summary>
+        public void ClearBand(float topY, float bottomY, bool includePickups)
+        {
+            if (PoolManager.Instance == null) return;
+            for (int s = 0; s < _activeSegments.Count; s++)
+            {
+                var objs = _activeSegments[s].Objects;
+                for (int i = objs.Count - 1; i >= 0; i--)
+                {
+                    var go = objs[i].Go;
+                    if (go == null) continue;
+                    float y = go.transform.position.y;
+                    if (y > topY || y < bottomY) continue;
+                    if (!includePickups && go.TryGetComponent<PickupController>(out _)) continue;
+                    PoolManager.Instance.DespawnIfTokenMatches(go, objs[i].Token);
+                    objs.RemoveAt(i);
+                }
+            }
         }
 
         public void CullAbove(float maxKeepY)

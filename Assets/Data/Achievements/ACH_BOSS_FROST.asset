@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.AchievementConfig
   id: BOSS_FROST
   title: APEX HUNTER
-  description: Defeat Frost Stalker Alpha (3,000 m)
+  description: Defeat Frost Stalker Alpha
   statType: 13
   targetValue: 1
   coinReward: 180

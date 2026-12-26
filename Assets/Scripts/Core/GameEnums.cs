@@ -87,11 +87,11 @@ namespace HellFall
 
     public enum DifficultyTier
     {
-        Easy = 0,      // 0 - 500 m
-        Moderate = 1,  // 500 - 1,500 m
-        Hard = 2,      // 1,500 - 3,000 m
-        VeryHard = 3,  // 3,000 - 5,000 m
-        Extreme = 4    // 5,000 m+
+        Easy = 0,      // Start depths live in DifficultyConfig
+        Moderate = 1,
+        Hard = 2,
+        VeryHard = 3,
+        Extreme = 4
     }
 
     public enum UpgradeType

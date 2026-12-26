@@ -19,12 +19,15 @@ namespace HellFall
         [SerializeField] private float spawnAheadDistance = 30f;
         [SerializeField] private float cullBehindDistance = 18f;
 
+        private const float SpecialRoomMaxUnits = 16f;
+
         private struct SegmentChoice
         {
             public LevelSegmentConfig Config;
             public bool MirrorX;
         }
 
+        private float _startY;
         private float _nextSegmentTopY;
         private LaneType _lastExitLane = LaneType.Any;
         private LevelSegmentConfig _lastSegment;
@@ -45,6 +48,14 @@ namespace HellFall
         public LevelSegmentConfig LastSpawnedSegment => _lastSegment;
         public IReadOnlyList<string> RecentSpawnSignatures => _recentSpawnSignatures;
         public float NextSegmentTopY => _nextSegmentTopY;
+
+        /// <summary>
+        /// Depth of the next segment. Difficulty and biome are read here, not at the player, so a segment's contents
+        /// never depend on fall speed or frame timing (Daily shafts must match for everyone).
+        /// </summary>
+        public int NextSegmentDepth => Mathf.Max(0, Mathf.RoundToInt((_startY - _nextSegmentTopY) * MetersPerUnit));
+        private DifficultyConfig Pacing => difficultyManager != null ? difficultyManager.Config : null;
+        private float MetersPerUnit => Pacing != null ? Pacing.metersPerUnit : 4f;
         public bool IsBossArenaPaused => _bossArenaPaused;
 
         public void Configure(LevelSegmentConfig[] segments, LevelSegmentManager segMgr, DifficultyManager diffMgr)
@@ -77,6 +88,11 @@ namespace HellFall
             }
         }
 
+        public void ClearBand(float topY, float bottomY, bool includePickups)
+        {
+            if (segmentManager != null) segmentManager.ClearBand(topY, bottomY, includePickups);
+        }
+
         private void Awake()
         {
             if (segmentManager == null) segmentManager = GetComponent<LevelSegmentManager>();
@@ -87,6 +103,7 @@ namespace HellFall
         public void ResetAndBuildInitial(float startY)
         {
             if (segmentManager != null) segmentManager.ClearAll();
+            _startY = startY;
             _nextSegmentTopY = startY - 3f;
             _lastExitLane = LaneType.Center;
             _lastSegment = null;
@@ -138,14 +155,14 @@ namespace HellFall
             };
         }
 
-        private DifficultyTier PickWeightedTargetTier(DifficultyTier maxTier)
+        private DifficultyTier PickWeightedTargetTier(DifficultyTier maxTier, float ramp)
         {
             int max = (int)maxTier;
             if (max <= 0) return DifficultyTier.Easy;
 
             float roll = _rng.Value();
-            if (roll < 0.70f) return maxTier;               // 70% current tier
-            if (roll < 0.95f) return (DifficultyTier)(max - 1); // 25% previous tier
+            if (roll < Mathf.Lerp(0.25f, 0.70f, ramp)) return maxTier; // Current tier: 25% when it starts, 70% once ramped in
+            if (roll < 0.95f) return (DifficultyTier)(max - 1);        // Previous tier
             return max >= 2 ? (DifficultyTier)_rng.Range(0, max - 1) : DifficultyTier.Easy; // 5% older breather
         }
 
@@ -186,9 +203,13 @@ namespace HellFall
         {
             if (segmentLibrary == null || segmentLibrary.Length == 0 || segmentManager == null) return;
 
-            var band = difficultyManager != null ? difficultyManager.CurrentBand : DifficultyManager.EvaluateDifficulty(null, 0);
-            var biomeType = difficultyManager != null ? difficultyManager.CurrentBiome : BiomeType.ForgottenCaverns;
+            int depth = NextSegmentDepth;
+            var pacing = Pacing;
+            var band = difficultyManager != null ? difficultyManager.BandAt(depth) : DifficultyManager.EvaluateDifficulty(null, 0);
+            var biomeType = difficultyManager != null ? difficultyManager.BiomeAt(depth) : BiomeType.ForgottenCaverns;
             var biomeCfg = GameManager.Instance != null ? GameManager.Instance.GetBiomeConfig(biomeType) : null;
+            float tierRamp = pacing != null ? pacing.RampSince(band.startDepthMeters, depth) : 1f;
+            float biomeRamp = pacing != null && biomeCfg != null ? pacing.RampSince(biomeCfg.startDepthMeters, depth) : 1f;
             var maxTier = forceEasyOpening ? DifficultyTier.Easy : band.tier;
             bool forceOppositeMirror = _mirrorStreak >= 2;
 
@@ -211,6 +232,9 @@ namespace HellFall
             // Periodic Special Room (Treasure Shaft / Weapon Trial Crate / Cursed Vault) every ~7-10 segments
             bool wantSpecial = !forceEasyOpening && _totalSpawnedThisRun >= 4 &&
                                (_segmentsSinceSpecial >= 10 || (_segmentsSinceSpecial >= 7 && _rng.Value() < 0.45f));
+            // Encounters clear their space, which would gut a special room: hold it back until after them
+            if (wantSpecial && pacing != null && pacing.OverlapsEncounter(depth, depth + Mathf.CeilToInt(SpecialRoomMaxUnits * pacing.metersPerUnit)))
+                wantSpecial = false;
             if (_candidates.Count == 0 && wantSpecial)
             {
                 CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, specialOnly: true, excludeSpecial: false, enforceOppositeMirror: false);
@@ -219,10 +243,11 @@ namespace HellFall
             // Standard weighted tier selection (70% current tier / 25% prev tier / 5% breather)
             if (_candidates.Count == 0)
             {
-                DifficultyTier targetTier = forceEasyOpening ? DifficultyTier.Easy : PickWeightedTargetTier(maxTier);
+                DifficultyTier targetTier = forceEasyOpening ? DifficultyTier.Easy : PickWeightedTargetTier(maxTier, tierRamp);
 
-                // In non-starting biomes, give biome-exclusive layouts a strong 45% preference when available
-                bool preferBiomeUnique = !forceEasyOpening && biomeType != BiomeType.ForgottenCaverns && _rng.Value() < 0.45f;
+                // In non-starting biomes, prefer biome-exclusive layouts, building up to 45%
+                bool preferBiomeUnique = !forceEasyOpening && biomeType != BiomeType.ForgottenCaverns &&
+                                         _rng.Value() < 0.45f * Mathf.Lerp(0.35f, 1f, Mathf.Min(tierRamp, biomeRamp));
                 if (preferBiomeUnique)
                 {
                     CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, requireBiomeExclusive: true, specialOnly: false, excludeSpecial: true, enforceOppositeMirror: forceOppositeMirror);
@@ -258,7 +283,7 @@ namespace HellFall
                 _candidates.Add(new SegmentChoice { Config = segmentLibrary[0], MirrorX = false });
 
             var chosen = _candidates[_rng.Range(0, _candidates.Count)];
-            segmentManager.SpawnSegment(chosen.Config, _nextSegmentTopY, biomeType, biomeCfg, band, chosen.MirrorX, _rng);
+            segmentManager.SpawnSegment(chosen.Config, _nextSegmentTopY, biomeType, biomeCfg, band, chosen.MirrorX, _rng, biomeRamp);
 
             if (_lastSegment == null) _mirrorStreak = 1;
             else if (chosen.MirrorX == _lastMirrorX) _mirrorStreak++;

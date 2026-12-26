@@ -362,6 +362,11 @@ MonoBehaviour:
   crushingWall:
   - {fileID: 8189039772785176685, guid: f8cdb14928fc4a940b89f3275f8d04c5, type: 3}
   - {fileID: 804860486, guid: f8cdb14928fc4a940b89f3275f8d04c5, type: 3}
+  bossRecoveryPlatform:
+  - {fileID: 5487452860389724992, guid: 6c3c4d755ba4efe4cb30c8d7b7bd6d9e, type: 3}
+  - {fileID: -1438828961470510965, guid: 6c3c4d755ba4efe4cb30c8d7b7bd6d9e, type: 3}
+  - {fileID: -5374658768738641817, guid: 6c3c4d755ba4efe4cb30c8d7b7bd6d9e, type: 3}
+  - {fileID: 6290286721705118649, guid: 6c3c4d755ba4efe4cb30c8d7b7bd6d9e, type: 3}
   projBasicBlaster:
   - {fileID: 1612699910278370417, guid: d8e0bdd4a4e1ebd428b3a9d5865c9eed, type: 3}
   - {fileID: -1274285871, guid: d8e0bdd4a4e1ebd428b3a9d5865c9eed, type: 3}
@@ -416,6 +421,28 @@ MonoBehaviour:
   - {fileID: -5690976107365785869, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
   - {fileID: -5202574302073483719, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
   - {fileID: -9194389501548289589, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
+  pickupBoonFrame:
+  - {fileID: 2748643506419111756, guid: 24a5253da10dbca40b4fd0d7f80c08be, type: 3}
+  - {fileID: 304440891, guid: 24a5253da10dbca40b4fd0d7f80c08be, type: 3}
+  - {fileID: 212708985, guid: 24a5253da10dbca40b4fd0d7f80c08be, type: 3}
+  - {fileID: -1500769924, guid: 24a5253da10dbca40b4fd0d7f80c08be, type: 3}
+  boonIcons:
+  - {fileID: 1508837703988687774, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -295290601207488011, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -8357703901549909331, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -5394360551706945249, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -4487452068065234537, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -2157031366786051746, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -5053754600925508043, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: 9051576531938956435, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -8334739467745702323, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -835914909153844246, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: 4147584940240490173, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: 5952179608129348404, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -5733183440852016593, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: 5785396135558787766, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: -5627701080207216270, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  - {fileID: 3191794437401095200, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
   vfxMuzzleFlash:
   - {fileID: 1775477732225787649, guid: f136c6950c32da8469d20a955efd9358, type: 3}
   - {fileID: -5637289531006755698, guid: f136c6950c32da8469d20a955efd9358, type: 3}

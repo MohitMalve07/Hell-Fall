@@ -3,11 +3,12 @@ using UnityEngine;
 namespace HellFall
 {
     /// <summary>
-    /// Reusable Biome Gatekeeper Mini-Boss controller supporting all 3 Wardens:
-    /// - 0 (480 m): Cavern Broodmother (42 HP, 3-orb radial fan, stomp crown bonus, +25 G)
-    /// - 1 (1,480 m): Magma Core Turret (62 HP, twin volcanic volleys, stomp hatch bonus, +35 G)
-    /// - 2 (2,980 m): Frost Stalker Alpha (84 HP, icicle spread + frost lunges, stomp crest bonus, +45 G)
+    /// Reusable Biome Gatekeeper Mini-Boss controller supporting all 3 Wardens (depths are set in DifficultyConfig):
+    /// - 0: Cavern Broodmother (42 HP, 3-orb radial fan, stomp crown bonus, +25 G)
+    /// - 1: Magma Core Turret (62 HP, twin volcanic volleys, stomp hatch bonus, +35 G)
+    /// - 2: Frost Stalker Alpha (84 HP, icicle spread + frost lunges, stomp crest bonus, +45 G)
     /// Designed for fast, kinetic 15-25s encounters that never soft-lock the camera on death/restart.
+    /// Falling past the boss costs 1 HP and deploys a recovery platform that carries the player back above it.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D), typeof(Rigidbody2D))]
     public class BiomeBossController : MonoBehaviour
@@ -18,6 +19,7 @@ namespace HellFall
         [SerializeField] private BoxCollider2D bodyCollider;
         [SerializeField] private Rigidbody2D body;
         [SerializeField] private PixelSpriteAnimator animator;
+        [SerializeField] private BossRecoveryPlatform recoveryPlatform;
 
         public bool IsActiveEncounter { get; private set; }
         public int ActiveBossIndex { get; private set; } = -1;
@@ -25,6 +27,13 @@ namespace HellFall
         public float CurrentHealth { get; private set; }
         public float MaxHealth { get; private set; }
         public float ArenaCenterY { get; private set; }
+        public BossRecoveryPlatform RecoveryPlatform => recoveryPlatform;
+
+        /// <summary>
+        /// Below this line shots fired downward can no longer reach the boss. Measured from the boss's resting height,
+        /// not its live one, so an upward lunge never charges a player who didn't fall.
+        /// </summary>
+        public float RecoveryLineY => _originY - 1.8f;
 
         private float _originY;
         private float _dir = 1f;
@@ -40,8 +49,16 @@ namespace HellFall
         private Color _accentColor = Color.white;
         private float _pendingPopupDmg;
         private float _popupTimer;
+        private bool _contactHitThisPass;
 
         private const float ShaftLimitX = 3.25f;
+        private const float EntryHeight = 4.2f;       // Player height above ArenaCenterY when the encounter starts
+        private const float LiftReleaseHeight = 1.0f; // Above every boss's highest reach, lunges included
+        private const float RecoveryInvulnerability = 1.25f;
+
+        /// <summary>How far below ArenaCenterY the arena is kept free of platforms, hazards and enemies.</summary>
+        public const float ArenaClearDepth = 13f;
+        public const float ArenaDepthBelowEntry = EntryHeight + ArenaClearDepth;
 
         private void Awake()
         {
@@ -131,7 +148,7 @@ namespace HellFall
             IsActiveEncounter = true;
 
             // Lock camera slightly below player and position boss cleanly in lower half of portrait viewport
-            ArenaCenterY = playerY - 4.2f;
+            ArenaCenterY = playerY - EntryHeight;
             _originY = ArenaCenterY - 4.8f;
             transform.position = new Vector3(0f, _originY, 0f);
             if (body != null)
@@ -151,6 +168,8 @@ namespace HellFall
             _scaleCurrent = Vector3.one * 0.5f;
             _pendingPopupDmg = 0f;
             _popupTimer = 0f;
+            _contactHitThisPass = false;
+            if (recoveryPlatform != null) recoveryPlatform.Hide();
 
             if (spriteRenderer != null) spriteRenderer.color = Color.white;
             gameObject.SetActive(true);
@@ -161,6 +180,7 @@ namespace HellFall
             {
                 gm.CameraController?.SetBossArenaLock(true, ArenaCenterY);
                 gm.LevelGenerator?.SetBossArenaPaused(true);
+                gm.LevelGenerator?.ClearBand(playerY, ArenaCenterY - ArenaClearDepth, false);
             }
 
             BiomeAtmosphereController.Instance?.EmitBurst(transform.position, _accentColor, 20, 4.6f);
@@ -186,6 +206,7 @@ namespace HellFall
             _lunging = false;
             _telegraphTimer = 0f;
             _hurtTimer = 0f;
+            if (recoveryPlatform != null) recoveryPlatform.Hide();
             gameObject.SetActive(false);
             GameEvents.RaiseBossHealthChanged(0f, 0f);
         }
@@ -198,20 +219,6 @@ namespace HellFall
             float dt = Time.deltaTime;
             _scaleCurrent = Vector3.Lerp(_scaleCurrent, Vector3.one, 1f - Mathf.Exp(-12f * dt));
             transform.localScale = _scaleCurrent;
-
-            // Keep player softly bounded inside boss arena vertically so they cannot fall infinitely below boss
-            var player = GameManager.Instance.Player;
-            if (player != null && player.Body != null)
-            {
-                float floorY = ArenaCenterY - 8.2f;
-                if (player.Body.position.y < floorY)
-                {
-                    player.Body.position = new Vector2(player.Body.position.x, floorY + 0.1f);
-                    player.Body.linearVelocity = new Vector2(player.Body.linearVelocity.x, 9.8f);
-                    BiomeAtmosphereController.Instance?.EmitBurst(player.transform.position, _accentColor, 8, 3.2f);
-                    GameEvents.RaiseSfxRequested(SfxType.Jump);
-                }
-            }
 
             if (_popupTimer > 0f)
             {
@@ -227,10 +234,12 @@ namespace HellFall
                 if (_hurtTimer <= 0f)
                 {
                     if (spriteRenderer != null) spriteRenderer.color = Color.white;
-                    PlayIdleAnim();
+                    if (!_pendingAttack) PlayIdleAnim();
                 }
             }
-            else if (_telegraphTimer > 0f)
+
+            // Ticks during hurt flash too, so rapid hits (laser) can't stall the attack; its red pulse overrides the flash
+            if (_pendingAttack)
             {
                 _telegraphTimer -= dt;
                 if (spriteRenderer != null)
@@ -239,19 +248,10 @@ namespace HellFall
                     spriteRenderer.color = Color.Lerp(Color.white, BiomeAtmosphereController.Hex(0xFF465F), 0.35f + 0.65f * pulse);
                 }
                 _scaleCurrent = Vector3.one * 1.12f;
-                if (_telegraphTimer <= 0f && _pendingAttack)
-                {
-                    _pendingAttack = false;
-                    if (spriteRenderer != null) spriteRenderer.color = Color.white;
-                    ExecuteBossAttack();
-                }
-            }
-            else if (_pendingAttack)
-            {
-                _telegraphTimer -= dt;
                 if (_telegraphTimer <= 0f)
                 {
                     _pendingAttack = false;
+                    if (spriteRenderer != null) spriteRenderer.color = Color.white;
                     ExecuteBossAttack();
                 }
             }
@@ -318,6 +318,43 @@ namespace HellFall
 
             if (body != null) body.MovePosition(pos);
             else transform.position = pos;
+
+            TickRecovery();
+        }
+
+        private void TickRecovery()
+        {
+            var player = GameManager.Instance.Player;
+            if (player == null || player.Body == null || player.IsRecoveryLifting) return;
+
+            float y = player.Body.position.y;
+            if (y > _originY + 1.5f) _contactHitThisPass = false;
+            if (y < RecoveryLineY) BeginRecovery(player);
+        }
+
+        private void BeginRecovery(PlayerController player)
+        {
+            // Lift first: it ends any stomp and blocks a second trigger before damage callbacks run
+            player.BeginRecoveryLift(ArenaCenterY + LiftReleaseHeight, ArenaCenterY + EntryHeight);
+
+            // Touching the boss on the way down already cost this pass its 1 HP
+            bool alreadyPaid = _contactHitThisPass;
+            _contactHitThisPass = false;
+            var health = GameManager.Instance.PlayerHealth;
+            if (health != null)
+            {
+                if (!alreadyPaid) health.TakeDamage(1, true);
+                if (health.IsDead || !IsActiveEncounter) return; // Lethal damage clears the encounter synchronously
+                health.GrantInvulnerability(RecoveryInvulnerability);
+            }
+
+            if (recoveryPlatform != null) recoveryPlatform.Deploy(player);
+            GameManager.Instance.CameraController?.Shake(0.20f, 0.16f);
+            Vector3 textPos = player.transform.position + Vector3.up * 1.1f;
+            textPos.x = Mathf.Clamp(textPos.x, -2.6f, 2.6f); // Keep the callout on screen beside the walls
+            FloatingTextManager.Instance?.Show(textPos, "RECOVERY!", BiomeAtmosphereController.Hex(0xFFC857), 1.05f);
+            GameEvents.RaiseSfxRequested(SfxType.Jump);
+            GameEvents.RaiseSfxRequested(SfxType.LaserActivate);
         }
 
         private void ExecuteBossAttack()
@@ -385,7 +422,7 @@ namespace HellFall
             CurrentHealth = Mathf.Max(0f, CurrentHealth - dmg);
             _hurtTimer = 0.12f;
             _scaleCurrent = new Vector3(1.20f, 0.84f, 1f);
-            PlayHurtAnim();
+            if (!_pendingAttack) PlayHurtAnim();
 
             Vector3 fxPos = hitPoint ?? transform.position;
             BiomeAtmosphereController.Instance?.EmitBurst(fxPos, _accentColor, byStomp ? 12 : 6, 3.6f);
@@ -433,14 +470,16 @@ namespace HellFall
             GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
             MobileHaptics.HeavyImpact();
 
+            if (recoveryPlatform != null) recoveryPlatform.Release();
             gameObject.SetActive(false);
 
             var gm = GameManager.Instance;
             if (gm != null)
             {
+                if (gm.Player != null) gm.Player.CancelRecoveryLift();
                 gm.CameraController?.Shake(0.32f, 0.24f);
                 gm.CameraController?.SetBossArenaLock(false);
-                gm.LevelGenerator?.SetBossArenaPaused(false, ArenaCenterY - 9.5f);
+                gm.LevelGenerator?.SetBossArenaPaused(false, ArenaCenterY - ArenaClearDepth);
                 gm.HandleBossDefeated(killedIdx, killedName, reward);
             }
         }
@@ -449,7 +488,7 @@ namespace HellFall
         {
             if (!IsActiveEncounter || other == null) return;
             var player = other.GetComponent<PlayerController>();
-            if (player == null) return;
+            if (player == null || player.IsRecoveryLifting) return;
 
             bool stompCrown = player.transform.position.y > transform.position.y + 0.45f &&
                               (player.IsStomping || (player.Body != null && player.Body.linearVelocity.y <= 0.1f));
@@ -465,7 +504,7 @@ namespace HellFall
             else
             {
                 var health = player.GetComponent<PlayerHealth>();
-                if (health != null) health.TakeDamage(1);
+                if (health != null && health.TakeDamage(1)) _contactHitThisPass = true;
             }
         }
 

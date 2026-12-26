@@ -1685,7 +1685,8 @@ namespace HellFall.Tests
 
                 // 2. Weighted Tier & Biome Exclusivity at 3,000m Ancient Ruins
                 procGen.SetSeed(991122);
-                diffMgr.UpdateForDepth(3100);
+                procGen.ResetAndBuildInitial(0f);
+                while (procGen.NextSegmentDepth < 3100) procGen.SpawnNextSegment(false);
                 int highTierCount = 0;
                 int wrongBiomeCount = 0;
                 for (int i = 0; i < 36; i++)
@@ -1718,12 +1719,11 @@ namespace HellFall.Tests
                 Assert.IsFalse(gm.HasTrialWeaponActive);
                 Assert.AreEqual(WeaponType.BasicBlaster, gm.ActiveRunWeapon);
 
-                // 4. Descent Boon Draft: pauses gameplay, selects boon, updates modifiers, resets on StartNewRun
-                Assert.IsTrue(gm.TriggerBoonDraft(), "TriggerBoonDraft must open 3-card boon draft.");
+                // 4. Descent Boon choices: placed in the shaft without pausing, update modifiers, reset on StartNewRun
+                Assert.IsTrue(gm.OfferBoonChoices(gm.Player.transform.position.y - 10f), "OfferBoonChoices must place a boon row.");
                 yield return null;
-                Assert.IsTrue(gm.IsBoonDraftOpen);
-                Assert.IsTrue(ui.IsBoonDraftPanelOpen);
-                Assert.AreEqual(0f, Time.timeScale, 0.001f);
+                Assert.IsTrue(gm.BoonChoices.IsActive);
+                Assert.AreEqual(1f, Time.timeScale, 0.001f, "Boon choices must never pause gameplay.");
 
                 var heavySlam = ProgressionService.Instance.Catalog.GetBoon("BOON_HEAVY_SLAM");
                 Assert.IsNotNull(heavySlam);
@@ -1731,7 +1731,6 @@ namespace HellFall.Tests
                 gm.SelectBoon(heavySlam);
                 yield return null;
 
-                Assert.IsFalse(gm.IsBoonDraftOpen);
                 Assert.AreEqual(1f, Time.timeScale, 0.001f);
                 Assert.AreEqual(stompBefore + 3, gm.GetStompDamage(), "Heavy Slam boon must boost run stomp damage by +3.");
 
@@ -1753,8 +1752,7 @@ namespace HellFall.Tests
                 Assert.IsTrue(SaveSystem.Data.HasDefeatedBoss(0));
                 Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("BOSS_BROODMOTHER"));
 
-                // Close post-boss boon draft if opened
-                if (gm.IsBoonDraftOpen) gm.SelectBoon(null);
+                Assert.AreEqual(1, gm.ActiveBoons.Count, "Boss victory must not stack another boon.");
 
                 // Verify player death during active boss fight never soft-locks camera
                 gm.BossController.BeginEncounter(1, gm.Player.transform.position.y);
@@ -1899,6 +1897,113 @@ namespace HellFall.Tests
                 SaveSystem.Load();
                 if (gm != null) gm.EnterMainMenu();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator RapidHits_DoNotStallDroneOrBossAttacks()
+        {
+            var gm = GameManager.Instance;
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            int enemyAttacks = 0;
+            System.Action<SfxType> onSfx = sfx => { if (sfx == SfxType.EnemyAttack) enemyAttacks++; };
+
+            try
+            {
+                gm.StartNewRun();
+                gm.LevelGenerator.enabled = false;
+                PoolManager.Instance.ReturnAllActive();
+                gm.PlayerCombat.SetFiringEnabled(false);
+                gm.Player.Body.simulated = false;
+                GameEvents.OnSfxRequested += onSfx;
+
+                var drone = PoolManager.Instance.Spawn<EnemyController>(EnemySpawner.EnemyPoolKey, gm.Player.transform.position + Vector3.down * 4f, Quaternion.identity);
+                drone.Initialize(gm.GetEnemyConfig(EnemyType.Drone), 1000f, 1f);
+                yield return HitEveryLaserTick(() => drone.TakeDamage(0.01f, false), () => enemyAttacks > 0, 4f);
+                Assert.Greater(enemyAttacks, 0, "Drone hit at the laser tick rate must still fire.");
+
+                PoolManager.Instance.ReturnAllActive();
+                enemyAttacks = 0;
+                gm.BossController.BeginEncounter(0, gm.Player.transform.position.y);
+                yield return HitEveryLaserTick(() => gm.BossController.TakeDamage(0.01f, false), () => enemyAttacks > 0, 4f);
+                Assert.Greater(enemyAttacks, 0, "Boss hit at the laser tick rate must still fire.");
+            }
+            finally
+            {
+                GameEvents.OnSfxRequested -= onSfx;
+                gm.Player.Body.simulated = true;
+                gm.LevelGenerator.enabled = true;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                gm.EnterMainMenu();
+            }
+        }
+
+        private static IEnumerator HitEveryLaserTick(System.Action hit, System.Func<bool> done, float timeout)
+        {
+            float nextHit = 0f;
+            for (float t = 0f; t < timeout && !done(); t += Time.deltaTime)
+            {
+                if (t >= nextHit)
+                {
+                    hit();
+                    nextHit = t + 0.08f;
+                }
+                yield return null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BountyProgress_SavesOnPauseAndCompletionNotEveryMetre()
+        {
+            var gm = GameManager.Instance;
+            var daily = gm.DailyService;
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            int saves = 0;
+            System.Action onSaved = () => saves++;
+
+            try
+            {
+                SaveSystem.Save(new HellFallSaveData { tutorialSeen = true });
+                gm.StartNewRun();
+                gm.enabled = false; // Only the calls below may move bounty progress
+                var bounties = SaveSystem.Data.activeBounties;
+                bounties[0].bountyId = "BNT_DEPTH_500";
+                bounties[1].completed = bounties[1].rewardClaimed = true;
+                bounties[2].completed = bounties[2].rewardClaimed = true;
+                GameEvents.OnSaveDataChanged += onSaved;
+
+                for (int depth = 1; depth <= 100; depth++) daily.EvaluatePeakBounties(depth, 0, false);
+                Assert.AreEqual(100, bounties[0].progress);
+                Assert.AreEqual(0, saves, "Partial bounty progress must not write the save file.");
+
+                gm.TogglePause();
+                Assert.AreEqual(1, saves);
+                Assert.AreEqual(100, SaveSystem.Load().activeBounties[0].progress, "Pausing must persist bounty progress.");
+                gm.TogglePause();
+
+                // Backgrounding the app while boon choices are on screen must persist too
+                daily.EvaluatePeakBounties(200, 0, false);
+                Assert.IsTrue(gm.OfferBoonChoices(gm.Player.transform.position.y - 10f));
+                gm.PauseFromAppLifecycle();
+                Assert.AreEqual(200, SaveSystem.Load().activeBounties[0].progress, "Backgrounding with boon choices up must persist bounty progress.");
+                Assert.AreEqual(GameState.Paused, gm.CurrentState, "Pausing must work while boon choices are on screen.");
+                gm.TogglePause();
+
+                int before = saves;
+                daily.EvaluatePeakBounties(500, 0, false);
+                Assert.AreEqual(before + 1, saves, "Completing a bounty must save immediately.");
+                Assert.IsTrue(SaveSystem.Load().activeBounties[0].completed);
+            }
+            finally
+            {
+                GameEvents.OnSaveDataChanged -= onSaved;
+                Time.timeScale = 1f;
+                gm.enabled = true;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                gm.EnterMainMenu();
+            }
+            yield return null;
         }
     }
 }
