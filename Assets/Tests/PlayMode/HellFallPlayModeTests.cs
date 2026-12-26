@@ -151,6 +151,7 @@ namespace HellFall.Tests
             gm.TogglePause();
             yield return null;
             Assert.Less(audio.DuckFactor, 0.5f, "Pause must duck music/ambience.");
+            yield return new WaitForSecondsRealtime(0.3f); // The loop fades out before it stops
             Assert.IsFalse(audio.IsLaserLoopPlaying, "Laser loop must stop while paused.");
             gm.TogglePause();
             yield return null;

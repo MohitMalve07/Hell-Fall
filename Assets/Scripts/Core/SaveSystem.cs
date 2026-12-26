@@ -101,6 +101,7 @@ namespace HellFall
         public int touchControlMode = (int)TouchControlMode.SwipeOrHold;
         public bool hapticsEnabled = true;
         public bool screenShakeEnabled = true;
+        public bool reduceFlashes;
 
         // Retention v6 fields (P0-P3.1)
         public int lastRunDepth;

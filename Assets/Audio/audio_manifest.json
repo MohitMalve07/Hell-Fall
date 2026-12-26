@@ -9,18 +9,18 @@
       "category": "Ambience",
       "relPath": "Assets/Audio/Ambience/AMB_Biome01_ForgottenCaverns.ogg",
       "isLoop": true,
-      "seamDelta": 0.00067,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 20.0,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 207531
+        "size_bytes": 208918
       },
       "metrics": {
-        "integrated_lufs": -29.2,
-        "true_peak_dbfs": -1.7,
-        "rms_dbfs": "-27.338451",
+        "integrated_lufs": -21.6,
+        "true_peak_dbfs": -4.1,
+        "rms_dbfs": "-18.437231",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -515,18 +515,18 @@
       "category": "SFX/Hazards",
       "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_LaserActivate.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.34,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 30066
+        "size_bytes": 30032
       },
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -1.3,
-        "rms_dbfs": "-10.841748",
+        "rms_dbfs": "-10.853766",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -559,18 +559,18 @@
       "category": "SFX/Pickups",
       "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Coin.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.18,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 15954
+        "size_bytes": 15920
       },
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-12.779337",
+        "rms_dbfs": "-12.785027",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -603,18 +603,18 @@
       "category": "SFX/Pickups",
       "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Powerup.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.38,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 33594
+        "size_bytes": 33560
       },
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-11.985720",
+        "rms_dbfs": "-11.993678",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -669,18 +669,18 @@
       "category": "SFX/Player",
       "relPath": "Assets/Audio/SFX/Player/SFX_Player_Death.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.72,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 63582
+        "size_bytes": 63548
       },
       "metrics": {
         "integrated_lufs": -15.7,
         "true_peak_dbfs": -2.4,
-        "rms_dbfs": "-14.813028",
+        "rms_dbfs": "-14.817071",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -713,18 +713,18 @@
       "category": "SFX/Player",
       "relPath": "Assets/Audio/SFX/Player/SFX_Player_Land.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.16,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 14190
+        "size_bytes": 14156
       },
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-16.429557",
+        "rms_dbfs": "-16.465150",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -977,18 +977,18 @@
       "category": "SFX/UI",
       "relPath": "Assets/Audio/SFX/UI/SFX_UI_GameOver.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 1.16,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 102390
+        "size_bytes": 102356
       },
       "metrics": {
         "integrated_lufs": -10.4,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-9.760383",
+        "rms_dbfs": "-9.762339",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -999,18 +999,18 @@
       "category": "SFX/UI",
       "relPath": "Assets/Audio/SFX/UI/SFX_UI_Purchase.wav",
       "isLoop": false,
-      "seamDelta": null,
+      "seamDelta": 0.00105,
       "probe": {
         "duration_s": 0.28,
         "sample_rate": 44100,
         "channels": 1,
         "codec": "pcm_s16le",
-        "size_bytes": 24774
+        "size_bytes": 24740
       },
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-14.732283",
+        "rms_dbfs": "-14.738272",
         "flat_factor": 0.0
       },
       "valid": true,

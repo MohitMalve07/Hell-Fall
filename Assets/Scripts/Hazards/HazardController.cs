@@ -117,8 +117,7 @@ namespace HellFall
             {
                 case HazardType.SpikesUp:
                     animator.PlaySingle(art.spikesUp);
-                    spriteRenderer.drawMode = SpriteDrawMode.Tiled;
-                    spriteRenderer.size = new Vector2(Mathf.Max(1f, Mathf.Round(_spanUnits)), 1f);
+                    SetTiled(spriteRenderer, new Vector2(Mathf.Max(1f, Mathf.Round(_spanUnits)), 1f));
                     mainCollider.isTrigger = true;
                     mainCollider.size = new Vector2(Mathf.Max(0.8f, _spanUnits - 0.15f), 0.6f);
                     mainCollider.offset = new Vector2(0f, -0.15f);
@@ -126,8 +125,7 @@ namespace HellFall
 
                 case HazardType.SpikesDown:
                     animator.PlaySingle(art.spikesDown);
-                    spriteRenderer.drawMode = SpriteDrawMode.Tiled;
-                    spriteRenderer.size = new Vector2(Mathf.Max(1f, Mathf.Round(_spanUnits)), 1f);
+                    SetTiled(spriteRenderer, new Vector2(Mathf.Max(1f, Mathf.Round(_spanUnits)), 1f));
                     mainCollider.isTrigger = true;
                     mainCollider.size = new Vector2(Mathf.Max(0.8f, _spanUnits - 0.15f), 0.6f);
                     mainCollider.offset = new Vector2(0f, 0.15f);
@@ -136,8 +134,7 @@ namespace HellFall
                 case HazardType.SpikesSide:
                     animator.PlaySingle(art.spikesSide);
                     spriteRenderer.flipX = flipSide;
-                    spriteRenderer.drawMode = SpriteDrawMode.Tiled;
-                    spriteRenderer.size = new Vector2(1f, Mathf.Max(1f, Mathf.Round(_spanUnits)));
+                    SetTiled(spriteRenderer, new Vector2(1f, Mathf.Max(1f, Mathf.Round(_spanUnits))));
                     mainCollider.isTrigger = true;
                     mainCollider.size = new Vector2(0.55f, Mathf.Max(0.8f, _spanUnits - 0.15f));
                     break;
@@ -148,11 +145,10 @@ namespace HellFall
                     spriteRenderer.flipX = flipSide;
                     EnsureSecondaryRenderer();
                     secondaryRenderer.gameObject.SetActive(true);
-                    secondaryRenderer.drawMode = SpriteDrawMode.Tiled;
                     secondaryRenderer.sortingOrder = 9;
                     secondaryRenderer.sprite = art.laserBeam[0];
                     float beamLen = Mathf.Clamp(_spanUnits, 3f, 8.2f);
-                    secondaryRenderer.size = new Vector2(beamLen, 0.85f);
+                    SetTiled(secondaryRenderer, new Vector2(beamLen, 0.85f));
                     float dir = flipSide ? -1f : 1f;
                     secondaryRenderer.transform.localPosition = new Vector3(dir * (0.4f + beamLen * 0.5f), 0f, 0f);
                     mainCollider.isTrigger = true;
@@ -192,8 +188,7 @@ namespace HellFall
 
                 case HazardType.AcidPool:
                     animator.Play(art.acidPool, 7f, true, true);
-                    spriteRenderer.drawMode = SpriteDrawMode.Tiled;
-                    spriteRenderer.size = new Vector2(Mathf.Max(2f, Mathf.Round(_spanUnits)), 1f);
+                    SetTiled(spriteRenderer, new Vector2(Mathf.Max(2f, Mathf.Round(_spanUnits)), 1f));
                     mainCollider.isTrigger = true;
                     mainCollider.size = new Vector2(Mathf.Max(1.8f, _spanUnits - 0.15f), 0.72f);
                     mainCollider.offset = new Vector2(0f, -0.08f);
@@ -231,6 +226,17 @@ namespace HellFall
             if (mainCollider != null) mainCollider.enabled = false;
             if (body != null) body.linearVelocity = Vector2.zero;
             if (secondaryRenderer != null) secondaryRenderer.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Unity rescales the object when a sprite's draw mode changes, using the size left over from its last use.
+        /// Resetting the scale afterwards keeps reused hazards at their real size.
+        /// </summary>
+        private static void SetTiled(SpriteRenderer target, Vector2 size)
+        {
+            target.drawMode = SpriteDrawMode.Tiled;
+            target.size = size;
+            target.transform.localScale = Vector3.one;
         }
 
         private void EnsureSecondaryRenderer()
@@ -314,7 +320,7 @@ namespace HellFall
                         secondaryRenderer.gameObject.SetActive(true);
                         secondaryRenderer.sprite = art.laserBeam[1];
                         mainCollider.enabled = true;
-                        GameEvents.RaiseSfxRequested(SfxType.LaserActivate);
+                        GameEvents.RaiseSfxIfOnScreen(SfxType.LaserActivate, transform.position);
                     }
                 }
             }

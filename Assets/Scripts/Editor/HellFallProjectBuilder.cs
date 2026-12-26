@@ -201,6 +201,8 @@ namespace HellFall.Editor
             PlayerSettings.iOS.deferSystemGesturesMode = UnityEngine.iOS.SystemGestureDeferMode.BottomEdge;
             PlayerSettings.iOS.hideHomeButton = false;
             AssignAppIcons();
+            PlayerSettings.SplashScreen.show = false; // The first thing players see is the game, not the engine logo
+            PlayerSettings.SplashScreen.showUnityLogo = false;
 
             // SpriteAtlas V2 packing mode
             EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2;
@@ -562,8 +564,8 @@ namespace HellFall.Editor
                 },
                 new[]
                 {
-                    new HazardPlacement { localPos = new Vector2(-2.8f, -4.1f), hazardType = HazardType.AcidPool, spanUnits = 2f, cycleSeconds = 3f },
-                    new HazardPlacement { localPos = new Vector2( 2.8f, -4.1f), hazardType = HazardType.AcidPool, spanUnits = 2f, cycleSeconds = 3f },
+                    new HazardPlacement { localPos = new Vector2(-2.8f, -4.25f), hazardType = HazardType.AcidPool, spanUnits = 2f, cycleSeconds = 3f },
+                    new HazardPlacement { localPos = new Vector2( 2.8f, -4.25f), hazardType = HazardType.AcidPool, spanUnits = 2f, cycleSeconds = 3f },
                 },
                 new[]
                 {
@@ -695,7 +697,7 @@ namespace HellFall.Editor
                 {
                     new HazardPlacement { localPos = new Vector2(-4.4f, -8.0f), hazardType = HazardType.CrushingWall, spanUnits = 1.9f, cycleSeconds = 2.4f, flipSide = false },
                     new HazardPlacement { localPos = new Vector2( 4.4f, -8.0f), hazardType = HazardType.CrushingWall, spanUnits = 1.9f, cycleSeconds = 2.4f, flipSide = true },
-                    new HazardPlacement { localPos = new Vector2(-1.6f, -14.2f), hazardType = HazardType.AcidPool, spanUnits = 2f },
+                    new HazardPlacement { localPos = new Vector2(-1.6f, -14.25f), hazardType = HazardType.AcidPool, spanUnits = 2f },
                 },
                 new[]
                 {
@@ -1078,8 +1080,8 @@ namespace HellFall.Editor
                 },
                 new[]
                 {
-                    new HazardPlacement { localPos = new Vector2(-2.8f, -3.9f), hazardType = HazardType.AcidPool, spanUnits = 2f },
-                    new HazardPlacement { localPos = new Vector2( 2.8f, -3.9f), hazardType = HazardType.AcidPool, spanUnits = 2f },
+                    new HazardPlacement { localPos = new Vector2(-2.8f, -4.05f), hazardType = HazardType.AcidPool, spanUnits = 2f },
+                    new HazardPlacement { localPos = new Vector2( 2.8f, -4.05f), hazardType = HazardType.AcidPool, spanUnits = 2f },
                     new HazardPlacement { localPos = new Vector2( 4.1f, -11.4f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 2.4f, flipSide = true },
                 },
                 new[]
@@ -2238,8 +2240,8 @@ namespace HellFall.Editor
                 var row = CreateScrollRow($"UpgRow_{i}", upgContent, art.uiPanelHighlight, 64f);
                 var rowFrame = row.GetComponent<UnityEngine.UI.Image>();
                 var nTxt = CreateText("Name", row.transform, uCfg.displayName, 11f, ColUiLight, new Vector2(0.390f, 0.69f), new Vector2(196f, 20f), TMPro.TextAlignmentOptions.Left);
-                var lTxt = CreateText("Level", row.transform, $"LV 0/{uCfg.maxLevel}", 9.5f, ColCyan, new Vector2(0.165f, 0.28f), new Vector2(62f, 18f), TMPro.TextAlignmentOptions.Left);
-                var pTxt = CreateText("Preview", row.transform, uCfg.FormatPreview(0), 8.2f, ColMuted, new Vector2(0.505f, 0.28f), new Vector2(142f, 18f), TMPro.TextAlignmentOptions.Left);
+                var lTxt = CreateText("Level", row.transform, $"LV 0/{uCfg.maxLevel}", 9.5f, ColCyan, new Vector2(0.165f, 0.36f), new Vector2(62f, 18f), TMPro.TextAlignmentOptions.Left);
+                var pTxt = CreateText("Preview", row.transform, uCfg.FormatPreview(0), 8.2f, ColMuted, new Vector2(0.505f, 0.36f), new Vector2(142f, 18f), TMPro.TextAlignmentOptions.Left);
                 var bBtn = CreateButton("BuyBtn", row.transform, art.uiButtonPrimary, $"{uCfg.GetCostForNextLevel(0)} G", 10.5f, ColGold, new Vector2(0.835f, 0.50f), new Vector2(80f, 38f));
                 var lockBadge = CreateImage("LockBadge", bBtn.transform, art.uiIconLock, new Vector2(0.92f, 0.85f), new Vector2(14f, 14f));
                 lockBadge.preserveAspect = true;
@@ -2362,7 +2364,7 @@ namespace HellFall.Editor
                     swatch.color = u.primaryTint;
 
                     var nameTxt = CreateText("Name", row.transform, u.displayName, 10.5f, ColUiLight, new Vector2(0.445f, 0.72f), new Vector2(158f, 20f), TMPro.TextAlignmentOptions.Left);
-                    var subTxt = CreateText("Subtitle", row.transform, u.milestoneHint, 8.2f, ColMuted, new Vector2(0.445f, 0.30f), new Vector2(158f, 32f), TMPro.TextAlignmentOptions.Left, true);
+                    var subTxt = CreateText("Subtitle", row.transform, u.milestoneHint, 8.2f, ColMuted, new Vector2(0.445f, 0.38f), new Vector2(158f, 32f), TMPro.TextAlignmentOptions.Left, true);
                     var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonSecondary, "EQUIP", 9.5f, ColUiLight, new Vector2(0.835f, 0.50f), new Vector2(78f, 36f));
                     row.SetActive(false);
 
@@ -2405,7 +2407,7 @@ namespace HellFall.Editor
                     swatch.color = p.effectType == StartingPerkEffectType.None ? ColMuted : ColGold;
 
                     var nameTxt = CreateText("Name", row.transform, p.displayName, 10.5f, ColGold, new Vector2(0.445f, 0.74f), new Vector2(158f, 20f), TMPro.TextAlignmentOptions.Left);
-                    var subTxt = CreateText("Subtitle", row.transform, p.description, 8.0f, ColMuted, new Vector2(0.445f, 0.30f), new Vector2(158f, 36f), TMPro.TextAlignmentOptions.Left, true);
+                    var subTxt = CreateText("Subtitle", row.transform, p.description, 8.0f, ColMuted, new Vector2(0.445f, 0.38f), new Vector2(158f, 36f), TMPro.TextAlignmentOptions.Left, true);
                     var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonSecondary, "EQUIP", 9.5f, ColUiLight, new Vector2(0.835f, 0.50f), new Vector2(78f, 36f));
                     row.SetActive(false);
 
@@ -2434,14 +2436,15 @@ namespace HellFall.Editor
             setTitleIcon.preserveAspect = true;
             CreateText("SettingsTitle", sCard, "SETTINGS", 19, ColUiLight, new Vector2(0.54f, 0.928f), new Vector2(180f, 30f));
 
-            var masterSlider = CreateLabeledSlider(sCard, "Master", "MASTER", ColUiLight, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.850f, 0.790f, out var masterValTxt);
-            var musicSlider = CreateLabeledSlider(sCard, "Music", "MUSIC", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.725f, 0.665f, out var musicValTxt);
-            var ambienceSlider = CreateLabeledSlider(sCard, "Ambience", "AMBIENCE", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.600f, 0.540f, out var ambienceValTxt);
-            var sfxSlider = CreateLabeledSlider(sCard, "Sfx", "SFX", ColGold, art.uiBarFrame, art.uiBarFillGold, art.uiButtonSecondary[0], 0.475f, 0.415f, out var sfxValTxt);
+            var masterSlider = CreateLabeledSlider(sCard, "Master", "MASTER", ColUiLight, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.860f, 0.805f, out var masterValTxt);
+            var musicSlider = CreateLabeledSlider(sCard, "Music", "MUSIC", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.750f, 0.695f, out var musicValTxt);
+            var ambienceSlider = CreateLabeledSlider(sCard, "Ambience", "AMBIENCE", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.640f, 0.585f, out var ambienceValTxt);
+            var sfxSlider = CreateLabeledSlider(sCard, "Sfx", "SFX", ColGold, art.uiBarFrame, art.uiBarFillGold, art.uiButtonSecondary[0], 0.530f, 0.475f, out var sfxValTxt);
 
-            var shakeToggleBtn = CreateButton("ScreenShakeBtn", sCard, art.uiButtonSecondary, "SCREEN SHAKE: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.315f), new Vector2(268f, 36f));
-            var hapticsToggleBtn = CreateButton("HapticsBtn", sCard, art.uiButtonSecondary, "VIBRATION: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.235f), new Vector2(268f, 36f));
-            var touchToggleBtn = CreateButton("TouchModeBtn", sCard, art.uiButtonSecondary, "TOUCH: DRAG / SWIPE", 11.5f, ColGold, new Vector2(0.5f, 0.155f), new Vector2(268f, 36f));
+            var shakeToggleBtn = CreateButton("ScreenShakeBtn", sCard, art.uiButtonSecondary, "SCREEN SHAKE: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.395f), new Vector2(268f, 34f));
+            var flashesToggleBtn = CreateReduceFlashesButton(sCard, art);
+            var hapticsToggleBtn = CreateButton("HapticsBtn", sCard, art.uiButtonSecondary, "VIBRATION: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.245f), new Vector2(268f, 34f));
+            var touchToggleBtn = CreateButton("TouchModeBtn", sCard, art.uiButtonSecondary, "TOUCH: DRAG / SWIPE", 11.5f, ColGold, new Vector2(0.5f, 0.170f), new Vector2(268f, 34f));
             var sCloseBtn = CreateButton("CloseButton", sCard, art.uiButtonPrimary, "BACK", 14, ColUiLight, new Vector2(0.70f, 0.065f), new Vector2(128f, 38f));
             var creditsOpenBtn = CreateCreditsOpenButton(sCard, art);
             settingsPanel.SetActive(false);
@@ -2483,9 +2486,9 @@ namespace HellFall.Editor
                     var row = CreateScrollRow($"AchRow_{ach.id}", achContent, art.uiPanelDark, 64f);
                     var frameImg = row.GetComponent<UnityEngine.UI.Image>();
                     var titleTxt = CreateText("Title", row.transform, ach.title, 10.2f, ColUiLight, new Vector2(0.385f, 0.72f), new Vector2(192f, 20f), TMPro.TextAlignmentOptions.Left);
-                    var descTxt = CreateText("Desc", row.transform, ach.description, 8.0f, ColMuted, new Vector2(0.385f, 0.29f), new Vector2(192f, 28f), TMPro.TextAlignmentOptions.Left, true);
+                    var descTxt = CreateText("Desc", row.transform, ach.description, 8.0f, ColMuted, new Vector2(0.385f, 0.36f), new Vector2(192f, 28f), TMPro.TextAlignmentOptions.Left, true);
                     var progTxt = CreateText("Progress", row.transform, $"0/{ach.targetValue}", 9.5f, ColMuted, new Vector2(0.825f, 0.72f), new Vector2(82f, 18f), TMPro.TextAlignmentOptions.Right);
-                    var rewTxt = CreateText("Reward", row.transform, $"+{ach.coinReward}G", 9.0f, ColGold, new Vector2(0.825f, 0.29f), new Vector2(82f, 18f), TMPro.TextAlignmentOptions.Right);
+                    var rewTxt = CreateText("Reward", row.transform, $"+{ach.coinReward}G", 9.0f, ColGold, new Vector2(0.825f, 0.36f), new Vector2(82f, 18f), TMPro.TextAlignmentOptions.Right);
 
                     achRowList.Add(new AchievementRowRefs
                     {
@@ -2602,7 +2605,7 @@ namespace HellFall.Editor
             var toastIcon = CreateImage("ToastIcon", toastIconInner.transform, art.uiIconTrophy, new Vector2(0.5f, 0.5f), new Vector2(38f, 38f));
             toastIcon.preserveAspect = true;
             var toastTitle = CreateText("ToastTitle", toastGo.transform, "AVATAR UNLOCKED!", 9.2f, ColGold, new Vector2(0.588f, 0.68f), new Vector2(244f, 20f), TMPro.TextAlignmentOptions.Left);
-            var toastSub = CreateText("ToastSub", toastGo.transform, "+45 G REWARD", 8.6f, ColUiLight, new Vector2(0.588f, 0.30f), new Vector2(244f, 18f), TMPro.TextAlignmentOptions.Left);
+            var toastSub = CreateText("ToastSub", toastGo.transform, "+45 G REWARD", 8.6f, ColUiLight, new Vector2(0.588f, 0.38f), new Vector2(244f, 18f), TMPro.TextAlignmentOptions.Left);
             toastGo.SetActive(false);
 
             // ===== FULLSCREEN FEEDBACK OVERLAYS (Fade / Damage / Milestone / Low HP) =====
@@ -2806,6 +2809,8 @@ namespace HellFall.Editor
             uiSo.FindProperty("sfxSlider").objectReferenceValue = sfxSlider;
             uiSo.FindProperty("sfxValueText").objectReferenceValue = sfxValTxt;
             uiSo.FindProperty("screenShakeToggleButton").objectReferenceValue = shakeToggleBtn;
+            uiSo.FindProperty("reduceFlashesToggleButton").objectReferenceValue = flashesToggleBtn;
+            uiSo.FindProperty("reduceFlashesLabel").objectReferenceValue = flashesToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("screenShakeLabel").objectReferenceValue = shakeToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("touchModeToggleButton").objectReferenceValue = touchToggleBtn;
             uiSo.FindProperty("touchModeLabel").objectReferenceValue = touchToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
@@ -2978,6 +2983,9 @@ namespace HellFall.Editor
             CreateText("Label", row.transform, label, 10.5f, ColMuted, new Vector2(0.31f, 0.5f), new Vector2(126f, 22f), TMPro.TextAlignmentOptions.Left);
             return CreateText("Value", row.transform, initialValue, valueFontSize, valueColor, new Vector2(0.685f, 0.5f), new Vector2(174f, 24f), TMPro.TextAlignmentOptions.Right);
         }
+
+        public static UnityEngine.UI.Button CreateReduceFlashesButton(Transform settingsCard, ArtLibrary art) =>
+            CreateButton("ReduceFlashesBtn", settingsCard, art.uiButtonSecondary, "REDUCE FLASHES: OFF", 11.5f, ColMuted, new Vector2(0.5f, 0.320f), new Vector2(268f, 34f));
 
         private static UnityEngine.UI.Slider CreateLabeledSlider(
             Transform parent, string idPrefix, string label, Color labelColor,

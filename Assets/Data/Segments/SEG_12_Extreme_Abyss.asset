@@ -72,7 +72,7 @@ MonoBehaviour:
     cycleSeconds: 2.4
     phaseOffset: 0
     flipSide: 1
-  - localPos: {x: -1.6, y: -14.2}
+  - localPos: {x: -1.6, y: -14.25}
     hazardType: 8
     spanUnits: 2
     cycleSeconds: 0

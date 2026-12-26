@@ -56,13 +56,13 @@ MonoBehaviour:
     allowBiomeSubstitution: 0
     spawnChance: 0.85
   hazards:
-  - localPos: {x: -2.8, y: -3.9}
+  - localPos: {x: -2.8, y: -4.05}
     hazardType: 8
     spanUnits: 2
     cycleSeconds: 0
     phaseOffset: 0
     flipSide: 0
-  - localPos: {x: 2.8, y: -3.9}
+  - localPos: {x: 2.8, y: -4.05}
     hazardType: 8
     spanUnits: 2
     cycleSeconds: 0

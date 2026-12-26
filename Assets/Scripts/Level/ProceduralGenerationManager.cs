@@ -102,6 +102,18 @@ namespace HellFall
 
         public void ResetAndBuildInitial(float startY)
         {
+            ClearLevel(startY);
+
+            // Pre-build starting safe descent segments immediately visible on frame 0
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnNextSegment(i == 0);
+            }
+        }
+
+        /// <summary>Removes the whole level and resets generation, leaving only the backdrop.</summary>
+        public void ClearLevel(float startY)
+        {
             if (segmentManager != null) segmentManager.ClearAll();
             _startY = startY;
             _nextSegmentTopY = startY - 3f;
@@ -113,12 +125,6 @@ namespace HellFall
             _totalSpawnedThisRun = 0;
             _bossArenaPaused = false;
             _recentSpawnSignatures.Clear();
-
-            // Pre-build starting safe descent segments immediately visible on frame 0
-            for (int i = 0; i < 3; i++)
-            {
-                SpawnNextSegment(i == 0);
-            }
         }
 
         private void Update()

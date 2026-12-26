@@ -51,19 +51,14 @@ namespace HellFall
             public bool InUse;
         }
 
-        private AudioSource _musicA;
-        private AudioSource _musicB;
-        private bool _musicAIsActive = true;
-        private float _musicFade = 1f;
-        private AudioClip _currentMusicClip;
+        private readonly TrackFader _music = new TrackFader();
+        private readonly TrackFader _ambience = new TrackFader();
 
-        private AudioSource _ambA;
-        private AudioSource _ambB;
-        private bool _ambAIsActive = true;
-        private float _ambFade = 1f;
-        private AudioClip _currentAmbClip;
-
+        // The laser loop is one of the loudest effects, so it sits well below the other voices.
+        private const float LaserLoopVolume = 0.42f;
+        private const float LaserFadeSeconds = 0.06f;
         private AudioSource _laserLoopSource;
+        private float _laserFade;
         private readonly List<PooledVoice> _sfxPool = new List<PooledVoice>();
         private readonly Dictionary<SfxType, float> _lastPlayedTime = new Dictionary<SfxType, float>();
         private readonly Dictionary<SfxType, AudioClip> _fallbackSfxClips = new Dictionary<SfxType, AudioClip>();
@@ -85,8 +80,8 @@ namespace HellFall
         public AudioLibrary Library => audioLibrary;
         public AudioMixer Mixer => audioMixer;
         public int PoolSize => _sfxPool.Count;
-        public AudioClip CurrentMusicClip => _currentMusicClip;
-        public AudioClip CurrentAmbienceClip => _currentAmbClip;
+        public AudioClip CurrentMusicClip => _music.CurrentClip;
+        public AudioClip CurrentAmbienceClip => _ambience.CurrentClip;
         public float MasterVolume => _masterVolume;
         public float MusicVolume => _musicVolume;
         public float AmbienceVolume => _ambienceVolume;
@@ -124,10 +119,10 @@ namespace HellFall
 
         private void BuildAudioSources()
         {
-            if (_musicA == null) _musicA = CreateSource("Music_A", true, musicGroup);
-            if (_musicB == null) _musicB = CreateSource("Music_B", true, musicGroup);
-            if (_ambA == null) _ambA = CreateSource("Ambience_A", true, ambienceGroup);
-            if (_ambB == null) _ambB = CreateSource("Ambience_B", true, ambienceGroup);
+            if (_music.A == null) _music.A = CreateSource("Music_A", true, musicGroup);
+            if (_music.B == null) _music.B = CreateSource("Music_B", true, musicGroup);
+            if (_ambience.A == null) _ambience.A = CreateSource("Ambience_A", true, ambienceGroup);
+            if (_ambience.B == null) _ambience.B = CreateSource("Ambience_B", true, ambienceGroup);
             if (_laserLoopSource == null)
             {
                 _laserLoopSource = CreateSource("LaserLoop", true, sfxGroup);
@@ -188,7 +183,15 @@ namespace HellFall
 
         private void Start()
         {
+            AttachLimiter();
             PlayMenuAudio();
+        }
+
+        private static void AttachLimiter()
+        {
+            var listener = FindAnyObjectByType<AudioListener>();
+            if (listener != null && listener.GetComponent<MasterLimiter>() == null)
+                listener.gameObject.AddComponent<MasterLimiter>();
         }
 
         private void Update()
@@ -208,41 +211,22 @@ namespace HellFall
             float effectiveTargetDuck = _stingerDuckTimer > 0f ? Mathf.Min(_targetDuckFactor, 0.45f) : _targetDuckFactor;
             _duckFactor = Mathf.MoveTowards(_duckFactor, effectiveTargetDuck, dt * 4.5f);
 
-            // Crossfade music
-            if (_musicFade < 1f)
-                _musicFade = Mathf.Min(1f, _musicFade + dt / Mathf.Max(0.05f, musicCrossfadeSeconds));
+            _music.Step(dt, musicCrossfadeSeconds, GetEffectiveBusGain(AudioBus.Music) * _duckFactor, _musicPitch + _lowHpPitchBoost);
+            _ambience.Step(dt, ambienceCrossfadeSeconds, GetEffectiveBusGain(AudioBus.Ambience) * _duckFactor, 1.0f);
 
-            float musicGain = GetEffectiveBusGain(AudioBus.Music) * _duckFactor;
-            ApplyCrossfade(_musicA, _musicB, _musicAIsActive, _musicFade, musicGain, _musicPitch + _lowHpPitchBoost);
-
-            // Crossfade ambience
-            if (_ambFade < 1f)
-                _ambFade = Mathf.Min(1f, _ambFade + dt / Mathf.Max(0.05f, ambienceCrossfadeSeconds));
-
-            float ambGain = GetEffectiveBusGain(AudioBus.Ambience) * _duckFactor;
-            ApplyCrossfade(_ambA, _ambB, _ambAIsActive, _ambFade, ambGain, 1.0f);
-
-            // Laser loop gain
-            if (_laserLoopSource != null)
-            {
-                _laserLoopSource.volume = GetEffectiveBusGain(AudioBus.Sfx) * 0.58f;
-            }
+            UpdateLaserLoop(dt);
         }
 
-        private static void ApplyCrossfade(AudioSource a, AudioSource b, bool aActive, float fade, float targetGain, float pitch)
+        private bool ShouldPlayLaserLoop() =>
+            _laserRequested && !_paused && _laserLoopSource != null && _laserLoopSource.clip != null &&
+            GetEffectiveBusGain(AudioBus.Sfx) > 0.001f;
+
+        private void UpdateLaserLoop(float dt)
         {
-            if (a == null || b == null) return;
-            float activeW = Mathf.Sin(fade * Mathf.PI * 0.5f);
-            float inactiveW = Mathf.Cos(fade * Mathf.PI * 0.5f);
-
-            var active = aActive ? a : b;
-            var inactive = aActive ? b : a;
-
-            active.volume = targetGain * activeW;
-            active.pitch = pitch;
-            inactive.volume = targetGain * inactiveW;
-            if (fade >= 0.999f && inactive.isPlaying)
-                inactive.Stop();
+            if (_laserLoopSource == null) return;
+            _laserFade = Mathf.MoveTowards(_laserFade, ShouldPlayLaserLoop() ? 1f : 0f, dt / LaserFadeSeconds);
+            _laserLoopSource.volume = GetEffectiveBusGain(AudioBus.Sfx) * LaserLoopVolume * _laserFade;
+            if (_laserFade <= 0f && _laserLoopSource.isPlaying) _laserLoopSource.Stop();
         }
 
         public void SetAudioLibrary(AudioLibrary lib)
@@ -272,10 +256,10 @@ namespace HellFall
 
         private void ApplyMixerRouting()
         {
-            if (_musicA != null) _musicA.outputAudioMixerGroup = musicGroup;
-            if (_musicB != null) _musicB.outputAudioMixerGroup = musicGroup;
-            if (_ambA != null) _ambA.outputAudioMixerGroup = ambienceGroup;
-            if (_ambB != null) _ambB.outputAudioMixerGroup = ambienceGroup;
+            if (_music.A != null) _music.A.outputAudioMixerGroup = musicGroup;
+            if (_music.B != null) _music.B.outputAudioMixerGroup = musicGroup;
+            if (_ambience.A != null) _ambience.A.outputAudioMixerGroup = ambienceGroup;
+            if (_ambience.B != null) _ambience.B.outputAudioMixerGroup = ambienceGroup;
             if (_laserLoopSource != null) _laserLoopSource.outputAudioMixerGroup = sfxGroup;
             for (int i = 0; i < _sfxPool.Count; i++)
             {
@@ -376,15 +360,12 @@ namespace HellFall
             if (_laserLoopSource.clip == null && audioLibrary != null)
                 _laserLoopSource.clip = audioLibrary.playerLaserLoop;
 
-            bool shouldPlay = active && !_paused && _laserLoopSource.clip != null && GetEffectiveBusGain(AudioBus.Sfx) > 0.001f;
-            if (shouldPlay)
+            // UpdateLaserLoop fades the volume in and out and stops the source once it is silent.
+            if (ShouldPlayLaserLoop() && !_laserLoopSource.isPlaying)
             {
-                _laserLoopSource.volume = GetEffectiveBusGain(AudioBus.Sfx) * 0.58f;
-                if (!_laserLoopSource.isPlaying) _laserLoopSource.Play();
-            }
-            else if (_laserLoopSource.isPlaying)
-            {
-                _laserLoopSource.Stop();
+                _laserLoopSource.volume = 0f;
+                _laserFade = 0f;
+                _laserLoopSource.Play();
             }
         }
 
@@ -394,49 +375,18 @@ namespace HellFall
             AudioClip mus = audioLibrary != null ? audioLibrary.menuMusic : null;
             AudioClip amb = audioLibrary != null ? audioLibrary.menuAmbience : null;
             if (mus == null) mus = GetFallbackMusic(BiomeType.ForgottenCaverns);
-            CrossfadeMusic(mus);
-            if (amb != null) CrossfadeAmbience(amb);
+            _music.Request(mus);
+            if (amb != null) _ambience.Request(amb);
         }
 
         public void PlayBiomeMusic(BiomeType biome)
         {
             AudioClip mus = audioLibrary != null ? audioLibrary.GetBiomeMusic(biome) : null;
             if (mus == null) mus = GetFallbackMusic(biome);
-            CrossfadeMusic(mus);
+            _music.Request(mus);
 
             AudioClip amb = audioLibrary != null ? audioLibrary.GetBiomeAmbience(biome) : null;
-            if (amb != null) CrossfadeAmbience(amb);
-        }
-
-        private void CrossfadeMusic(AudioClip clip)
-        {
-            if (clip == null || _musicA == null || _musicB == null) return;
-            var cur = _musicAIsActive ? _musicA : _musicB;
-            if (_currentMusicClip == clip && cur.isPlaying) return;
-
-            _currentMusicClip = clip;
-            _musicAIsActive = !_musicAIsActive;
-            var next = _musicAIsActive ? _musicA : _musicB;
-            next.clip = clip;
-            next.volume = 0f;
-            next.pitch = _musicPitch;
-            next.Play();
-            _musicFade = 0f;
-        }
-
-        private void CrossfadeAmbience(AudioClip clip)
-        {
-            if (clip == null || _ambA == null || _ambB == null) return;
-            var cur = _ambAIsActive ? _ambA : _ambB;
-            if (_currentAmbClip == clip && cur.isPlaying) return;
-
-            _currentAmbClip = clip;
-            _ambAIsActive = !_ambAIsActive;
-            var next = _ambAIsActive ? _ambA : _ambB;
-            next.clip = clip;
-            next.volume = 0f;
-            next.Play();
-            _ambFade = 0f;
+            if (amb != null) _ambience.Request(amb);
         }
 
         public void SetLowHealthTension(bool active)
@@ -586,7 +536,6 @@ namespace HellFall
                 case GameState.Paused:
                     _paused = true;
                     _targetDuckFactor = 0.35f;
-                    if (_laserLoopSource != null && _laserLoopSource.isPlaying) _laserLoopSource.Stop();
                     break;
                 case GameState.GameOver:
                     _paused = false;
@@ -625,6 +574,7 @@ namespace HellFall
                 v.InUse = false;
             }
             if (_laserLoopSource != null && _laserLoopSource.isPlaying) _laserLoopSource.Stop();
+            _laserFade = 0f;
             _lastPlayedTime.Clear();
         }
 

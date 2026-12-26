@@ -937,5 +937,90 @@ namespace HellFall.Tests
             Assert.Greater(pixels.GetPixel(0, 32).a, 0.5f);
             Object.DestroyImmediate(pixels);
         }
+
+        [Test]
+        public void Limiter_HoldsTheCeiling_AndLeavesQuietAudioAlone()
+        {
+            var go = new GameObject("LimiterTest");
+            try
+            {
+                var limiter = go.AddComponent<MasterLimiter>();
+                var quiet = new float[4096];
+                for (int i = 0; i < quiet.Length; i++) quiet[i] = 0.5f * Mathf.Sin(i * 0.05f);
+                var expected = (float[])quiet.Clone();
+                limiter.Process(quiet, 2);
+                CollectionAssert.AreEqual(expected, quiet, "Quiet audio must pass through untouched.");
+
+                var loud = new float[4096];
+                for (int i = 0; i < loud.Length; i += 2)
+                {
+                    loud[i] = 1.8f * Mathf.Sin(i * 0.05f);
+                    loud[i + 1] = loud[i] * 0.5f;
+                }
+                limiter.Process(loud, 2);
+                float peak = 0f;
+                for (int i = 0; i < loud.Length; i += 2)
+                {
+                    peak = Mathf.Max(peak, Mathf.Abs(loud[i]));
+                    Assert.AreEqual(loud[i] * 0.5f, loud[i + 1], 0.0001f, "Both channels must share one gain.");
+                }
+                Assert.LessOrEqual(peak, MasterLimiter.Ceiling + 0.0001f);
+                Assert.Greater(peak, 0.8f);
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void SoundEffects_EndInSilence()
+        {
+            foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio/SFX" }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                if (!path.EndsWith(".wav") || path.Contains("Loop")) continue; // A fade would put a gap in the loop
+                byte[] bytes = System.IO.File.ReadAllBytes(path);
+                float last = Mathf.Abs(System.BitConverter.ToInt16(bytes, bytes.Length - 2) / 32768f);
+                Assert.Less(last, 0.05f, $"{path} stops abruptly.");
+            }
+        }
+
+        [Test]
+        public void ReduceFlashes_IsOffByDefault_AndForOldSaves()
+        {
+            Assert.IsFalse(new HellFallSaveData().reduceFlashes);
+            Assert.IsFalse(SaveSystem.FromJson("{\"version\":2}").reduceFlashes);
+            Assert.IsTrue(SaveSystem.FromJson(SaveSystem.ToJson(new HellFallSaveData { reduceFlashes = true })).reduceFlashes);
+        }
+
+        [Test]
+        public void SplashScreen_IsOff()
+        {
+            Assert.IsFalse(PlayerSettings.SplashScreen.show);
+        }
+
+        [Test]
+        public void AcidPools_SitOnTheirPlatforms()
+        {
+            int pools = 0;
+            foreach (var guid in AssetDatabase.FindAssets("t:LevelSegmentConfig"))
+            {
+                var segment = AssetDatabase.LoadAssetAtPath<LevelSegmentConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                foreach (var hazard in segment.hazards)
+                {
+                    if (hazard.hazardType != HazardType.AcidPool) continue;
+                    pools++;
+                    float gap = float.MaxValue;
+                    foreach (var platform in segment.platforms)
+                    {
+                        if (Mathf.Abs(platform.localPos.x - hazard.localPos.x) > platform.widthUnits * 0.5f) continue;
+                        gap = Mathf.Min(gap, Mathf.Abs(hazard.localPos.y - 0.5f - (platform.localPos.y + 0.25f)));
+                    }
+                    Assert.Less(gap, 0.01f, $"An acid pool in {segment.name} floats.");
+                }
+            }
+            Assert.Greater(pools, 0);
+        }
     }
 }

@@ -227,6 +227,21 @@ def encode_ogg_loudnorm(wav_path: str, ogg_path: str, target_lufs: float = -14.0
     subprocess.check_call(cmd)
 
 
+def raise_loop_level(ogg_path: str, gain_db: float):
+    """Tame loud peaks and raise the rest. Three copies are processed and the middle one kept, so the loop seam stays clean."""
+    tmp = ogg_path + ".tmp.wav"
+    n = int(subprocess.check_output(
+        ["ffprobe", "-v", "error", "-show_entries", "stream=duration_ts", "-of", "csv=p=0", ogg_path], text=True))
+    af = (f"acompressor=threshold=-24dB:ratio=2.5:attack=8:release=200:knee=6:makeup=1,volume={gain_db}dB,"
+          f"alimiter=limit=0.6:level=disabled:attack=5:release=80")
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "2", "-i", ogg_path,
+                           "-af", af, "-ar", str(SR), "-c:a", "pcm_f32le", tmp])
+    subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp,
+                           "-af", f"atrim=start_sample={n}:end_sample={2 * n},asetpts=PTS-STARTPTS",
+                           "-c:a", "libvorbis", "-b:a", "128k", ogg_path])
+    os.remove(tmp)
+
+
 def master_sfx_wav(raw_mono: np.ndarray, out_wav: str, target_db: float = -3.2, highpass_hz: float = 0.0, lowpass_hz: float = 0.0):
     sig = raw_mono.astype(np.float64)
     sig -= np.mean(sig)
@@ -249,11 +264,12 @@ def master_sfx_wav(raw_mono: np.ndarray, out_wav: str, target_db: float = -3.2, 
     sig = normalize_peak(sig, min(target_db, -3.2))
     tmp_wav = out_wav + ".tmp.wav"
     write_wav_pcm16(tmp_wav, sig, SR)
-    # True-peak safe limit via ffmpeg oversampled limiter (-1.8 dBTP)
+    # True-peak safe limit via ffmpeg oversampled limiter (-1.8 dBTP). latency=1 undoes the limiter's delay,
+    # which would otherwise push the fade-out above past the end of the file and leave a click.
     subprocess.check_call([
         "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-i", tmp_wav,
-        "-af", "alimiter=limit=0.81:attack=1:release=25:level=disabled",
+        "-af", "alimiter=limit=0.81:attack=1:release=25:level=disabled:latency=1",
         "-ac", "1", "-ar", str(SR), "-c:a", "pcm_s16le",
         out_wav
     ])
@@ -667,6 +683,7 @@ def build_all_ambience():
     n = min(drips.shape[0], air.shape[0])
     mix = normalize_peak(drips[:n], -3) * 0.68 + normalize_peak(air[:n], -5) * 0.45
     finish_amb("AMB_Biome01_ForgottenCaverns.ogg", mix, 20.0)
+    raise_loop_level(os.path.join(AUDIO_OUT, "Ambience", "AMB_Biome01_ForgottenCaverns.ogg"), 11.2)
 
     # 3. Biome 2: Magma Depths (low-passed fire crackle + volcanic sub-rumble)
     fire_src = ov_map.get("magma_fire")

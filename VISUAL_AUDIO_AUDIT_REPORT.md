@@ -2,6 +2,17 @@
 
 > **Update, 27 December 2026: phase 1 is done.** V1–V5, A1, A2, A4, A5 and A8 are fixed in the project. The findings below describe the game before those fixes. Still open from phase 1: repeat the CC BY credit in the store text, confirm that the Fish Audio announcer voice may be used commercially, and check the results on a phone.
 
+> **Update, 27 December 2026: phase 2 is done.** V6, V9, V10, V11, V13, V16, A6, A7, A9, A12, A13, A14, A15 and the sound reuse in A11 are fixed in the project.
+>
+> - **V9:** the cause is confirmed. Unity rescales an object when its sprite's draw mode changes, so reused hazards kept an old scale. Spikes and lasers had the same risk and use the same fix. Five acid pools were also placed 1 to 2.4 pixels too high and now sit on their platforms. Hit areas follow the art, so some pools and spikes are larger than they were in play.
+> - **V10:** flashes start at 12% (damage) and 5% (banners) and never overlap. "Reduce flashes" is in Settings, off by default.
+> - **A6:** a limiter on the audio listener replaces the suggested mixer. The laser at full volume peaked at 0.0 dBFS with it off and -1.0 dBFS with it on. The laser loop is also about 3 dB quieter.
+> - **A9:** the cavern ambience went from -29.2 to -21.6 LUFS.
+> - **A13:** the likely cause was a limiter delay in the sound generator, which is fixed too (checked with a test tone; the sounds were not regenerated). Death, purchase and coin had the same fault and were also faded.
+> - **A11, still open for phase 3:** the heartbeat, ice crack and boon sounds, and the double sound when choosing a boon.
+> - **Not in the audit:** the weapon slot at the lower left briefly covers part of the left-hand boon, much as the stomp button did on the right.
+> - **Not checked:** a phone or tablet, and the sounds by ear.
+
 Date: 26 December 2026. Audit only: no script, scene, asset or project setting was changed.
 
 ## Verdict

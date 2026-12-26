@@ -43,7 +43,7 @@ All 11 looping assets passed zero-latency FFmpeg/PCM seam verification (`seamDel
 | `MUS_Biome03_FrozenAbyss.ogg` | 15.000s | -15.4 | -1.5 | `0.00707` |
 | `MUS_Biome04_AncientRuins.ogg` | 14.545s | -15.8 | -1.5 | `0.00598` |
 | `AMB_MenuUnderground.ogg` | 20.000s | -20.5 | -4.7 | `0.00369` |
-| `AMB_Biome01_ForgottenCaverns.ogg` | 20.000s | -29.2 | -1.7 | `0.00067` |
+| `AMB_Biome01_ForgottenCaverns.ogg` | 20.000s | -21.6 | -4.1 | `0.00105` |
 | `AMB_Biome02_MagmaDepths.ogg` | 20.000s | -20.5 | -7.6 | `0.00087` |
 | `AMB_Biome03_FrozenAbyss.ogg` | 20.000s | -20.6 | -7.8 | `0.00104` |
 | `AMB_Biome04_AncientRuins.ogg` | 20.000s | -20.5 | -7.8 | `0.00355` |

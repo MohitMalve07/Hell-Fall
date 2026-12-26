@@ -294,6 +294,8 @@ namespace HellFall
         [SerializeField] private TMPro.TMP_Text sfxValueText;
         [SerializeField] private UnityEngine.UI.Button screenShakeToggleButton;
         [SerializeField] private TMPro.TMP_Text screenShakeLabel;
+        [SerializeField] private UnityEngine.UI.Button reduceFlashesToggleButton;
+        [SerializeField] private TMPro.TMP_Text reduceFlashesLabel;
         [SerializeField] private UnityEngine.UI.Button touchModeToggleButton;
         [SerializeField] private TMPro.TMP_Text touchModeLabel;
         [SerializeField] private UnityEngine.UI.Button hapticsToggleButton;
@@ -326,6 +328,11 @@ namespace HellFall
         private Vector2 _logoBaseAnchoredPos;
         private bool _logoPosCaptured;
         private bool _isLowHealth;
+        private const float DamageFlashAlpha = 0.12f; // Linear colour space: 12% of a bright colour already reads as about a third
+        private const float MilestoneFlashAlpha = 0.05f;
+        private const float StompButtonFadedAlpha = 0.08f;
+        private bool _volumeSavePending;
+        private CanvasGroup _stompButtonGroup;
         private bool _startRunAfterTutorial;
         private bool _settingsOpenedFromPause;
         private Coroutine _fadeRoutine;
@@ -464,7 +471,8 @@ namespace HellFall
                 bool showLow = _isLowHealth && gameplayHudPanel != null && gameplayHudPanel.activeSelf;
                 if (showLow)
                 {
-                    float a = 0.26f + 0.20f * (0.5f + 0.5f * Mathf.Sin(t * 5.5f));
+                    float pulse = SaveSystem.Data.reduceFlashes ? 0.5f : 0.5f + 0.5f * Mathf.Sin(t * 5.5f);
+                    float a = 0.26f + 0.20f * pulse;
                     lowHealthVignette.color = new Color(1f, 0.27f, 0.37f, a);
                     if (!lowHealthVignette.gameObject.activeSelf) lowHealthVignette.gameObject.SetActive(true);
                 }
@@ -473,6 +481,8 @@ namespace HellFall
                     lowHealthVignette.gameObject.SetActive(false);
                 }
             }
+
+            UpdateStompButtonFade();
 
             if (_bannerTimer > 0f)
             {
@@ -549,25 +559,25 @@ namespace HellFall
                 GameManager.Instance?.StartDailyRun();
             });
 
-            if (masterSlider != null) masterSlider.onValueChanged.AddListener(v =>
+            WireVolumeSlider(masterSlider, masterValueText, v =>
             {
-                AudioManager.Instance?.SetMasterVolume(v);
-                UpdatePercentLabel(masterValueText, v);
+                SaveSystem.Data.masterVolume = v;
+                AudioManager.Instance?.SetMasterVolume(v, false);
             });
-            if (musicSlider != null) musicSlider.onValueChanged.AddListener(v =>
+            WireVolumeSlider(musicSlider, musicValueText, v =>
             {
-                AudioManager.Instance?.SetMusicVolume(v);
-                UpdatePercentLabel(musicValueText, v);
+                SaveSystem.Data.musicVolume = v;
+                AudioManager.Instance?.SetMusicVolume(v, false);
             });
-            if (ambienceSlider != null) ambienceSlider.onValueChanged.AddListener(v =>
+            WireVolumeSlider(ambienceSlider, ambienceValueText, v =>
             {
-                AudioManager.Instance?.SetAmbienceVolume(v);
-                UpdatePercentLabel(ambienceValueText, v);
+                SaveSystem.Data.ambienceVolume = v;
+                AudioManager.Instance?.SetAmbienceVolume(v, false);
             });
-            if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(v =>
+            WireVolumeSlider(sfxSlider, sfxValueText, v =>
             {
-                AudioManager.Instance?.SetSfxVolume(v);
-                UpdatePercentLabel(sfxValueText, v);
+                SaveSystem.Data.sfxVolume = v;
+                AudioManager.Instance?.SetSfxVolume(v, false);
             });
             if (screenShakeToggleButton != null)
             {
@@ -575,6 +585,17 @@ namespace HellFall
                 {
                     var save = SaveSystem.Data;
                     save.screenShakeEnabled = !save.screenShakeEnabled;
+                    SaveSystem.Save(save);
+                    RefreshSettingsUI();
+                    GameEvents.RaiseSfxRequested(SfxType.UiClick);
+                });
+            }
+            if (reduceFlashesToggleButton != null)
+            {
+                reduceFlashesToggleButton.onClick.AddListener(() =>
+                {
+                    var save = SaveSystem.Data;
+                    save.reduceFlashes = !save.reduceFlashes;
                     SaveSystem.Save(save);
                     RefreshSettingsUI();
                     GameEvents.RaiseSfxRequested(SfxType.UiClick);
@@ -918,6 +939,7 @@ namespace HellFall
                                  GameManager.Instance != null &&
                                  GameManager.Instance.CurrentState == GameState.Paused;
             _settingsOpenedFromPause = false;
+            SavePendingVolumes();
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (returnToPause && pausePanel != null)
             {
@@ -1468,18 +1490,47 @@ namespace HellFall
 
         private void HandlePlayerDamaged(int _)
         {
-            if (damageFlashOverlay == null || !isActiveAndEnabled) return;
-            if (_damageFlashRoutine != null) StopCoroutine(_damageFlashRoutine);
+            if (damageFlashOverlay == null || !isActiveAndEnabled || SaveSystem.Data.reduceFlashes) return;
+            StopFlash(ref _damageFlashRoutine, damageFlashOverlay);
+            StopFlash(ref _milestoneFlashRoutine, milestoneFlashOverlay); // Two flashes never stack; damage matters more
             damageFlashOverlay.gameObject.SetActive(true);
-            _damageFlashRoutine = StartCoroutine(FadeOverlayRoutine(damageFlashOverlay, BiomeAtmosphereController.Hex(0xFF465F), 0.42f, 0f, 0.24f));
+            _damageFlashRoutine = StartCoroutine(FadeOverlayRoutine(damageFlashOverlay, BiomeAtmosphereController.Hex(0xFF465F), DamageFlashAlpha, 0f, 0.24f));
         }
 
         private void TriggerMilestoneFlash(Color color)
         {
-            if (milestoneFlashOverlay == null || !isActiveAndEnabled) return;
-            if (_milestoneFlashRoutine != null) StopCoroutine(_milestoneFlashRoutine);
+            if (milestoneFlashOverlay == null || !isActiveAndEnabled || SaveSystem.Data.reduceFlashes) return;
+            if (damageFlashOverlay != null && damageFlashOverlay.gameObject.activeSelf) return;
+            StopFlash(ref _milestoneFlashRoutine, milestoneFlashOverlay);
             milestoneFlashOverlay.gameObject.SetActive(true);
-            _milestoneFlashRoutine = StartCoroutine(FadeOverlayRoutine(milestoneFlashOverlay, color, 0.24f, 0f, 0.30f));
+            _milestoneFlashRoutine = StartCoroutine(FadeOverlayRoutine(milestoneFlashOverlay, color, MilestoneFlashAlpha, 0f, 0.30f));
+        }
+
+        private void StopFlash(ref Coroutine routine, UnityEngine.UI.Image overlay)
+        {
+            if (routine != null) StopCoroutine(routine);
+            routine = null;
+            if (overlay != null) overlay.gameObject.SetActive(false);
+        }
+
+        /// <summary>The right-hand boon rises from behind the stomp button, so the button turns see-through while a row is on screen.</summary>
+        private void UpdateStompButtonFade()
+        {
+            if (stompButtonRoot == null || !stompButtonRoot.activeInHierarchy) return;
+            if (_stompButtonGroup == null && !stompButtonRoot.TryGetComponent(out _stompButtonGroup))
+                _stompButtonGroup = stompButtonRoot.AddComponent<CanvasGroup>();
+
+            float target = IsBoonRowOnScreen() ? StompButtonFadedAlpha : 1f;
+            _stompButtonGroup.alpha = Mathf.MoveTowards(_stompButtonGroup.alpha, target, Time.unscaledDeltaTime * 5f);
+        }
+
+        private static bool IsBoonRowOnScreen()
+        {
+            var row = GameManager.Instance != null ? GameManager.Instance.BoonChoices : null;
+            var cam = Camera.main;
+            if (row == null || !row.IsActive || cam == null) return false;
+            float y = cam.WorldToViewportPoint(row.transform.position).y;
+            return y > -0.15f && y < 1.1f;
         }
 
         private static IEnumerator FadeOverlayRoutine(UnityEngine.UI.Image img, Color baseCol, float fromA, float toA, float dur)
@@ -2464,6 +2515,33 @@ namespace HellFall
             };
         }
 
+        /// <summary>
+        /// Volume changes are heard and kept in memory at once. The save file is written only when the slider is released.
+        /// </summary>
+        private void WireVolumeSlider(UnityEngine.UI.Slider slider, TMPro.TMP_Text label, System.Action<float> apply)
+        {
+            if (slider == null) return;
+            slider.onValueChanged.AddListener(v =>
+            {
+                apply(v);
+                _volumeSavePending = true;
+                UpdatePercentLabel(label, v);
+            });
+            SliderReleaseHandler.Set(slider, SavePendingVolumes);
+        }
+
+        private void SavePendingVolumes()
+        {
+            if (!_volumeSavePending) return;
+            _volumeSavePending = false;
+            SaveSystem.Save();
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SavePendingVolumes();
+        }
+
         private void RefreshSettingsUI()
         {
             var save = SaveSystem.Data;
@@ -2477,6 +2555,11 @@ namespace HellFall
             UpdatePercentLabel(ambienceValueText, save.ambienceVolume);
             UpdatePercentLabel(sfxValueText, save.sfxVolume);
 
+            if (reduceFlashesLabel != null)
+            {
+                reduceFlashesLabel.text = save.reduceFlashes ? "REDUCE FLASHES: ON" : "REDUCE FLASHES: OFF";
+                reduceFlashesLabel.color = save.reduceFlashes ? ColCyan : ColMuted;
+            }
             if (screenShakeLabel != null)
             {
                 screenShakeLabel.text = save.screenShakeEnabled ? "SCREEN SHAKE: ON" : "SCREEN SHAKE: OFF";

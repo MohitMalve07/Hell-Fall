@@ -107,11 +107,15 @@ namespace HellFall.Tests
         [UnityTest]
         public IEnumerator Toast_CutShortByABannerIsShownAgainOnce()
         {
+            SaveSystem.Data.bestDepth = 0; // A deep best would unlock up to six real goals at once and queue their toasts first
             _gm.StartNewRun();
             _gm.Player.Body.simulated = false;
             var toast = Find("AchievementToast").gameObject;
             var title = UiField<TMPro.TMP_Text>("achievementToastTitle");
-            yield return WaitUntil(() => UiField<float>("_bannerTimer") <= 0f && !toast.activeSelf, 5f);
+            // Let the opening banner and any real toast finish first.
+            System.Func<bool> quiet = () => UiField<float>("_bannerTimer") <= 0f && UiField<Coroutine>("_toastRoutine") == null;
+            yield return WaitUntil(quiet, 20f);
+            Assert.IsTrue(quiet());
             _sfx.Clear();
             GameEvents.RaiseAchievementUnlocked("NONE", "TEST GOAL", 10, string.Empty);
             yield return WaitUntil(() => toast.activeSelf, 2f);

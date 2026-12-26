@@ -311,6 +311,7 @@ namespace HellFall
                     if (playerHealth != null && !playerHealth.HasShield)
                     {
                         playerHealth.GrantShield();
+                        GameEvents.RaiseSfxRequested(SfxType.ShieldCollect);
                         EmitBuffSnapshot();
                         FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.8f, "KINETIC SHIELD!", BiomeAtmosphereController.Hex(0x62D8E8), 1.0f);
                     }
@@ -561,7 +562,7 @@ namespace HellFall
             if (levelGenerator != null)
             {
                 levelGenerator.SetSeed(null);
-                levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
+                levelGenerator.ClearLevel(playerSpawnPosition.y); // Spikes and coins would show between the menu buttons
             }
 
             if (progressionService != null)
@@ -965,9 +966,15 @@ namespace HellFall
                     {
                         _vampiricStompCounter = 0;
                         if (playerHealth.CurrentHealth < playerHealth.MaxHealth)
+                        {
                             playerHealth.Heal(1);
+                            GameEvents.RaiseSfxRequested(SfxType.HealthCollect);
+                        }
                         else if (!playerHealth.HasShield)
+                        {
                             playerHealth.GrantShield();
+                            GameEvents.RaiseSfxRequested(SfxType.ShieldCollect);
+                        }
                         EmitBuffSnapshot();
                         if (player != null)
                             FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.8f, "VAMPIRIC HEAL!", BiomeAtmosphereController.Hex(0xEF5967), 1.0f);
