@@ -442,6 +442,7 @@ namespace HellFall
             if (spriteRenderer != null) spriteRenderer.enabled = false;
             BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0x9A95BD), 8, 3.2f);
             GameEvents.RaiseSfxRequested(SfxType.PlatformCrumble);
+            GameEvents.RaiseCrumblingPlatformSmashed();
         }
 
         public void NotifyPlayerContact(PlayerController player, bool isStomping)

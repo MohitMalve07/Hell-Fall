@@ -280,7 +280,7 @@ namespace HellFall.Tests
         public void SaveSystem_DefaultTouchModeIsDragSwipeAndLegacyV1MigratesCleanly()
         {
             var fresh = new HellFallSaveData();
-            Assert.AreEqual(5, fresh.version);
+            Assert.AreEqual(HellFallSaveData.CurrentVersion, fresh.version);
             Assert.AreEqual(HellFallSaveData.DefaultAvatarId, fresh.equippedAvatarId);
             Assert.IsTrue(fresh.IsAvatarUnlocked(HellFallSaveData.DefaultAvatarId));
             Assert.IsFalse(fresh.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"));
@@ -297,7 +297,7 @@ namespace HellFall.Tests
                 ""touchControlMode"": 0
             }";
             var migrated = SaveSystem.FromJson(legacyJson);
-            Assert.AreEqual(5, migrated.version);
+            Assert.AreEqual(HellFallSaveData.CurrentVersion, migrated.version);
             Assert.AreEqual((int)TouchControlMode.SwipeOrHold, migrated.touchControlMode,
                 "Legacy v1 save must migrate default Buttons (0) to SwipeOrHold (1).");
             Assert.IsTrue(migrated.screenShakeEnabled, "Legacy v1 save must migrate screenShakeEnabled to true.");
@@ -314,7 +314,7 @@ namespace HellFall.Tests
                 ""hapticsEnabled"": false
             }";
             var migratedV2 = SaveSystem.FromJson(legacyV2Json);
-            Assert.AreEqual(5, migratedV2.version);
+            Assert.AreEqual(HellFallSaveData.CurrentVersion, migratedV2.version);
             Assert.AreEqual(2, migratedV2.touchControlMode, "v2->v5 migration must preserve chosen touchControlMode.");
             Assert.IsFalse(migratedV2.hapticsEnabled, "v2->v5 migration must preserve hapticsEnabled.");
             Assert.IsTrue(migratedV2.screenShakeEnabled, "v2->v5 migration must enable screenShakeEnabled by default instead of false.");
@@ -331,7 +331,7 @@ namespace HellFall.Tests
                 ""upgradeLevels"": [{""type"": 5, ""level"": 1}]
             }";
             var migratedV3 = SaveSystem.FromJson(legacyV3Json);
-            Assert.AreEqual(5, migratedV3.version);
+            Assert.AreEqual(HellFallSaveData.CurrentVersion, migratedV3.version);
             Assert.IsTrue(migratedV3.IsPerkUnlocked("PERK_AEGIS_BUBBLE"), "v3 StartingShield owner must receive PERK_AEGIS_BUBBLE.");
             Assert.AreEqual("PERK_AEGIS_BUBBLE", migratedV3.equippedPerkId, "v3 StartingShield owner must auto-equip PERK_AEGIS_BUBBLE.");
             Assert.AreEqual("SKIN_DIVER", migratedV3.equippedSkinId, "v3 equippedSkinIndex=1 must migrate to SKIN_DIVER.");
@@ -558,8 +558,8 @@ namespace HellFall.Tests
                 totalPerkSink += p.coinCost;
             }
 
-            // 4. Achievements: 21 unique goals with valid reward links (including 6 avatar-unlock goals)
-            Assert.AreEqual(21, catalog.achievements.Length);
+            // 4. Achievements: 25 unique goals (including FIRST_RUN, 6 avatar-unlock goals, and 3 Boss Warden goals)
+            Assert.AreEqual(25, catalog.achievements.Length);
             var achIds = new System.Collections.Generic.HashSet<string>();
             int totalAchCoins = 0;
             int avatarRewardAchCount = 0;
@@ -674,6 +674,136 @@ namespace HellFall.Tests
             finally
             {
                 Object.DestroyImmediate(incomplete);
+            }
+        }
+
+        [Test]
+        public void RetentionCatalog_SegmentsBoonsBountiesMutatorsAndBossSpritesComplete()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            var gameplayAtlas = AssetDatabase.LoadAssetAtPath<UnityEngine.U2D.SpriteAtlas>("Assets/Atlases/HellFall_Gameplay.spriteatlasv2");
+            Assert.IsNotNull(catalog);
+            Assert.IsNotNull(art);
+
+            // 1. Expanded 30-segment library with biome-exclusive layouts & special rooms
+            string[] segGuids = AssetDatabase.FindAssets("t:LevelSegmentConfig", new[] { "Assets/Data/Segments" });
+            Assert.GreaterOrEqual(segGuids.Length, 30, "Segment library must contain at least 30 handcrafted segments.");
+            int easyCount = 0, magmaExcl = 0, frozenExcl = 0, ruinsExcl = 0, specialCount = 0;
+            foreach (var guid in segGuids)
+            {
+                var seg = AssetDatabase.LoadAssetAtPath<LevelSegmentConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                Assert.IsNotNull(seg);
+                if (seg.difficultyTier == DifficultyTier.Easy && !seg.isSpecialRoom) easyCount++;
+                if (!seg.allowAnyBiome && seg.specificBiome == BiomeType.MagmaDepths) magmaExcl++;
+                if (!seg.allowAnyBiome && seg.specificBiome == BiomeType.FrozenAbyss) frozenExcl++;
+                if (!seg.allowAnyBiome && seg.specificBiome == BiomeType.AncientRuins) ruinsExcl++;
+                if (seg.isSpecialRoom) specialCount++;
+            }
+            Assert.GreaterOrEqual(easyCount, 8, "0-500m Easy pool must have >= 8 segments to avoid repetition.");
+            Assert.GreaterOrEqual(magmaExcl, 3, "Magma Depths must have >= 3 biome-exclusive segments.");
+            Assert.GreaterOrEqual(frozenExcl, 3, "Frozen Abyss must have >= 3 biome-exclusive segments.");
+            Assert.GreaterOrEqual(ruinsExcl, 3, "Ancient Ruins must have >= 3 biome-exclusive segments.");
+            Assert.GreaterOrEqual(specialCount, 3, "Must include Treasure Shaft, Weapon Trial, and Vault special rooms.");
+
+            // 2. Descent Boons (16), Daily Bounties (18 across 3 tiers), Rotating Mutators (8)
+            Assert.IsNotNull(catalog.boons);
+            Assert.AreEqual(16, catalog.boons.Length);
+            var boonIds = new System.Collections.Generic.HashSet<string>();
+            foreach (var b in catalog.boons)
+            {
+                Assert.IsNotNull(b);
+                Assert.IsTrue(boonIds.Add(b.id), $"Duplicate boon ID: {b.id}");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(b.displayName));
+            }
+
+            Assert.IsNotNull(catalog.bounties);
+            Assert.AreEqual(18, catalog.bounties.Length);
+            int t0 = 0, t1 = 0, t2 = 0;
+            foreach (var b in catalog.bounties)
+            {
+                Assert.IsNotNull(b);
+                Assert.Greater(b.targetValue, 0);
+                Assert.Greater(b.coinReward, 0);
+                if (b.tier == 0) t0++; else if (b.tier == 1) t1++; else if (b.tier == 2) t2++;
+            }
+            Assert.AreEqual(6, t0); Assert.AreEqual(6, t1); Assert.AreEqual(6, t2);
+
+            Assert.IsNotNull(catalog.mutators);
+            Assert.AreEqual(8, catalog.mutators.Length);
+
+            // 3. Boss spritesheets (48x48) & WeaponTrial pickup (16x16) loaded & atlas-bound
+            Assert.AreEqual(4, art.bossBroodmotherIdle.Length);
+            Assert.AreEqual(3, art.bossBroodmotherAttack.Length);
+            Assert.AreEqual(2, art.bossBroodmotherHurt.Length);
+            Assert.AreEqual(4, art.bossMagmaTurretIdle.Length);
+            Assert.AreEqual(4, art.bossFrostStalkerIdle.Length);
+            Assert.AreEqual(4, art.pickupWeaponTrial.Length);
+            Assert.AreEqual(48f, art.bossBroodmotherIdle[0].rect.width, 0.01f);
+            Assert.AreEqual(48f, art.bossBroodmotherIdle[0].rect.height, 0.01f);
+            Assert.IsTrue(gameplayAtlas.CanBindTo(art.bossBroodmotherIdle[0]), "Boss sprites must pack into HellFall_Gameplay atlas.");
+            Assert.IsTrue(gameplayAtlas.CanBindTo(art.pickupWeaponTrial[0]), "WeaponTrial pickup must pack into HellFall_Gameplay atlas.");
+        }
+
+        [Test]
+        public void SaveSystem_V6MigrationNextGoalPriorityAndTopFiveHistory()
+        {
+            // 1. v5 -> v6 migration preserves data, grants FIRST_RUN, and seeds Top 5
+            string v5Json = "{\"version\":5,\"totalCoins\":90,\"bestDepth\":620,\"totalRuns\":4,\"deepestBiomeIndex\":1,\"equippedAvatarId\":\"AVATAR_SHADOW_DIVER\",\"unlockedAvatarIds\":[\"AVATAR_EXPLORER\",\"AVATAR_SHADOW_DIVER\"]}";
+            var migrated = SaveSystem.FromJson(v5Json);
+            Assert.AreEqual(HellFallSaveData.CurrentVersion, migrated.version);
+            Assert.IsTrue(migrated.unlockedAchievements.Contains("FIRST_RUN"));
+            Assert.AreEqual(1, migrated.topRuns.Count);
+            Assert.AreEqual(620, migrated.topRuns[0].depth);
+
+            // 2. Top-5 history sorting & cap
+            for (int i = 0; i < 7; i++)
+                migrated.RecordTopRun(new RunRecordEntry { depth = 200 + i * 150, enemies = 5 + i }, 5);
+            Assert.AreEqual(5, migrated.topRuns.Count);
+            Assert.AreEqual(1100, migrated.topRuns[0].depth);
+            Assert.GreaterOrEqual(migrated.topRuns[0].depth, migrated.topRuns[4].depth);
+
+            // 3. SeededGeneratorRng platform-independent date key hash determinism
+            int seedA = SeededGeneratorRng.HashDateKey("20261226");
+            int seedB = SeededGeneratorRng.HashDateKey("20261226");
+            int seedC = SeededGeneratorRng.HashDateKey("20261227");
+            Assert.AreEqual(seedA, seedB);
+            Assert.AreNotEqual(seedA, seedC);
+
+            // 4. ProgressionService NextGoalSpotlight priority & actionable lock hint format
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            var host = new GameObject("TempProgTest");
+            try
+            {
+                var prog = host.AddComponent<ProgressionService>();
+                prog.SetCatalog(catalog);
+
+                // Actionable lock hint contains numeric progress "(X/Y)"
+                var lockSave = new HellFallSaveData { bestDepth = 240 };
+                string fortuneHint = prog.GetUpgradeLockHint(UpgradeType.CoinFortune, lockSave);
+                Assert.IsTrue(fortuneHint.Contains("500") && fortuneHint.Contains("240/500"),
+                    $"Expected numeric progress hint, got: '{fortuneHint}'");
+
+                // Priority 1: Unseen avatar takes top priority
+                var unseenSave = new HellFallSaveData { totalCoins = 500 };
+                unseenSave.UnlockAvatar("AVATAR_SHADOW_DIVER", markUnseen: true);
+                var s1 = prog.GetNextGoalSpotlight(unseenSave);
+                Assert.AreEqual(NextGoalActionType.OpenAvatars, s1.ActionType);
+
+                // Priority 2: Affordable upgrade when no unseen avatar
+                var upgSave = new HellFallSaveData { totalCoins = 50 };
+                var s2 = prog.GetNextGoalSpotlight(upgSave);
+                Assert.AreEqual(NextGoalActionType.OpenUpgrades, s2.ActionType);
+
+                // Priority 4: Near-miss unreached biome (within 120m of 500m) when coins below upgrade
+                var nearSave = new HellFallSaveData { totalCoins = 10, bestDepth = 455 };
+                var s4 = prog.GetNextGoalSpotlight(nearSave);
+                Assert.AreEqual("SO CLOSE!", s4.Header);
+                Assert.IsTrue(s4.Detail.Contains("MAGMA DEPTHS"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(host);
             }
         }
     }

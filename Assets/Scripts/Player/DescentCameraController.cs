@@ -20,10 +20,13 @@ namespace HellFall
 
         public float LookAheadDown => lookAheadDown;
         public bool IsShaking => _shakeTimer > 0f && _shakeStrength > 0f;
+        public bool IsBossArenaLocked => _bossArenaLocked;
 
         private Camera _cam;
         private PlayerController _playerCtrl;
         private float _currentY;
+        private bool _bossArenaLocked;
+        private float _bossArenaLockY;
         private float _shakeTimer;
         private float _shakeDuration;
         private float _shakeStrength;
@@ -62,10 +65,17 @@ namespace HellFall
 
         public void SnapTo(float playerY)
         {
+            _bossArenaLocked = false;
             _currentY = playerY - lookAheadDown;
             _shakeTimer = 0f;
             _shakeStrength = 0f;
             transform.position = new Vector3(0f, _currentY, cameraZ);
+        }
+
+        public void SetBossArenaLock(bool locked, float lockY = 0f)
+        {
+            _bossArenaLocked = locked;
+            if (locked) _bossArenaLockY = lockY;
         }
 
         public void Shake(float strength = 0.2f, float duration = 0.14f)
@@ -112,7 +122,9 @@ namespace HellFall
             }
 
             float extra = (_playerCtrl != null && _playerCtrl.IsStomping) ? stompExtraLookAhead : 0f;
-            float targetY = target.position.y - (lookAheadDown + extra);
+            float targetY = _bossArenaLocked
+                ? _bossArenaLockY
+                : target.position.y - (lookAheadDown + extra);
             _currentY = Mathf.Lerp(_currentY, targetY, 1f - Mathf.Exp(-smoothSpeed * Time.deltaTime));
 
             float shakeX = 0f;

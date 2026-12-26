@@ -50,6 +50,16 @@ namespace HellFall
                     return run.HasValue ? Mathf.Max(save.bestNoHitDepth, run.Value.MaxNoHitDepth) : save.bestNoHitDepth;
                 case AchievementStatType.TotalRuns:
                     return save.totalRuns;
+                case AchievementStatType.BossBroodmotherDefeated:
+                    return (save.HasDefeatedBoss(0) || (run.HasValue && (run.Value.BossesDefeatedMask & 1) != 0)) ? 1 : 0;
+                case AchievementStatType.BossMagmaTurretDefeated:
+                    return (save.HasDefeatedBoss(1) || (run.HasValue && (run.Value.BossesDefeatedMask & 2) != 0)) ? 1 : 0;
+                case AchievementStatType.BossFrostStalkerDefeated:
+                    return (save.HasDefeatedBoss(2) || (run.HasValue && (run.Value.BossesDefeatedMask & 4) != 0)) ? 1 : 0;
+                case AchievementStatType.TotalBossesDefeated:
+                    return isMidRun && run.HasValue
+                        ? save.totalBossesDefeated + run.Value.BossesDefeatedCount
+                        : save.totalBossesDefeated;
                 default:
                     return 0;
             }

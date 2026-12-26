@@ -70,11 +70,22 @@ namespace HellFall
 
             for (int i = 0; i < count; i++)
             {
-                var enemy = _hits[i].collider != null ? _hits[i].collider.GetComponent<EnemyController>() : null;
-                if (enemy == null || enemy.IsDead) continue;
-                enemy.TakeDamage(tickDamage, false, _hits[i].point, armorBypassFraction);
-                hitAny = true;
-                if (_hits[i].point.y > nearestEnemyY) nearestEnemyY = _hits[i].point.y;
+                if (_hits[i].collider == null) continue;
+                var enemy = _hits[i].collider.GetComponent<EnemyController>();
+                if (enemy != null && !enemy.IsDead)
+                {
+                    enemy.TakeDamage(tickDamage, false, _hits[i].point, armorBypassFraction);
+                    hitAny = true;
+                    if (_hits[i].point.y > nearestEnemyY) nearestEnemyY = _hits[i].point.y;
+                    continue;
+                }
+                var boss = _hits[i].collider.GetComponent<BiomeBossController>();
+                if (boss != null && boss.IsActiveEncounter)
+                {
+                    boss.TakeDamage(tickDamage, false, _hits[i].point);
+                    hitAny = true;
+                    if (_hits[i].point.y > nearestEnemyY) nearestEnemyY = _hits[i].point.y;
+                }
             }
 
             if (hitAny)

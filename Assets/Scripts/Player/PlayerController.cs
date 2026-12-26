@@ -197,16 +197,21 @@ namespace HellFall
 
         public void ApplyProgressionModifiers(RunProgressionModifiers mods)
         {
-            _effectiveHorizontalSpeed = horizontalSpeed * Mathf.Clamp(mods.MoveSpeedMultiplier, 0.8f, 1.35f);
-            _effectiveAirAccel = airAccel * Mathf.Clamp(mods.AirAccelMultiplier, 0.8f, 1.5f);
-            _effectiveStompCooldown = Mathf.Clamp(mods.StompCooldown > 0f ? mods.StompCooldown : stompCooldown, 0.8f, 2.5f);
-            _effectiveStompSplashRadius = Mathf.Clamp(mods.StompSplashRadius > 0f ? mods.StompSplashRadius : stompSplashRadius, 1.0f, 3.0f);
+            var boons = GameManager.Instance != null ? GameManager.Instance.ActiveBoonModifiers : RunBoonModifiers.Default;
+            _effectiveHorizontalSpeed = horizontalSpeed * Mathf.Clamp(mods.MoveSpeedMultiplier + boons.MoveSpeedBonus, 0.8f, 1.60f);
+            _effectiveAirAccel = airAccel * Mathf.Clamp(mods.AirAccelMultiplier + boons.AirAccelBonus, 0.8f, 1.80f);
+            float baseCd = mods.StompCooldown > 0f ? mods.StompCooldown : stompCooldown;
+            float cd = boons.StompCooldownOverride > 0.1f ? boons.StompCooldownOverride : baseCd * Mathf.Clamp(boons.StompCooldownMultiplier, 0.45f, 1.25f);
+            _effectiveStompCooldown = Mathf.Clamp(cd, 0.45f, 2.5f);
+            _effectiveStompSplashRadius = Mathf.Clamp((mods.StompSplashRadius > 0f ? mods.StompSplashRadius : stompSplashRadius) + boons.BonusStompSplash, 1.0f, 3.6f);
             _trailColor = mods.TrailColor.a > 0.01f ? mods.TrailColor : BiomeAtmosphereController.Hex(0x62D8E8);
             _activeAvatar = mods.ActiveAvatar;
             Color tint = _activeAvatar != null
                 ? _activeAvatar.GetEffectiveRendererTint()
                 : (mods.SkinTint.a > 0.01f ? mods.SkinTint : Color.white);
             SetSkinTint(tint);
+            if (ControlEnabled && rb != null)
+                rb.gravityScale = gravityScale * Mathf.Clamp(boons.GravityScaleMultiplier, 0.45f, 1.5f);
         }
 
         public Color SkinTint => _skinTint;
@@ -228,8 +233,9 @@ namespace HellFall
             }
             else if (rb != null)
             {
+                var boons = GameManager.Instance != null ? GameManager.Instance.ActiveBoonModifiers : RunBoonModifiers.Default;
                 rb.simulated = true;
-                rb.gravityScale = gravityScale;
+                rb.gravityScale = gravityScale * Mathf.Clamp(boons.GravityScaleMultiplier, 0.45f, 1.5f);
             }
         }
 
@@ -352,12 +358,48 @@ namespace HellFall
             FloatingTextManager.Instance?.Show(impactPos + Vector3.up * 0.8f, label, col, _stompCombo >= 2 ? 1.18f : 1.0f);
 
             TriggerStompSplash(impactPos);
+            FireShockwaveBootsIfActive(impactPos);
+
+            // Boon: Chain Capacitor cuts stomp cooldown by 50% on x2+ stomp combos
+            var boons = GameManager.Instance != null ? GameManager.Instance.ActiveBoonModifiers : RunBoonModifiers.Default;
+            if (boons.ChainCapacitor && _stompCombo >= 2 && _stompCooldownTimer > 0f)
+            {
+                _stompCooldownTimer *= 0.5f;
+                GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, _effectiveStompCooldown);
+            }
+
             MobileHaptics.MediumImpact();
 
             if (GameManager.Instance != null)
             {
                 GameManager.Instance.CameraController?.Shake(0.24f, 0.16f);
                 GameManager.Instance.TriggerHitstop(0.05f);
+            }
+        }
+
+        private void FireShockwaveBootsIfActive(Vector3 center)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || !gm.ActiveBoonModifiers.ShockwaveBoots || PoolManager.Instance == null || gm.Art == null)
+                return;
+
+            Sprite[] frames = gm.Art.projRicochetOrb;
+            Vector2[] dirs =
+            {
+                new Vector2(-1f, -0.15f).normalized,
+                new Vector2( 1f, -0.15f).normalized,
+                new Vector2(-0.75f, -0.66f).normalized,
+                new Vector2( 0.75f, -0.66f).normalized
+            };
+            Color shardCol = BiomeAtmosphereController.Hex(0x62D8E8);
+            for (int i = 0; i < dirs.Length; i++)
+            {
+                var proj = PoolManager.Instance.Spawn<Projectile>(WeaponSystem.PlayerProjectilePoolKey, center, Quaternion.identity);
+                if (proj != null)
+                {
+                    proj.SetTrailStyle(shardCol, 0.09f, 0.14f);
+                    proj.Initialize(dirs[i] * 13.5f, 1.35f, 0, 0, 0.9f, true, frames, shardCol);
+                }
             }
         }
 
@@ -439,6 +481,7 @@ namespace HellFall
                 VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
             BiomeAtmosphereController.Instance?.EmitBurst(footPos, _trailColor, 10, 3.6f);
             TriggerStompSplash(footPos);
+            FireShockwaveBootsIfActive(footPos);
             GameEvents.RaiseSfxRequested(SfxType.StompImpact);
             GameManager.Instance?.CameraController?.Shake(0.22f, 0.15f);
             MobileHaptics.MediumImpact();

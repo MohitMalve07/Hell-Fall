@@ -27,9 +27,32 @@ namespace HellFall
     }
 
     [Serializable]
+    public class BountyProgressEntry
+    {
+        public string bountyId;
+        public int progress;
+        public bool completed;
+        public bool rewardClaimed;
+    }
+
+    [Serializable]
+    public class RunRecordEntry
+    {
+        public int depth;
+        public int biomeIndex;
+        public int weaponIndex;
+        public string avatarId;
+        public string perkId;
+        public string dateKey;
+        public bool isDaily;
+        public int coins;
+        public int enemies;
+    }
+
+    [Serializable]
     public class HellFallSaveData
     {
-        public const int CurrentVersion = 5;
+        public const int CurrentVersion = 6;
         public const string DefaultAvatarId = "AVATAR_EXPLORER";
 
         public static readonly string[] LegacySkinIds =
@@ -78,6 +101,20 @@ namespace HellFall
         public int touchControlMode = (int)TouchControlMode.SwipeOrHold;
         public bool hapticsEnabled = true;
         public bool screenShakeEnabled = true;
+
+        // Retention v6 fields (P0-P3.1)
+        public int lastRunDepth;
+        public bool weaponSwapHintSeen;
+        public int bossesDefeatedMask;
+        public int totalBossesDefeated;
+        public string bountyDateKey = string.Empty;
+        public List<BountyProgressEntry> activeBounties = new List<BountyProgressEntry>();
+        public bool dailyBountyBonusClaimed;
+        public string dailyDateKey = string.Empty;
+        public int dailyBestDepth;
+        public int dailyAttemptsUsed;
+        public int dailyTiersClaimedMask;
+        public List<RunRecordEntry> topRuns = new List<RunRecordEntry>();
 
         public int GetUpgradeLevel(UpgradeType type)
         {
@@ -269,6 +306,33 @@ namespace HellFall
             unseenAvatarIds.Clear();
             return true;
         }
+
+        public bool HasDefeatedBoss(int bossIndex)
+        {
+            if (bossIndex < 0 || bossIndex > 30) return false;
+            return (bossesDefeatedMask & (1 << bossIndex)) != 0;
+        }
+
+        public void MarkBossDefeated(int bossIndex)
+        {
+            if (bossIndex < 0 || bossIndex > 30) return;
+            bossesDefeatedMask |= (1 << bossIndex);
+            totalBossesDefeated++;
+        }
+
+        public void RecordTopRun(RunRecordEntry entry, int maxCount = 5)
+        {
+            if (entry == null || entry.depth <= 0) return;
+            if (topRuns == null) topRuns = new List<RunRecordEntry>();
+            topRuns.Add(entry);
+            topRuns.Sort((a, b) =>
+            {
+                int cmp = b.depth.CompareTo(a.depth);
+                return cmp != 0 ? cmp : b.enemies.CompareTo(a.enemies);
+            });
+            if (topRuns.Count > maxCount)
+                topRuns.RemoveRange(maxCount, topRuns.Count - maxCount);
+        }
     }
 
     /// <summary>
@@ -396,6 +460,10 @@ namespace HellFall
             if (!parsed.unlockedAvatarIds.Contains(HellFallSaveData.DefaultAvatarId))
                 parsed.unlockedAvatarIds.Add(HellFallSaveData.DefaultAvatarId);
             if (parsed.unseenAvatarIds == null) parsed.unseenAvatarIds = new List<string>();
+            if (parsed.activeBounties == null) parsed.activeBounties = new List<BountyProgressEntry>();
+            if (parsed.topRuns == null) parsed.topRuns = new List<RunRecordEntry>();
+            if (parsed.bountyDateKey == null) parsed.bountyDateKey = string.Empty;
+            if (parsed.dailyDateKey == null) parsed.dailyDateKey = string.Empty;
 
             if (string.IsNullOrEmpty(parsed.equippedTrailId)) parsed.equippedTrailId = "TRAIL_CYAN";
             if (string.IsNullOrEmpty(parsed.equippedPerkId)) parsed.equippedPerkId = "PERK_NONE";
@@ -447,7 +515,26 @@ namespace HellFall
                     parsed.UnlockAvatar("AVATAR_ABYSS_WALKER", false);
                 if (parsed.unlockedAchievements.Contains("DEPTH_5000") || parsed.bestDepth >= 5000)
                     parsed.UnlockAvatar("AVATAR_HELL_CONQUEROR", false);
-
+            }
+            if (parsed.version < 6)
+            {
+                if (parsed.totalRuns >= 1)
+                    parsed.UnlockAchievement("FIRST_RUN");
+                if (parsed.bestDepth > 0 && parsed.topRuns.Count == 0)
+                {
+                    parsed.RecordTopRun(new RunRecordEntry
+                    {
+                        depth = parsed.bestDepth,
+                        biomeIndex = parsed.deepestBiomeIndex,
+                        weaponIndex = parsed.equippedWeaponIndex,
+                        avatarId = parsed.equippedAvatarId,
+                        perkId = parsed.equippedPerkId,
+                        dateKey = DateTime.UtcNow.ToString("yyyyMMdd"),
+                        isDaily = false,
+                        coins = 0,
+                        enemies = 0
+                    });
+                }
                 parsed.version = HellFallSaveData.CurrentVersion;
             }
 

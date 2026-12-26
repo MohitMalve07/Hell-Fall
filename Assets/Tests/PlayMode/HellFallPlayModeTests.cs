@@ -1560,5 +1560,345 @@ namespace HellFall.Tests
                 if (gm != null) gm.EnterMainMenu();
             }
         }
+
+        [UnityTest]
+        public IEnumerator RetentionP0_NextGoalGameOverBestDepthMarkerAndPlayFirstOnboarding()
+        {
+            var gm = GameManager.Instance;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            var onboarding = Object.FindAnyObjectByType<OnboardingCueController>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(ui);
+            Assert.IsNotNull(onboarding);
+            Assert.IsNotNull(gm.DepthMarker, "BestDepthMarker must exist in scene.");
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            int brokenEventCount = 0;
+            void OnBestBroken(int _) => brokenEventCount++;
+            GameEvents.OnBestDepthBroken += OnBestBroken;
+
+            try
+            {
+                // 1. Play-first onboarding: tapping Play on fresh save enters gameplay immediately (no modal wall!)
+                var fresh = new HellFallSaveData { tutorialSeen = false, totalCoins = 25, bestDepth = 0 };
+                SaveSystem.Save(fresh);
+                SaveSystem.Load();
+                gm.EnterMainMenu();
+                yield return null;
+
+                var canvasRoot = GameObject.Find("Canvas").transform;
+                Transform FindUi(string n)
+                {
+                    foreach (var t in canvasRoot.GetComponentsInChildren<Transform>(true))
+                        if (t.name == n) return t;
+                    return null;
+                }
+
+                FindUi("PlayButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+
+                Assert.AreEqual(GameState.Playing, gm.CurrentState, "First-launch PLAY must enter gameplay directly without modal wall.");
+                Assert.IsFalse(FindUi("TutorialPanel").gameObject.activeSelf, "TutorialPanel must not block first launch.");
+                Assert.IsTrue(onboarding.IsCueVisible, "Play-first onboarding HUD cue must show on Run 1.");
+                Assert.IsFalse(FindUi("OnboardingCuePill").GetComponent<UnityEngine.UI.Image>().raycastTarget,
+                    "Onboarding cue must never intercept touch input.");
+
+                // 2. Completing Run 1 unlocks FIRST_RUN (+25G -> 50G total >= 45G Coin Magnet) and surfaces Next Goal Spotlight
+                gm.AddRunCoins(5);
+                gm.PlayerHealth.TakeDamage(99, true);
+                yield return null;
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("FIRST_RUN"), "Run 1 must grant FIRST_RUN starter reward.");
+                Assert.GreaterOrEqual(SaveSystem.Data.totalCoins, 45, "Run 1 payoff must make first upgrade immediately affordable.");
+                Assert.IsTrue(FindUi("GoNextGoalCard").gameObject.activeSelf, "GameOver must display Next Goal Spotlight card.");
+
+                // Clicking Next Goal shortcut jumps straight into UpgradesPanel
+                FindUi("NextGoalActionBtn").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual(GameState.MainMenu, gm.CurrentState);
+                Assert.IsTrue(FindUi("UpgradesPanel").gameObject.activeSelf, "Next Goal shortcut must open UpgradesPanel directly.");
+                ui.CloseSubPanels();
+
+                // 3. In-world BestDepthMarker spawns at bestDepth / metersPerUnit (>= 80m) and shatters once crossed
+                SaveSystem.Data.bestDepth = 160;
+                SaveSystem.Data.tutorialSeen = true;
+                SaveSystem.Save(SaveSystem.Data);
+                gm.StartNewRun();
+                yield return null;
+
+                Assert.IsTrue(gm.DepthMarker.IsActiveMarker, "BestDepthMarker must activate when bestDepth >= 80m.");
+                Assert.AreEqual(-40f, gm.DepthMarker.WorldY, 0.2f, "160m @ 4m/u must place BestDepthMarker at Y=-40.");
+
+                gm.Player.transform.position = new Vector3(0f, -41f, 0f);
+                gm.Player.Body.position = new Vector2(0f, -41f);
+                yield return null;
+
+                Assert.IsTrue(gm.DepthMarker.HasBeenBroken, "Passing BestDepthMarker must shatter it.");
+                Assert.AreEqual(1, brokenEventCount, "Breaking record line must fire OnBestDepthBroken once.");
+            }
+            finally
+            {
+                GameEvents.OnBestDepthBroken -= OnBestBroken;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                if (gm != null) gm.EnterMainMenu();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RetentionP1_WeightedTiersSeededDeterminismWeaponTrialBoonsAndMiniBoss()
+        {
+            var gm = GameManager.Instance;
+            var procGen = gm.LevelGenerator;
+            var diffMgr = gm.DifficultyManager;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(procGen);
+            Assert.IsNotNull(gm.BossController);
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+
+            try
+            {
+                var testSave = new HellFallSaveData { tutorialSeen = true, totalRuns = 5 };
+                SaveSystem.Save(testSave);
+                SaveSystem.Load();
+
+                // 1. Seeded Determinism: identical seed produces exact same segment sequence + mirroring
+                gm.StartNewRun();
+                procGen.enabled = false;
+                yield return null;
+
+                procGen.SetSeed(20261226);
+                procGen.ResetAndBuildInitial(0f);
+                for (int i = 0; i < 12; i++) procGen.SpawnNextSegment(false);
+                var runA = new System.Collections.Generic.List<string>(procGen.RecentSpawnSignatures);
+
+                procGen.SetSeed(20261226);
+                procGen.ResetAndBuildInitial(0f);
+                for (int i = 0; i < 12; i++) procGen.SpawnNextSegment(false);
+                var runB = new System.Collections.Generic.List<string>(procGen.RecentSpawnSignatures);
+
+                Assert.AreEqual(runA.Count, runB.Count);
+                for (int i = 0; i < runA.Count; i++)
+                    Assert.AreEqual(runA[i], runB[i], $"Seeded determinism mismatch at segment {i}.");
+
+                // 2. Weighted Tier & Biome Exclusivity at 3,000m Ancient Ruins
+                procGen.SetSeed(991122);
+                diffMgr.UpdateForDepth(3100);
+                int highTierCount = 0;
+                int wrongBiomeCount = 0;
+                for (int i = 0; i < 36; i++)
+                {
+                    procGen.SpawnNextSegment(false);
+                    var seg = procGen.LastSpawnedSegment;
+                    Assert.IsNotNull(seg);
+                    if (!seg.allowAnyBiome && seg.specificBiome != BiomeType.AncientRuins) wrongBiomeCount++;
+                    if (seg.difficultyTier == DifficultyTier.VeryHard || seg.difficultyTier == DifficultyTier.Hard) highTierCount++;
+                }
+                Assert.AreEqual(0, wrongBiomeCount, "Non-matching biome-exclusive segments must never spawn in Ancient Ruins.");
+                Assert.GreaterOrEqual(highTierCount, 20, "Weighted tier picker must favor high tiers at 3,000m.");
+                procGen.SetSeed(null);
+                procGen.enabled = true;
+
+                // 3. Weapon Trial Crate: temporary weapon equip without mutating permanent save
+                gm.StartNewRun();
+                yield return null;
+                int savedEquipBefore = SaveSystem.Data.equippedWeaponIndex;
+                int savedCountBefore = SaveSystem.Data.unlockedWeaponIndices.Count;
+                gm.ApplyPickup(PickupType.WeaponTrial);
+                yield return null;
+
+                Assert.IsTrue(gm.HasTrialWeaponActive, "WeaponTrial pickup must activate temporary trial weapon.");
+                Assert.AreNotEqual(WeaponType.BasicBlaster, gm.ActiveRunWeapon, "Fresh save trial must preview an unowned weapon.");
+                Assert.AreEqual(savedEquipBefore, SaveSystem.Data.equippedWeaponIndex, "WeaponTrial must NOT mutate saved equippedWeaponIndex.");
+                Assert.AreEqual(savedCountBefore, SaveSystem.Data.unlockedWeaponIndices.Count, "WeaponTrial must NOT permanently unlock weapon.");
+
+                gm.EndWeaponTrial();
+                Assert.IsFalse(gm.HasTrialWeaponActive);
+                Assert.AreEqual(WeaponType.BasicBlaster, gm.ActiveRunWeapon);
+
+                // 4. Descent Boon Draft: pauses gameplay, selects boon, updates modifiers, resets on StartNewRun
+                Assert.IsTrue(gm.TriggerBoonDraft(), "TriggerBoonDraft must open 3-card boon draft.");
+                yield return null;
+                Assert.IsTrue(gm.IsBoonDraftOpen);
+                Assert.IsTrue(ui.IsBoonDraftPanelOpen);
+                Assert.AreEqual(0f, Time.timeScale, 0.001f);
+
+                var heavySlam = ProgressionService.Instance.Catalog.GetBoon("BOON_HEAVY_SLAM");
+                Assert.IsNotNull(heavySlam);
+                int stompBefore = gm.GetStompDamage();
+                gm.SelectBoon(heavySlam);
+                yield return null;
+
+                Assert.IsFalse(gm.IsBoonDraftOpen);
+                Assert.AreEqual(1f, Time.timeScale, 0.001f);
+                Assert.AreEqual(stompBefore + 3, gm.GetStompDamage(), "Heavy Slam boon must boost run stomp damage by +3.");
+
+                // 5. Biome Warden Mini-Boss: locks camera, takes damage, unlocks achievement & releases lock on defeat AND on death
+                gm.BossController.BeginEncounter(0, gm.Player.transform.position.y);
+                yield return null;
+                Assert.IsTrue(gm.BossController.IsActiveEncounter);
+                Assert.IsTrue(gm.CameraController.IsBossArenaLocked, "Boss encounter must lock camera vertically.");
+
+                float hp0 = gm.BossController.CurrentHealth;
+                gm.BossController.TakeDamage(10f, false);
+                Assert.Less(gm.BossController.CurrentHealth, hp0);
+
+                // Kill boss -> unlocks BOSS_BROODMOTHER & releases camera lock
+                gm.BossController.TakeDamage(500f, true);
+                yield return null;
+                Assert.IsFalse(gm.BossController.IsActiveEncounter);
+                Assert.IsFalse(gm.CameraController.IsBossArenaLocked, "Defeating boss must release camera arena lock.");
+                Assert.IsTrue(SaveSystem.Data.HasDefeatedBoss(0));
+                Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("BOSS_BROODMOTHER"));
+
+                // Close post-boss boon draft if opened
+                if (gm.IsBoonDraftOpen) gm.SelectBoon(null);
+
+                // Verify player death during active boss fight never soft-locks camera
+                gm.BossController.BeginEncounter(1, gm.Player.transform.position.y);
+                yield return null;
+                Assert.IsTrue(gm.CameraController.IsBossArenaLocked);
+                gm.PlayerHealth.TakeDamage(99, true);
+                gm.PlayerHealth.TakeDamage(99, true);
+                yield return null;
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.IsFalse(gm.BossController.IsActiveEncounter);
+                Assert.IsFalse(gm.CameraController.IsBossArenaLocked, "Player death during boss must unconditionally unlock camera.");
+
+                // Verify boons reset cleanly on StartNewRun
+                gm.StartNewRun();
+                yield return null;
+                Assert.AreEqual(0, gm.ActiveBoons.Count, "StartNewRun must reset all drafted run boons.");
+            }
+            finally
+            {
+                if (procGen != null) { procGen.SetSeed(null); procGen.enabled = true; }
+                Time.timeScale = 1f;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                if (gm != null) gm.EnterMainMenu();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RetentionP2AndP3_DailyBountiesDailySeedMutatorTopFiveAndShareCardPng()
+        {
+            var gm = GameManager.Instance;
+            var daily = gm.DailyService;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(daily);
+            Assert.IsNotNull(gm.CardSharer);
+            Assert.IsNotNull(ui);
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            string tempCardPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "hellfall_test_card.png");
+
+            try
+            {
+                // 1. Daily Bounties roll deterministically by date, exclude unowned weapons, never double-pay, award +100G chest
+                var fresh = new HellFallSaveData { tutorialSeen = true, bestDepth = 500, totalCoins = 10 };
+                SaveSystem.Save(fresh);
+                SaveSystem.Load();
+
+                daily.SetDateKeyOverride("20261226");
+                daily.EnsureTodayRolled(SaveSystem.Data, ProgressionService.Instance.Catalog, persist: true);
+                Assert.AreEqual(3, SaveSystem.Data.activeBounties.Count);
+                var idsDay1 = new System.Collections.Generic.HashSet<string>();
+                foreach (var b in SaveSystem.Data.activeBounties)
+                {
+                    Assert.IsTrue(idsDay1.Add(b.bountyId), "Daily bounties must be 3 distinct entries.");
+                    var cfg = ProgressionService.Instance.Catalog.GetBounty(b.bountyId);
+                    Assert.IsNotNull(cfg);
+                    Assert.IsTrue(cfg.IsEligibleForSave(SaveSystem.Data), $"Rolled bounty {cfg.id} must be completable by save.");
+                }
+
+                // Complete all 3 bounties & confirm +100G Daily Chest + zero double-pay
+                int coinsBefore = SaveSystem.Data.totalCoins;
+                int expectedBountyCoins = 0;
+                foreach (var b in SaveSystem.Data.activeBounties)
+                {
+                    var cfg = ProgressionService.Instance.Catalog.GetBounty(b.bountyId);
+                    expectedBountyCoins += cfg.coinReward;
+                    if (cfg.statType == BountyStatType.ReachDepth || cfg.statType == BountyStatType.PeakStompCombo || cfg.statType == BountyStatType.ReachDepthNoShield)
+                        daily.EvaluatePeakBounties(2000, 5, false, SaveSystem.Data, ProgressionService.Instance.Catalog, false);
+                    else
+                        daily.RecordIncrementalBountyEvent(cfg.statType, cfg.targetValue, cfg.requiredWeapon, SaveSystem.Data, ProgressionService.Instance.Catalog, false);
+                }
+                Assert.AreEqual(3, daily.GetCompletedBountyCount(SaveSystem.Data));
+                Assert.IsTrue(SaveSystem.Data.dailyBountyBonusClaimed);
+                Assert.AreEqual(coinsBefore + expectedBountyCoins + DailyChallengeService.DailyBountyAllCompleteBonus, SaveSystem.Data.totalCoins);
+
+                int afterCoins = SaveSystem.Data.totalCoins;
+                daily.RecordIncrementalBountyEvent(BountyStatType.CollectCoins, 500, WeaponType.BasicBlaster, SaveSystem.Data, ProgressionService.Instance.Catalog, false);
+                Assert.AreEqual(afterCoins, SaveSystem.Data.totalCoins, "Completed bounties must never double-pay.");
+
+                // Advancing calendar day resets & rolls fresh bounties
+                daily.SetDateKeyOverride("20261227");
+                daily.EnsureTodayRolled(SaveSystem.Data, ProgressionService.Instance.Catalog, persist: true);
+                Assert.AreEqual(0, daily.GetCompletedBountyCount(SaveSystem.Data));
+                Assert.IsFalse(SaveSystem.Data.dailyBountyBonusClaimed);
+
+                // 2. Daily Seeded Descent runs today's mutator, awards Daily Tiers, and NEVER corrupts Endless bestDepth or equipped weapon
+                int endlessBestBefore = SaveSystem.Data.bestDepth;
+                int savedWeaponBefore = SaveSystem.Data.equippedWeaponIndex;
+                gm.StartDailyRun();
+                yield return null;
+
+                Assert.AreEqual(RunMode.Daily, gm.CurrentRunMode);
+                Assert.IsNotNull(gm.ActiveMutator);
+
+                // Simulate descending 800m (clears Bronze 300m +40G & Silver 750m +80G) without touching Endless bestDepth (500m)
+                gm.LevelGenerator.enabled = false;
+                gm.Player.transform.position = new Vector3(0f, -201f, 0f);
+                gm.Player.Body.position = new Vector2(0f, -201f);
+                yield return null;
+
+                gm.PlayerHealth.TakeDamage(99, true);
+                gm.PlayerHealth.TakeDamage(99, true);
+                yield return null;
+
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.AreEqual(endlessBestBefore, SaveSystem.Data.bestDepth, "Daily run must never overwrite Endless bestDepth.");
+                Assert.AreEqual(savedWeaponBefore, SaveSystem.Data.equippedWeaponIndex, "Daily forced-weapon mutator must not corrupt saved equippedWeaponIndex.");
+                Assert.GreaterOrEqual(SaveSystem.Data.dailyBestDepth, 800);
+                Assert.AreEqual(1, SaveSystem.Data.dailyAttemptsUsed);
+                Assert.AreEqual(120, gm.LastRunSummary.DailyTierBonusCoins, "800m Daily run must award Bronze (40G) + Silver (80G) = 120G.");
+
+                // 3. Shareable 540x540 PNG Run Card generation (P3.1)
+                if (System.IO.File.Exists(tempCardPath)) System.IO.File.Delete(tempCardPath);
+                string savedPath = gm.CardSharer.GenerateRunCardPng(gm.LastRunSummary, gm.Art, ProgressionService.Instance.Catalog, tempCardPath);
+                Assert.IsTrue(System.IO.File.Exists(savedPath), "RunCardSharer must generate a PNG file on disk.");
+                byte[] bytes = System.IO.File.ReadAllBytes(savedPath);
+                Assert.Greater(bytes.Length, 1000, "Generated 540x540 PNG run card must be non-empty.");
+                var checkTex = new Texture2D(2, 2);
+                Assert.IsTrue(checkTex.LoadImage(bytes));
+                Assert.AreEqual(RunCardSharer.CardSize, checkTex.width);
+                Assert.AreEqual(RunCardSharer.CardSize, checkTex.height);
+                Object.DestroyImmediate(checkTex);
+
+                // 4. Daily Hub UI tabs & Top-5 History UI display cleanly
+                gm.EnterMainMenu();
+                yield return null;
+                ui.OpenDailyHubTab(0);
+                yield return null;
+                Assert.IsTrue(ui.IsDailyHubOpen);
+                ui.SelectDailyHubTab(1);
+                yield return null;
+                Assert.AreEqual(1, ui.ActiveDailyTab);
+                ui.CloseSubPanels();
+            }
+            finally
+            {
+                if (System.IO.File.Exists(tempCardPath)) System.IO.File.Delete(tempCardPath);
+                daily.SetDateKeyOverride(null);
+                if (gm.LevelGenerator != null) gm.LevelGenerator.enabled = true;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                if (gm != null) gm.EnterMainMenu();
+            }
+        }
     }
 }

@@ -710,13 +710,452 @@ namespace HellFall.Editor
                 new[] { new PropPlacement { localPos = new Vector2(3.2f, -14.4f), propSlot = 0 } }
             ));
 
+            // SEG 15 - Easy: Bounce Staircase (stomp chain playground)
+            list.Add(MakeSeg("SEG_15_Easy_BounceStairs", 14f, DifficultyTier.Easy, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.7f, -3.2f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -7.2f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.7f, -11.2f), widthUnits = 3f, kind = PlatformKind.Standard },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2(-2.7f, -2.3f), enemyType = EnemyType.Slime, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -6.3f), enemyType = EnemyType.Slime, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 2.7f, -10.3f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.70f },
+                },
+                new HazardPlacement[0],
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-1.3f, -4.8f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.3f, -8.8f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.3f, -10.2f), pickupType = PickupType.Coin, spawnChance = 0.9f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.5f, -2.1f), propSlot = 1 } }
+            ));
+
+            // SEG 16 - Easy: Crumble Split Pillars
+            list.Add(MakeSeg("SEG_16_Easy_CrumbleSplit", 14f, DifficultyTier.Easy, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.3f, -4.2f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 2.3f, -4.2f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -9.8f), widthUnits = 3f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -6.8f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -8.9f), enemyType = EnemyType.Slime, allowBiomeSubstitution = false, spawnChance = 0.80f },
+                },
+                new HazardPlacement[0],
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.3f, -2.9f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 2.3f, -2.9f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -12.0f), pickupType = PickupType.FireRateBoost, spawnChance = 0.25f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(1.0f, -8.7f), propSlot = 0 } }
+            ));
+
+            // SEG 17 - Easy: Drone Lookout Well
+            list.Add(MakeSeg("SEG_17_Easy_DroneWell", 15f, DifficultyTier.Easy, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -3.5f), widthUnits = 2f, kind = PlatformKind.Floating },
+                    new PlatformPlacement { localPos = new Vector2(-2.8f, -8.2f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.8f, -12.0f), widthUnits = 3f, kind = PlatformKind.Standard },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 1.8f, -5.8f), enemyType = EnemyType.Drone, allowBiomeSubstitution = false, spawnChance = 0.80f },
+                    new EnemySpawnSlot { localPos = new Vector2(-1.6f, -10.5f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.75f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-2.8f, -7.3f), hazardType = HazardType.SpikesUp, spanUnits = 2f },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -2.1f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 2.8f, -10.8f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -9.8f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(3.5f, -10.9f), propSlot = 1 } }
+            ));
+
+            // SEG 18 - Easy: Coin Arc Canyon
+            list.Add(MakeSeg("SEG_18_Easy_CoinArc", 14f, DifficultyTier.Easy, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2( 2.6f, -4.5f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2(-2.6f, -8.8f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -12.4f), widthUnits = 2f, kind = PlatformKind.Floating },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2(-2.6f, -7.9f), enemyType = EnemyType.Slime, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 1.4f, -10.5f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.75f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-1.6f, -2.4f), hazardType = HazardType.FallingRock, spanUnits = 1f },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-1.4f, -3.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -5.0f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.4f, -6.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -11.0f), pickupType = PickupType.Shield, spawnChance = 0.22f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(3.4f, -3.4f), propSlot = 0 } }
+            ));
+
+            // ---- BIOME-EXCLUSIVE SEGMENTS (P1.1) -----------------------------------------------
+
+            // SEG 19 - Magma Exclusive: Lava Laser Chimney
+            list.Add(MakeSeg("SEG_19_Magma_LaserChimney", 16f, DifficultyTier.Moderate, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.7f, -4.0f), widthUnits = 3f, kind = PlatformKind.Dangerous },
+                    new PlatformPlacement { localPos = new Vector2( 2.7f, -8.8f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -13.8f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 1.4f, -5.8f), enemyType = EnemyType.EmberImp, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2(-1.4f, -11.2f), enemyType = EnemyType.EmberImp, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.1f, -6.4f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 2.8f, phaseOffset = 0.0f, flipSide = false },
+                    new HazardPlacement { localPos = new Vector2( 4.1f, -11.5f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 2.8f, phaseOffset = 1.4f, flipSide = true },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 2.7f, -7.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -12.4f), pickupType = PickupType.DamageBoost, spawnChance = 0.35f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(3.5f, -7.6f), propSlot = 0 }, new PropPlacement { localPos = new Vector2(-3.5f, -2.9f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.MagmaDepths
+            ));
+
+            // SEG 20 - Magma Exclusive: Molten Vent Shaft
+            list.Add(MakeSeg("SEG_20_Magma_VentShaft", 16f, DifficultyTier.Moderate, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -4.5f), widthUnits = 3f, kind = PlatformKind.Moving, moveRange = 2.1f },
+                    new PlatformPlacement { localPos = new Vector2(-2.8f, -10.2f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.8f, -10.2f), widthUnits = 3f, kind = PlatformKind.Dangerous },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -7.4f), enemyType = EnemyType.Spinner, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2(-2.2f, -12.6f), enemyType = EnemyType.EmberImp, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2( 1.6f, -2.2f), hazardType = HazardType.FallingRock, spanUnits = 1f },
+                    new HazardPlacement { localPos = new Vector2(-1.6f, -6.0f), hazardType = HazardType.FallingRock, spanUnits = 1f },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.8f, -9.0f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -13.2f), pickupType = PickupType.WeaponMod, spawnChance = 0.30f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.5f, -9.0f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.MagmaDepths
+            ));
+
+            // SEG 21 - Magma Exclusive: Obsidian Crucible
+            list.Add(MakeSeg("SEG_21_Magma_Crucible", 17f, DifficultyTier.Hard, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.6f, -3.8f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 2.6f, -7.8f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -13.2f), widthUnits = 4f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 2.2f, -5.6f), enemyType = EnemyType.EmberImp, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2(-2.2f, -10.2f), enemyType = EnemyType.Drone, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -12.2f), enemyType = EnemyType.ArmoredBug, allowBiomeSubstitution = false, spawnChance = 0.80f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.1f, -9.2f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 2.6f, flipSide = false },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -6.0f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -10.8f), pickupType = PickupType.Health, spawnChance = 0.30f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(1.4f, -12.0f), propSlot = 0 } },
+                allowAnyBiome: false, specificBiome: BiomeType.MagmaDepths
+            ));
+
+            // SEG 22 - Frozen Exclusive: Glacier Slide Chutes (slippery ice ledges!)
+            list.Add(MakeSeg("SEG_22_Frozen_GlacierSlide", 16f, DifficultyTier.Hard, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.2f, -4.0f), widthUnits = 4f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.2f, -9.0f), widthUnits = 4f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -13.8f), widthUnits = 3f, kind = PlatformKind.Moving, moveRange = 2.0f },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 1.6f, -6.2f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2(-1.6f, -11.4f), enemyType = EnemyType.Spinner, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2( 0.0f, -2.0f), hazardType = HazardType.FallingIce, spanUnits = 1f },
+                    new HazardPlacement { localPos = new Vector2(-2.0f, -6.6f), hazardType = HazardType.FallingIce, spanUnits = 1f },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.2f, -2.8f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 2.2f, -7.8f), pickupType = PickupType.FireRateBoost, spawnChance = 0.35f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.2f, -2.8f), propSlot = 0 }, new PropPlacement { localPos = new Vector2(3.2f, -7.8f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.FrozenAbyss
+            ));
+
+            // SEG 23 - Frozen Exclusive: Icicle Cascade
+            list.Add(MakeSeg("SEG_23_Frozen_IcicleCascade", 16f, DifficultyTier.Hard, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -4.6f), widthUnits = 2f, kind = PlatformKind.Floating },
+                    new PlatformPlacement { localPos = new Vector2(-2.8f, -9.5f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.8f, -9.5f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -14.2f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -7.4f), enemyType = EnemyType.Bat, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -12.0f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-2.2f, -2.2f), hazardType = HazardType.FallingIce, spanUnits = 1f },
+                    new HazardPlacement { localPos = new Vector2( 2.2f, -2.2f), hazardType = HazardType.FallingIce, spanUnits = 1f },
+                    new HazardPlacement { localPos = new Vector2( 0.0f, -10.5f), hazardType = HazardType.FallingIce, spanUnits = 1f },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.8f, -8.3f), pickupType = PickupType.Shield, spawnChance = 0.32f },
+                    new PickupPlacement { localPos = new Vector2( 2.8f, -8.3f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(3.5f, -8.4f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.FrozenAbyss
+            ));
+
+            // SEG 24 - Frozen Exclusive: Frost Hunter Perch
+            list.Add(MakeSeg("SEG_24_Frozen_HunterPerch", 17f, DifficultyTier.VeryHard, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.7f, -4.0f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 2.7f, -4.0f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -9.8f), widthUnits = 3f, kind = PlatformKind.Moving, moveRange = 2.1f },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -15.0f), widthUnits = 3f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2(-2.0f, -6.8f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2( 2.0f, -12.4f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -14.0f), enemyType = EnemyType.Spinner, allowBiomeSubstitution = false, spawnChance = 0.80f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.0f, -7.2f), hazardType = HazardType.SpikesSide, spanUnits = 2f, flipSide = false },
+                    new HazardPlacement { localPos = new Vector2( 4.0f, -12.2f), hazardType = HazardType.SpikesSide, spanUnits = 2f, flipSide = true },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -4.0f), pickupType = PickupType.WeaponMod, spawnChance = 0.35f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -8.2f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.3f, -2.9f), propSlot = 0 } },
+                allowAnyBiome: false, specificBiome: BiomeType.FrozenAbyss
+            ));
+
+            // SEG 25 - Ancient Ruins Exclusive: Temple Crusher Sanctum
+            list.Add(MakeSeg("SEG_25_Ruins_CrusherSanctum", 17f, DifficultyTier.VeryHard, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -3.8f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2(-2.6f, -10.8f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 2.6f, -10.8f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -15.2f), widthUnits = 4f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -2.8f), enemyType = EnemyType.ArmoredBug, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -12.8f), enemyType = EnemyType.Drone, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.4f, -7.2f), hazardType = HazardType.CrushingWall, spanUnits = 1.9f, cycleSeconds = 2.6f, flipSide = false },
+                    new HazardPlacement { localPos = new Vector2( 4.4f, -7.2f), hazardType = HazardType.CrushingWall, spanUnits = 1.9f, cycleSeconds = 2.6f, flipSide = true },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -7.2f), pickupType = PickupType.DamageBoost, spawnChance = 0.40f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -14.0f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-1.4f, -14.0f), propSlot = 0 }, new PropPlacement { localPos = new Vector2(1.4f, -14.0f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.AncientRuins
+            ));
+
+            // SEG 26 - Ancient Ruins Exclusive: Acid Altar Hall
+            list.Add(MakeSeg("SEG_26_Ruins_AcidAltar", 17f, DifficultyTier.VeryHard, LaneType.Any, LaneType.Any,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.8f, -4.8f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2( 2.8f, -4.8f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -9.8f), widthUnits = 3f, kind = PlatformKind.Themed },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -15.0f), widthUnits = 3f, kind = PlatformKind.Moving, moveRange = 2.0f },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -7.2f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2(-1.8f, -12.4f), enemyType = EnemyType.Spinner, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 1.8f, -12.4f), enemyType = EnemyType.Drone, allowBiomeSubstitution = false, spawnChance = 0.85f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-2.8f, -3.9f), hazardType = HazardType.AcidPool, spanUnits = 2f },
+                    new HazardPlacement { localPos = new Vector2( 2.8f, -3.9f), hazardType = HazardType.AcidPool, spanUnits = 2f },
+                    new HazardPlacement { localPos = new Vector2( 4.1f, -11.4f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 2.4f, flipSide = true },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -8.6f), pickupType = PickupType.Health, spawnChance = 0.35f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -4.2f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(0.0f, -8.4f), propSlot = 1 } },
+                allowAnyBiome: false, specificBiome: BiomeType.AncientRuins
+            ));
+
+            // SEG 27 - Ancient Ruins Exclusive: Relic Guard Pit
+            list.Add(MakeSeg("SEG_27_Ruins_RelicPit", 18f, DifficultyTier.Extreme, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.5f, -4.0f), widthUnits = 3f, kind = PlatformKind.Dangerous },
+                    new PlatformPlacement { localPos = new Vector2( 2.5f, -8.5f), widthUnits = 3f, kind = PlatformKind.Dangerous },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -14.2f), widthUnits = 4f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -6.2f), enemyType = EnemyType.Hunter, allowBiomeSubstitution = false, spawnChance = 0.95f },
+                    new EnemySpawnSlot { localPos = new Vector2(-1.6f, -11.2f), enemyType = EnemyType.ArmoredBug, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                    new EnemySpawnSlot { localPos = new Vector2( 1.6f, -13.2f), enemyType = EnemyType.ArmoredBug, allowBiomeSubstitution = false, spawnChance = 0.90f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.1f, -6.2f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.6f, cycleSeconds = 2.3f, flipSide = false },
+                    new HazardPlacement { localPos = new Vector2(-4.4f, -11.5f), hazardType = HazardType.CrushingWall, spanUnits = 1.8f, cycleSeconds = 2.5f, flipSide = false },
+                    new HazardPlacement { localPos = new Vector2( 4.4f, -11.5f), hazardType = HazardType.CrushingWall, spanUnits = 1.8f, cycleSeconds = 2.5f, flipSide = true },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -11.5f), pickupType = PickupType.WeaponMod, spawnChance = 0.45f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -13.0f), pickupType = PickupType.Shield, spawnChance = 0.40f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.0f, -13.0f), propSlot = 0 } },
+                allowAnyBiome: false, specificBiome: BiomeType.AncientRuins
+            ));
+
+            // ---- SPECIAL ROOMS (P1.1: Treasure Shaft, Weapon Trial Crate, Cursed Vault) --------
+
+            // SEG 28 - Special: Treasure Shaft (Golden Slime 5x coin burst + rich coin ribbons!)
+            list.Add(MakeSeg("SEG_28_Special_TreasureShaft", 15f, DifficultyTier.Easy, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.6f, -4.5f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 2.6f, -4.5f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -10.2f), widthUnits = 4f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -9.2f), enemyType = EnemyType.Slime, allowBiomeSubstitution = false, spawnChance = 1.0f },
+                },
+                new HazardPlacement[0],
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.4f, -2.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2(-1.2f, -3.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -4.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.2f, -3.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 2.4f, -2.5f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2(-1.2f, -7.2f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -7.2f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.2f, -7.2f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.2f, -9.0f), propSlot = 0 }, new PropPlacement { localPos = new Vector2(3.2f, -9.0f), propSlot = 0 } },
+                allowAnyBiome: true, specificBiome: BiomeType.ForgottenCaverns, isSpecialRoom: true, spawnGoldenEnemy: true
+            ));
+
+            // SEG 29 - Special: Weapon Trial Vault (Guaranteed WeaponTrial crate to test unowned weapons!)
+            list.Add(MakeSeg("SEG_29_Special_WeaponTrial", 14f, DifficultyTier.Easy, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.8f, -4.2f), widthUnits = 2f, kind = PlatformKind.Floating },
+                    new PlatformPlacement { localPos = new Vector2( 2.8f, -4.2f), widthUnits = 2f, kind = PlatformKind.Floating },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -8.5f), widthUnits = 4f, kind = PlatformKind.Themed },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2(-1.8f, -11.5f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.85f },
+                    new EnemySpawnSlot { localPos = new Vector2( 1.8f, -11.5f), enemyType = EnemyType.Bat, allowBiomeSubstitution = true, spawnChance = 0.85f },
+                },
+                new HazardPlacement[0],
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -6.9f), pickupType = PickupType.WeaponTrial, spawnChance = 1.0f },
+                    new PickupPlacement { localPos = new Vector2(-1.6f, -7.3f), pickupType = PickupType.Coin, spawnChance = 1f },
+                    new PickupPlacement { localPos = new Vector2( 1.6f, -7.3f), pickupType = PickupType.Coin, spawnChance = 1f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-1.5f, -7.4f), propSlot = 1 }, new PropPlacement { localPos = new Vector2(1.5f, -7.4f), propSlot = 1 } },
+                allowAnyBiome: true, specificBiome: BiomeType.ForgottenCaverns, isSpecialRoom: true, spawnGoldenEnemy: false
+            ));
+
+            // SEG 30 - Special: Risk-Reward Gauntlet Vault (Shield + WeaponMod + Golden Bat!)
+            list.Add(MakeSeg("SEG_30_Special_CursedVault", 16f, DifficultyTier.Moderate, LaneType.Any, LaneType.Center,
+                new[]
+                {
+                    new PlatformPlacement { localPos = new Vector2(-2.7f, -4.5f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2( 2.7f, -4.5f), widthUnits = 3f, kind = PlatformKind.Standard },
+                    new PlatformPlacement { localPos = new Vector2( 0.0f, -11.0f), widthUnits = 3f, kind = PlatformKind.Crumbling },
+                },
+                new[]
+                {
+                    new EnemySpawnSlot { localPos = new Vector2( 0.0f, -6.5f), enemyType = EnemyType.Bat, allowBiomeSubstitution = false, spawnChance = 1.0f },
+                },
+                new[]
+                {
+                    new HazardPlacement { localPos = new Vector2(-4.1f, -8.5f), hazardType = HazardType.PeriodicLaser, spanUnits = 7.4f, cycleSeconds = 3.0f, phaseOffset = 0.5f, flipSide = false },
+                },
+                new[]
+                {
+                    new PickupPlacement { localPos = new Vector2(-2.7f, -3.2f), pickupType = PickupType.Shield, spawnChance = 1.0f },
+                    new PickupPlacement { localPos = new Vector2( 2.7f, -3.2f), pickupType = PickupType.WeaponMod, spawnChance = 0.85f },
+                    new PickupPlacement { localPos = new Vector2( 0.0f, -12.6f), pickupType = PickupType.WeaponTrial, spawnChance = 0.65f },
+                },
+                new[] { new PropPlacement { localPos = new Vector2(-3.4f, -3.4f), propSlot = 0 }, new PropPlacement { localPos = new Vector2(3.4f, -3.4f), propSlot = 0 } },
+                allowAnyBiome: true, specificBiome: BiomeType.ForgottenCaverns, isSpecialRoom: true, spawnGoldenEnemy: true
+            ));
+
             return list.ToArray();
         }
 
         private static LevelSegmentConfig MakeSeg(
             string name, float height, DifficultyTier tier, LaneType ent, LaneType exit,
             PlatformPlacement[] plats, EnemySpawnSlot[] enms, HazardPlacement[] hazs,
-            PickupPlacement[] pkps, PropPlacement[] props)
+            PickupPlacement[] pkps, PropPlacement[] props,
+            bool allowAnyBiome = true,
+            BiomeType specificBiome = BiomeType.ForgottenCaverns,
+            bool isSpecialRoom = false,
+            bool spawnGoldenEnemy = false)
         {
             var cfg = LoadOrCreate<LevelSegmentConfig>($"Assets/Data/Segments/{name}.asset");
             cfg.segmentId = name;
@@ -724,7 +1163,10 @@ namespace HellFall.Editor
             cfg.difficultyTier = tier;
             cfg.entranceLane = ent;
             cfg.exitLane = exit;
-            cfg.allowAnyBiome = true;
+            cfg.allowAnyBiome = allowAnyBiome;
+            cfg.specificBiome = specificBiome;
+            cfg.isSpecialRoom = isSpecialRoom;
+            cfg.spawnGoldenEnemy = spawnGoldenEnemy;
             cfg.platforms = plats;
             cfg.enemies = enms;
             cfg.hazards = hazs;
@@ -1046,11 +1488,40 @@ namespace HellFall.Editor
 
             var progSvc = systemsRoot.AddComponent<ProgressionService>();
             progSvc.SetCatalog(catalog);
+            var dailySvc = systemsRoot.AddComponent<DailyChallengeService>();
+            var cardSharer = systemsRoot.AddComponent<RunCardSharer>();
+
+            // In-world Best Depth Record Marker (P0.2)
+            var markerGo = new GameObject("BestDepthMarker");
+            var depthMarker = markerGo.AddComponent<BestDepthMarker>();
+            markerGo.SetActive(false);
+
+            // Reusable Biome Warden Mini-Boss entity (P1.3)
+            var bossGo = new GameObject("BiomeBoss");
+            var bossSr = bossGo.AddComponent<SpriteRenderer>();
+            bossSr.sprite = art.bossBroodmotherIdle != null && art.bossBroodmotherIdle.Length > 0 ? art.bossBroodmotherIdle[0] : null;
+            bossSr.sortingOrder = 12;
+            var bossRb = bossGo.AddComponent<Rigidbody2D>();
+            bossRb.bodyType = RigidbodyType2D.Kinematic;
+            bossRb.simulated = true;
+            bossRb.useFullKinematicContacts = true;
+            bossRb.gravityScale = 0f;
+            bossRb.freezeRotation = true;
+            var bossCol = bossGo.AddComponent<BoxCollider2D>();
+            bossCol.isTrigger = true;
+            bossCol.size = new Vector2(2.35f, 2.20f);
+            bossGo.AddComponent<PixelSpriteAnimator>();
+            var bossCtrl = bossGo.AddComponent<BiomeBossController>();
+            bossGo.SetActive(false);
 
             var gm = systemsRoot.AddComponent<GameManager>();
             gm.SetConfigData(art, biomes, weapons, enemies, upgrades, diffConfig);
             var gmSo = new SerializedObject(gm);
             gmSo.FindProperty("progressionService").objectReferenceValue = progSvc;
+            gmSo.FindProperty("dailyService").objectReferenceValue = dailySvc;
+            gmSo.FindProperty("runCardSharer").objectReferenceValue = cardSharer;
+            gmSo.FindProperty("bestDepthMarker").objectReferenceValue = depthMarker;
+            gmSo.FindProperty("bossController").objectReferenceValue = bossCtrl;
             gmSo.FindProperty("player").objectReferenceValue = pCtrl;
             gmSo.FindProperty("playerHealth").objectReferenceValue = pHealth;
             gmSo.FindProperty("playerCombat").objectReferenceValue = pCombat;
@@ -1226,7 +1697,10 @@ namespace HellFall.Editor
             var loadoutBtn = CreateButton("LoadoutButton", menuPanel.transform, art.uiButtonSecondary, "AVATARS", 10.5f, ColCyan, new Vector2(0.175f, 0.945f), new Vector2(108f, 36f));
             var loadoutNotifyDot = CreateNotifyDot(loadoutBtn.transform);
 
-            var howToBtn = CreateButton("TutorialOpenBtn", menuPanel.transform, art.uiButtonSecondary, "?", 16, ColCyan, new Vector2(0.905f, 0.945f), new Vector2(38f, 38f));
+            var dailyBtn = CreateButton("DailyButton", menuPanel.transform, art.uiButtonSecondary, "DAILY", 10.5f, ColGold, new Vector2(0.720f, 0.945f), new Vector2(86f, 36f));
+            var dailyNotifyDot = CreateNotifyDot(dailyBtn.transform);
+
+            var howToBtn = CreateButton("TutorialOpenBtn", menuPanel.transform, art.uiButtonSecondary, "?", 15, ColCyan, new Vector2(0.912f, 0.945f), new Vector2(36f, 36f));
 
             var portraitFrame = CreateNineSlice("PortraitFrame", menuPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.678f), new Vector2(84f, 84f));
             var portraitFrameImg = portraitFrame.GetComponent<UnityEngine.UI.Image>();
@@ -1339,8 +1813,31 @@ namespace HellFall.Editor
 
             // Biome transition banner
             var banner = CreateNineSlice("BiomeBanner", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.78f), new Vector2(288f, 44f));
-            var bannerTxt = CreateText("BiomeBannerText", banner.transform, "FORGOTTEN CAVERNS", 14, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(270f, 28f));
+            var bannerTxt = CreateText("BiomeBannerText", banner.transform, "FORGOTTEN CAVERNS", 13.5f, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(270f, 28f));
             banner.SetActive(false);
+
+            // Top-center Boss Warden Health Bar (P1.3, hidden outside boss fights)
+            var bossBarRoot = CreateNineSlice("BossHealthBarRoot", hudPanel.transform, art.uiPanelDark, new Vector2(0.5f, 1f), new Vector2(288f, 48f));
+            ((RectTransform)bossBarRoot.transform).pivot = new Vector2(0.5f, 1f);
+            ((RectTransform)bossBarRoot.transform).anchoredPosition = new Vector2(0f, -74f);
+            var bossNameTxt = CreateText("BossNameText", bossBarRoot.transform, "CAVERN BROODMOTHER", 9.5f, ColGold, new Vector2(0.5f, 0.67f), new Vector2(266f, 16f));
+            var bossBarFrame = CreateImage("BossBarFrame", bossBarRoot.transform, art.uiBarFrame, new Vector2(0.5f, 0.29f), new Vector2(256f, 12f));
+            var bossHealthFill = CreateImage("BossHealthFill", bossBarFrame.transform, art.uiBarFillGold, new Vector2(0.5f, 0.5f), new Vector2(250f, 8f));
+            bossHealthFill.type = UnityEngine.UI.Image.Type.Filled;
+            bossHealthFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            bossHealthFill.color = ColHazardRed;
+            bossBarRoot.SetActive(false);
+
+            // Play-first non-blocking Onboarding Cue Pill (P0.2, strictly raycastTarget = false)
+            var cuePill = CreateNineSlice("OnboardingCuePill", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.255f), new Vector2(298f, 32f));
+            cuePill.GetComponent<UnityEngine.UI.Image>().color = new Color(1f, 1f, 1f, 0.90f);
+            var cueTxt = CreateText("OnboardingCueText", cuePill.transform, "DRAG LEFT / RIGHT TO STEER", 10f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(282f, 22f));
+            cuePill.SetActive(false);
+            var onboardingCtrl = canvasGo.AddComponent<OnboardingCueController>();
+            var onbSo = new SerializedObject(onboardingCtrl);
+            onbSo.FindProperty("cuePillRoot").objectReferenceValue = cuePill;
+            onbSo.FindProperty("cueText").objectReferenceValue = cueTxt;
+            onbSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Bottom Weapon Slot (tappable to cycle unlocked weapons on mobile) & Stomp Cooldown Indicator
             var wpnSlot = CreateImage("WeaponSlot", hudPanel.transform, art.uiWeaponSlot, new Vector2(0f, 0f), new Vector2(52f, 52f));
@@ -1398,14 +1895,16 @@ namespace HellFall.Editor
             CreateText("PauseTitle", pCard, "PAUSED", 21, ColUiLight, new Vector2(0.5f, 0.892f), new Vector2(240f, 32f));
 
             // Live Run Peek bar inside Pause
-            var pausePeek = CreateNineSlice("PauseRunPeek", pCard, art.uiPanelHighlight, new Vector2(0.5f, 0.728f), new Vector2(268f, 64f));
-            var pauseBiomeTxt = CreateText("PauseBiomeText", pausePeek.transform, "FORGOTTEN CAVERNS", 11.5f, ColCyan, new Vector2(0.5f, 0.675f), new Vector2(248f, 20f));
-            var pDepthIcon = CreateImage("PauseDepthIcon", pausePeek.transform, art.uiIconDepth, new Vector2(0.13f, 0.32f), new Vector2(14f, 14f));
+            var pausePeek = CreateNineSlice("PauseRunPeek", pCard, art.uiPanelHighlight, new Vector2(0.5f, 0.728f), new Vector2(272f, 74f));
+            var pauseBiomeTxt = CreateText("PauseBiomeText", pausePeek.transform, "FORGOTTEN CAVERNS", 11f, ColCyan, new Vector2(0.5f, 0.76f), new Vector2(254f, 18f));
+            var pDepthIcon = CreateImage("PauseDepthIcon", pausePeek.transform, art.uiIconDepth, new Vector2(0.13f, 0.45f), new Vector2(14f, 14f));
             pDepthIcon.preserveAspect = true;
-            var pauseDepthTxt = CreateText("PauseDepthText", pausePeek.transform, "0 m", 12.5f, ColUiLight, new Vector2(0.37f, 0.32f), new Vector2(100f, 20f), TMPro.TextAlignmentOptions.Left);
-            var pCoinIcon = CreateImage("PauseCoinIcon", pausePeek.transform, art.uiIconCoin, new Vector2(0.65f, 0.32f), new Vector2(14f, 14f));
+            var pauseDepthTxt = CreateText("PauseDepthText", pausePeek.transform, "0 m", 12f, ColUiLight, new Vector2(0.37f, 0.45f), new Vector2(100f, 18f), TMPro.TextAlignmentOptions.Left);
+            var pCoinIcon = CreateImage("PauseCoinIcon", pausePeek.transform, art.uiIconCoin, new Vector2(0.65f, 0.45f), new Vector2(14f, 14f));
             pCoinIcon.preserveAspect = true;
-            var pauseCoinsTxt = CreateText("PauseCoinsText", pausePeek.transform, "0", 12.5f, ColGold, new Vector2(0.84f, 0.32f), new Vector2(72f, 20f), TMPro.TextAlignmentOptions.Left);
+            var pauseCoinsTxt = CreateText("PauseCoinsText", pausePeek.transform, "0", 12f, ColGold, new Vector2(0.84f, 0.45f), new Vector2(72f, 18f), TMPro.TextAlignmentOptions.Left);
+            var pauseBoonsTxt = CreateText("PauseBoonsText", pausePeek.transform, "", 8.2f, ColGold, new Vector2(0.5f, 0.17f), new Vector2(256f, 16f));
+            pauseBoonsTxt.gameObject.SetActive(false);
 
             var resumeBtn = CreateButton("ResumeButton", pCard, art.uiButtonPrimary, "RESUME", 15, ColUiLight, new Vector2(0.5f, 0.528f), new Vector2(228f, 46f), art.uiIconPlay, 17f);
             var pauseSettingsBtn = CreateButton("PauseSettingsButton", pCard, art.uiButtonSecondary, "SETTINGS", 13.5f, ColCyan, new Vector2(0.5f, 0.382f), new Vector2(228f, 42f), art.uiIconSettings, 16f);
@@ -1423,46 +1922,64 @@ namespace HellFall.Editor
             var confirmYesBtn = CreateButton("ConfirmRestartButton", crCard, art.uiButtonPrimary, "RESTART", 12f, ColUiLight, new Vector2(0.73f, 0.20f), new Vector2(140f, 40f), art.uiIconRetry, 14f);
             confirmRestartPanel.SetActive(false);
 
-            // ===== GAME OVER PANEL =====
-            var goPanel = CreateOverlayPanel("GameOverPanel", safeGo.transform, art.uiPanelDark, new Vector2(334f, 526f));
+            // ===== GAME OVER PANEL (P0.1 Next Goal Spotlight + Run Delta + P3.1 Share Card) =====
+            var goPanel = CreateOverlayPanel("GameOverPanel", safeGo.transform, art.uiPanelDark, new Vector2(338f, 576f));
             var goCard = goPanel.transform.GetChild(0);
-            CreateText("GoTitle", goCard, "GAME OVER", 23, ColHazardRed, new Vector2(0.5f, 0.925f), new Vector2(284f, 34f));
+            var goTitleTxt = CreateText("GoTitle", goCard, "GAME OVER", 21, ColHazardRed, new Vector2(0.5f, 0.942f), new Vector2(290f, 30f));
 
-            var goNewBestRoot = CreateRect("GoNewBest", goCard, new Vector2(0.5f, 0.852f), new Vector2(0.5f, 0.852f), Vector2.zero, Vector2.zero);
-            ((RectTransform)goNewBestRoot.transform).sizeDelta = new Vector2(224f, 24f);
-            var nbIconL = CreateImage("NbIconL", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.11f, 0.5f), new Vector2(16f, 16f));
+            var goNewBestRoot = CreateRect("GoNewBest", goCard, new Vector2(0.5f, 0.884f), new Vector2(0.5f, 0.884f), Vector2.zero, Vector2.zero);
+            ((RectTransform)goNewBestRoot.transform).sizeDelta = new Vector2(224f, 22f);
+            var nbIconL = CreateImage("NbIconL", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.11f, 0.5f), new Vector2(14f, 14f));
             nbIconL.preserveAspect = true;
-            CreateText("NbText", goNewBestRoot.transform, "NEW BEST!", 13.5f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(150f, 22f));
-            var nbIconR = CreateImage("NbIconR", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.89f, 0.5f), new Vector2(16f, 16f));
+            CreateText("NbText", goNewBestRoot.transform, "NEW BEST!", 12.5f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(150f, 20f));
+            var nbIconR = CreateImage("NbIconR", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.89f, 0.5f), new Vector2(14f, 14f));
             nbIconR.preserveAspect = true;
             goNewBestRoot.SetActive(false);
 
+            var goDeltaTxt = CreateText("GoDeltaText", goCard, "", 9.5f, ColCyan, new Vector2(0.5f, 0.884f), new Vector2(260f, 18f));
+            goDeltaTxt.gameObject.SetActive(false);
+
             var goStatRowRects = new RectTransform[6];
-            var goDepth = CreateStatRow(goCard, "RowDepth", 0.764f, art.uiIconDepth, "FINAL DEPTH", "0 m", 15.5f, ColUiLight, out goStatRowRects[0], out _);
-            var goBest = CreateStatRow(goCard, "RowBest", 0.688f, art.uiIconTrophy, "BEST DEPTH", "0 m", 13.5f, ColCyan, out goStatRowRects[1], out _);
+            var goDepth = CreateStatRow(goCard, "RowDepth", 0.816f, art.uiIconDepth, "FINAL DEPTH", "0 m", 14.5f, ColUiLight, out goStatRowRects[0], out _);
+            var goBest = CreateStatRow(goCard, "RowBest", 0.752f, art.uiIconTrophy, "BEST DEPTH", "0 m", 13f, ColCyan, out goStatRowRects[1], out _);
 
             // Coins row with compact reward bonus beside collected coins
-            var goCoinsRow = CreateRect("RowCoins", goCard, new Vector2(0.5f, 0.612f), new Vector2(0.5f, 0.612f), Vector2.zero, Vector2.zero);
+            var goCoinsRow = CreateRect("RowCoins", goCard, new Vector2(0.5f, 0.688f), new Vector2(0.5f, 0.688f), Vector2.zero, Vector2.zero);
             goStatRowRects[2] = (RectTransform)goCoinsRow.transform;
-            goStatRowRects[2].sizeDelta = new Vector2(296f, 34f);
+            goStatRowRects[2].sizeDelta = new Vector2(300f, 30f);
             var goCoinsBg = goCoinsRow.AddComponent<UnityEngine.UI.Image>();
             goCoinsBg.color = ColRowBg;
             goCoinsBg.raycastTarget = false;
-            var goCoinsIcon = CreateImage("Icon", goCoinsRow.transform, art.uiIconCoin, new Vector2(0.055f, 0.5f), new Vector2(16f, 16f));
+            var goCoinsIcon = CreateImage("Icon", goCoinsRow.transform, art.uiIconCoin, new Vector2(0.055f, 0.5f), new Vector2(15f, 15f));
             goCoinsIcon.preserveAspect = true;
-            CreateText("Label", goCoinsRow.transform, "COINS", 10.5f, ColMuted, new Vector2(0.25f, 0.5f), new Vector2(92f, 22f), TMPro.TextAlignmentOptions.Left);
-            var goCoins = CreateText("GoCoinsVal", goCoinsRow.transform, "0", 13.5f, ColGold, new Vector2(0.54f, 0.5f), new Vector2(64f, 24f), TMPro.TextAlignmentOptions.Right);
-            var goBonus = CreateText("GoBonusVal", goCoinsRow.transform, "+0", 10.5f, ColEmber, new Vector2(0.815f, 0.5f), new Vector2(96f, 22f), TMPro.TextAlignmentOptions.Right);
+            CreateText("Label", goCoinsRow.transform, "COINS", 10f, ColMuted, new Vector2(0.25f, 0.5f), new Vector2(92f, 20f), TMPro.TextAlignmentOptions.Left);
+            var goCoins = CreateText("GoCoinsVal", goCoinsRow.transform, "0", 13f, ColGold, new Vector2(0.54f, 0.5f), new Vector2(64f, 22f), TMPro.TextAlignmentOptions.Right);
+            var goBonus = CreateText("GoBonusVal", goCoinsRow.transform, "+0", 9.8f, ColEmber, new Vector2(0.815f, 0.5f), new Vector2(96f, 20f), TMPro.TextAlignmentOptions.Right);
 
-            var goEnemies = CreateStatRow(goCard, "RowEnemies", 0.536f, art.uiIconSkull, "ENEMIES", "0", 13.5f, ColScarfRed, out goStatRowRects[3], out _);
-            var goStomps = CreateStatRow(goCard, "RowStomps", 0.460f, art.uiStompReady, "STOMP KILLS", "0", 13.5f, ColCyan, out goStatRowRects[4], out _);
-            var goBiome = CreateStatRow(goCard, "RowBiome", 0.384f, art.uiIconDepth, "BIOME", "FORGOTTEN CAVERNS", 10.5f, ColCyan, out goStatRowRects[5], out var goBiomeIcon);
+            var goEnemies = CreateStatRow(goCard, "RowEnemies", 0.624f, art.uiIconSkull, "ENEMIES", "0", 13f, ColScarfRed, out goStatRowRects[3], out _);
+            var goStomps = CreateStatRow(goCard, "RowStomps", 0.560f, art.uiStompReady, "STOMP KILLS", "0", 13f, ColCyan, out goStatRowRects[4], out _);
+            var goBiome = CreateStatRow(goCard, "RowBiome", 0.496f, art.uiIconDepth, "BIOME", "FORGOTTEN CAVERNS", 10f, ColCyan, out goStatRowRects[5], out var goBiomeIcon);
 
-            var goRewardBreakdown = CreateText("GoRewardBreakdown", goCard, "", 8.5f, ColGold, new Vector2(0.5f, 0.312f), new Vector2(304f, 24f), TMPro.TextAlignmentOptions.Center, true);
+            // Shrink stat row height slightly to 30px for clean breathing room around Next Goal Spotlight
+            for (int r = 0; r < goStatRowRects.Length; r++)
+                if (goStatRowRects[r] != null) goStatRowRects[r].sizeDelta = new Vector2(300f, 30f);
+
+            var goRewardBreakdown = CreateText("GoRewardBreakdown", goCard, "", 8.2f, ColGold, new Vector2(0.5f, 0.438f), new Vector2(308f, 20f), TMPro.TextAlignmentOptions.Center, true);
             goRewardBreakdown.gameObject.SetActive(false);
 
-            var retryBtn = CreateButton("RetryButton", goCard, art.uiButtonPrimary, "RETRY", 16, ColUiLight, new Vector2(0.5f, 0.205f), new Vector2(228f, 48f), art.uiIconRetry, 18f);
-            var goMenuBtn = CreateButton("GoMenuButton", goCard, art.uiButtonSecondary, "MAIN MENU", 13.5f, ColUiLight, new Vector2(0.5f, 0.092f), new Vector2(204f, 40f));
+            // P0.1 Next Goal Spotlight Card
+            var goNextGoalCard = CreateNineSlice("GoNextGoalCard", goCard, art.uiPanelHighlight, new Vector2(0.5f, 0.326f), new Vector2(306f, 82f));
+            var goNextGoalHeader = CreateText("NextGoalHeader", goNextGoalCard.transform, "NEXT GOAL", 9.2f, ColGold, new Vector2(0.345f, 0.71f), new Vector2(178f, 18f), TMPro.TextAlignmentOptions.Left);
+            var goNextGoalDetail = CreateText("NextGoalDetail", goNextGoalCard.transform, "COIN MAGNET (45 G)", 9.0f, ColUiLight, new Vector2(0.345f, 0.44f), new Vector2(178f, 22f), TMPro.TextAlignmentOptions.Left, true);
+            var goNextGoalBarRoot = CreateImage("NextGoalBarFrame", goNextGoalCard.transform, art.uiBarFrame, new Vector2(0.325f, 0.21f), new Vector2(166f, 10f));
+            var goNextGoalBarFill = CreateImage("NextGoalBarFill", goNextGoalBarRoot.transform, art.uiBarFillGold, new Vector2(0.5f, 0.5f), new Vector2(162f, 6f));
+            goNextGoalBarFill.type = UnityEngine.UI.Image.Type.Filled;
+            goNextGoalBarFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+            var goNextGoalActBtn = CreateButton("NextGoalActionBtn", goNextGoalCard.transform, art.uiButtonPrimary, "UPGRADES", 8.8f, ColUiLight, new Vector2(0.800f, 0.50f), new Vector2(100f, 40f));
+
+            var retryBtn = CreateButton("RetryButton", goCard, art.uiButtonPrimary, "RETRY", 15, ColUiLight, new Vector2(0.355f, 0.175f), new Vector2(194f, 44f), art.uiIconRetry, 16f);
+            var shareCardBtn = CreateButton("ShareCardButton", goCard, art.uiButtonSecondary, "SHARE", 11.5f, ColCyan, new Vector2(0.805f, 0.175f), new Vector2(98f, 44f));
+            var goMenuBtn = CreateButton("GoMenuButton", goCard, art.uiButtonSecondary, "MAIN MENU", 12.5f, ColUiLight, new Vector2(0.5f, 0.072f), new Vector2(204f, 36f));
             goPanel.SetActive(false);
 
             // ===== WEAPONS MASTERY PANEL =====
@@ -1770,12 +2287,19 @@ namespace HellFall.Editor
             var statsTabAchievementsBtn = CreateButton("StatsTabAchievements", stCard, art.uiButtonSecondary, "GOALS", 11f, ColMuted, new Vector2(0.725f, 0.865f), new Vector2(146f, 32f));
 
             var statsRecordsView = CreateRect("StatsRecordsView", stCard, new Vector2(0.5f, 0.478f), new Vector2(0.5f, 0.478f), Vector2.zero, Vector2.zero);
-            ((RectTransform)statsRecordsView.transform).sizeDelta = new Vector2(310f, 346f);
-            var statsInsetBg = statsRecordsView.AddComponent<UnityEngine.UI.Image>();
+            ((RectTransform)statsRecordsView.transform).sizeDelta = new Vector2(314f, 350f);
+
+            var careerBox = CreateRect("CareerBox", statsRecordsView.transform, new Vector2(0.5f, 0.745f), new Vector2(0.5f, 0.745f), Vector2.zero, Vector2.zero);
+            ((RectTransform)careerBox.transform).sizeDelta = new Vector2(310f, 168f);
+            var statsInsetBg = careerBox.AddComponent<UnityEngine.UI.Image>();
             statsInsetBg.color = ColRowBg;
             statsInsetBg.raycastTarget = false;
-            var statsBody = CreateText("StatsBody", statsRecordsView.transform, "", 11f, ColUiLight, new Vector2(0.5f, 0.5f), new Vector2(296f, 330f), TMPro.TextAlignmentOptions.Center, true);
-            statsBody.lineSpacing = 18f;
+            var statsBody = CreateText("StatsBody", careerBox.transform, "", 9.2f, ColUiLight, new Vector2(0.5f, 0.5f), new Vector2(296f, 154f), TMPro.TextAlignmentOptions.Center, true);
+            statsBody.lineSpacing = 14f;
+
+            var topRunsBox = CreateNineSlice("TopRunsBox", statsRecordsView.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.245f), new Vector2(310f, 166f));
+            var statsTopRunsTxt = CreateText("StatsTopRunsText", topRunsBox.transform, "TOP 5 ENDLESS RUNS\nCOMPLETE A RUN TO RECORD HISTORY", 9.0f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(290f, 146f), TMPro.TextAlignmentOptions.Center, true);
+            statsTopRunsTxt.lineSpacing = 12f;
 
             var statsAchievementsView = CreateScrollView("StatsAchievementsView", stCard, new Vector2(0.5f, 0.478f), new Vector2(318f, 350f), out var achContent, 8f);
             var achRowList = new List<AchievementRowRefs>();
@@ -1821,6 +2345,109 @@ namespace HellFall.Editor
             var tutStartBtn = CreateButton("TutStartBtn", tCard, art.uiButtonPrimary, "DROP IN!", 15, ColUiLight, new Vector2(0.5f, 0.10f), new Vector2(204f, 44f), art.uiIconPlay, 17f);
             tutorialPanel.SetActive(false);
 
+            // ===== DESCENT BOON DRAFT PANEL (P1.2: 3-Choice Synergy Drafts) =====
+            var boonPanel = CreateOverlayPanel("BoonDraftPanel", safeGo.transform, art.uiPanelDark, new Vector2(338f, 496f));
+            var bCard = boonPanel.transform.GetChild(0);
+            CreateText("BoonTitle", bCard, "CHOOSE A BOON", 18.5f, ColGold, new Vector2(0.5f, 0.922f), new Vector2(294f, 28f));
+            CreateText("BoonSub", bCard, "RUN-ONLY SYNERGY - TAP TO CLAIM", 9.0f, ColCyan, new Vector2(0.5f, 0.858f), new Vector2(294f, 18f));
+
+            var boonCardRefs = new BoonCardRefs[3];
+            float[] boonYs = { 0.675f, 0.430f, 0.185f };
+            for (int i = 0; i < 3; i++)
+            {
+                var slot = CreateNineSlice($"BoonOption_{i}", bCard, art.uiPanelHighlight, new Vector2(0.5f, boonYs[i]), new Vector2(304f, 108f));
+                var frameImg = slot.GetComponent<UnityEngine.UI.Image>();
+                frameImg.raycastTarget = true;
+                var btn = slot.AddComponent<UnityEngine.UI.Button>();
+                btn.targetGraphic = frameImg;
+                slot.AddComponent<UIButtonFeedback>();
+
+                var tagTxt = CreateText("Tag", slot.transform, "[STOMP]", 8.6f, ColCyan, new Vector2(0.225f, 0.74f), new Vector2(96f, 18f), TMPro.TextAlignmentOptions.Left);
+                var titleTxt = CreateText("Title", slot.transform, "SHOCKWAVE BOOTS", 11.2f, ColGold, new Vector2(0.635f, 0.74f), new Vector2(178f, 20f), TMPro.TextAlignmentOptions.Right);
+                var descTxt = CreateText("Desc", slot.transform, "STOMP FIRES 4 HORIZONTAL SHARDS", 9.4f, ColUiLight, new Vector2(0.50f, 0.34f), new Vector2(268f, 46f), TMPro.TextAlignmentOptions.Center, true);
+                descTxt.lineSpacing = 8f;
+
+                boonCardRefs[i] = new BoonCardRefs
+                {
+                    cardRoot = slot,
+                    selectButton = btn,
+                    cardFrame = frameImg,
+                    tagText = tagTxt,
+                    titleText = titleTxt,
+                    descText = descTxt
+                };
+            }
+            boonPanel.SetActive(false);
+
+            // ===== DAILY HUB PANEL (P2.1 Daily Bounties + P2.2 Daily Seeded Descent) =====
+            var dailyPanel = CreateOverlayPanel("DailyHubPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 548f));
+            var dCard = dailyPanel.transform.GetChild(0);
+            CreateText("DailyTitle", dCard, "DAILY HUB", 18f, ColGold, new Vector2(0.5f, 0.940f), new Vector2(260f, 28f));
+
+            var dailyTabRunBtn = CreateButton("DailyTabRun", dCard, art.uiButtonPrimary, "DAILY RUN", 10.5f, ColGold, new Vector2(0.275f, 0.862f), new Vector2(148f, 32f));
+            var dailyTabBountiesBtn = CreateButton("DailyTabBounties", dCard, art.uiButtonSecondary, "BOUNTIES", 10.5f, ColMuted, new Vector2(0.725f, 0.862f), new Vector2(148f, 32f));
+
+            // Tab 0: Daily Seeded Descent View
+            var dailyRunView = CreateRect("DailyRunView", dCard, new Vector2(0.5f, 0.482f), new Vector2(0.5f, 0.482f), Vector2.zero, Vector2.zero);
+            ((RectTransform)dailyRunView.transform).sizeDelta = new Vector2(314f, 356f);
+
+            var dailyDateSeedTxt = CreateText("DailyDateSeed", dailyRunView.transform, "TODAY - SEED #0000", 9.2f, ColMuted, new Vector2(0.5f, 0.935f), new Vector2(300f, 18f));
+            var mutBox = CreateNineSlice("MutatorCard", dailyRunView.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.725f), new Vector2(304f, 108f));
+            CreateText("MutHeader", mutBox.transform, "TODAY'S MUTATOR", 8.5f, ColMuted, new Vector2(0.5f, 0.82f), new Vector2(260f, 16f));
+            var dailyMutNameTxt = CreateText("MutName", mutBox.transform, "STOMP FRENZY", 14.5f, ColCyan, new Vector2(0.5f, 0.56f), new Vector2(284f, 24f));
+            var dailyMutRuleTxt = CreateText("MutRule", mutBox.transform, "0.7s STOMP CD - 2x STOMP GOLD", 9.4f, ColUiLight, new Vector2(0.5f, 0.25f), new Vector2(284f, 32f), TMPro.TextAlignmentOptions.Center, true);
+
+            var dailyBestAttTxt = CreateText("DailyBestAttempts", dailyRunView.transform, "TODAY BEST: 0 m - OFFICIAL RUNS: 3/3", 9.2f, ColGold, new Vector2(0.5f, 0.525f), new Vector2(304f, 20f));
+
+            var tierPills = new DailyTierPillRefs[3];
+            float[] tierXs = { 0.175f, 0.500f, 0.825f };
+            for (int t = 0; t < 3; t++)
+            {
+                var pGo = CreateNineSlice($"DailyTier_{t}", dailyRunView.transform, art.uiPanelDark, new Vector2(tierXs[t], 0.365f), new Vector2(96f, 62f));
+                var pFrame = pGo.GetComponent<UnityEngine.UI.Image>();
+                var pLbl = CreateText("TierLbl", pGo.transform, "BRONZE 300m", 8.2f, ColUiLight, new Vector2(0.5f, 0.68f), new Vector2(90f, 20f));
+                var pStatus = CreateText("TierStatus", pGo.transform, "+40 G", 9.5f, ColGold, new Vector2(0.5f, 0.30f), new Vector2(90f, 20f));
+                tierPills[t] = new DailyTierPillRefs { frame = pFrame, labelText = pLbl, statusText = pStatus };
+            }
+
+            var dailyPlayBtn = CreateButton("DailyPlayBtn", dailyRunView.transform, art.uiButtonPrimary, "DROP DAILY!", 15.5f, ColUiLight, new Vector2(0.5f, 0.135f), new Vector2(240f, 48f), art.uiIconPlay, 17f);
+
+            // Tab 1: 3 Daily Bounties View
+            var dailyBountiesView = CreateRect("DailyBountiesView", dCard, new Vector2(0.5f, 0.482f), new Vector2(0.5f, 0.482f), Vector2.zero, Vector2.zero);
+            ((RectTransform)dailyBountiesView.transform).sizeDelta = new Vector2(314f, 356f);
+
+            var bountyRowRefs = new BountyRowRefs[3];
+            float[] bountyYs = { 0.825f, 0.555f, 0.285f };
+            for (int i = 0; i < 3; i++)
+            {
+                var bRow = CreateNineSlice($"BountyRow_{i}", dailyBountiesView.transform, art.uiPanelDark, new Vector2(0.5f, bountyYs[i]), new Vector2(306f, 86f));
+                var bFrame = bRow.GetComponent<UnityEngine.UI.Image>();
+                var bTitle = CreateText("Title", bRow.transform, "GOLD HARVEST", 10.2f, ColGold, new Vector2(0.39f, 0.74f), new Vector2(198f, 18f), TMPro.TextAlignmentOptions.Left);
+                var bReward = CreateText("Reward", bRow.transform, "+35G", 10.2f, ColGold, new Vector2(0.83f, 0.74f), new Vector2(74f, 18f), TMPro.TextAlignmentOptions.Right);
+                var bDesc = CreateText("Desc", bRow.transform, "COLLECT 35 COINS ACROSS RUNS", 8.4f, ColUiLight, new Vector2(0.50f, 0.48f), new Vector2(274f, 22f), TMPro.TextAlignmentOptions.Left, true);
+                var bBarFrame = CreateImage("BarFrame", bRow.transform, art.uiBarFrame, new Vector2(0.37f, 0.22f), new Vector2(184f, 10f));
+                var bBarFill = CreateImage("BarFill", bBarFrame.transform, art.uiBarFillGold, new Vector2(0.5f, 0.5f), new Vector2(180f, 6f));
+                bBarFill.type = UnityEngine.UI.Image.Type.Filled;
+                bBarFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+                var bProg = CreateText("Prog", bRow.transform, "0/35", 8.8f, ColMuted, new Vector2(0.83f, 0.22f), new Vector2(74f, 16f), TMPro.TextAlignmentOptions.Right);
+
+                bountyRowRefs[i] = new BountyRowRefs
+                {
+                    cardFrame = bFrame,
+                    titleText = bTitle,
+                    descText = bDesc,
+                    progressFill = bBarFill,
+                    progressText = bProg,
+                    rewardText = bReward
+                };
+            }
+            var chestPill = CreateNineSlice("BountyChestPill", dailyBountiesView.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.068f), new Vector2(306f, 40f));
+            var bountyChestTxt = CreateText("BountyChestText", chestPill.transform, "COMPLETE ALL 3 BOUNTIES (0/3) -> +100 G", 8.8f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(292f, 22f));
+            dailyBountiesView.SetActive(false);
+
+            var dailyCloseBtn = CreateButton("CloseButton", dCard, art.uiButtonSecondary, "BACK", 13.5f, ColUiLight, new Vector2(0.5f, 0.068f), new Vector2(156f, 38f));
+            dailyPanel.SetActive(false);
+
             // ===== ACHIEVEMENT & AVATAR UNLOCK TOAST BANNER (Top-Center inside SafeAreaRoot) =====
             var toastGo = CreateNineSlice("AchievementToast", safeGo.transform, art.uiPanelHighlight, new Vector2(0.5f, 1f), new Vector2(328f, 64f));
             var toastRt = (RectTransform)toastGo.transform;
@@ -1859,6 +2486,8 @@ namespace HellFall.Editor
             uiSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
             uiSo.FindProperty("statsPanel").objectReferenceValue = statsPanel;
             uiSo.FindProperty("tutorialPanel").objectReferenceValue = tutorialPanel;
+            uiSo.FindProperty("boonDraftPanel").objectReferenceValue = boonPanel;
+            uiSo.FindProperty("dailyHubPanel").objectReferenceValue = dailyPanel;
 
             uiSo.FindProperty("screenFadeOverlay").objectReferenceValue = fadeImg;
             uiSo.FindProperty("damageFlashOverlay").objectReferenceValue = dmgFlashImg;
@@ -1881,6 +2510,8 @@ namespace HellFall.Editor
             uiSo.FindProperty("skinActionButton").objectReferenceValue = skinActBtn;
             uiSo.FindProperty("skinNameLabel").objectReferenceValue = skinActBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("tutorialOpenButton").objectReferenceValue = howToBtn;
+            uiSo.FindProperty("dailyMenuButton").objectReferenceValue = dailyBtn;
+            uiSo.FindProperty("dailyNotifyDot").objectReferenceValue = dailyNotifyDot;
             uiSo.FindProperty("loadoutMenuButton").objectReferenceValue = loadoutBtn;
             uiSo.FindProperty("loadoutNotifyDot").objectReferenceValue = loadoutNotifyDot;
             uiSo.FindProperty("tutorialMoveLine").objectReferenceValue = tutMoveTxt;
@@ -1920,10 +2551,14 @@ namespace HellFall.Editor
             uiSo.FindProperty("touchStompButton").objectReferenceValue = touchStompComp;
             uiSo.FindProperty("biomeBanner").objectReferenceValue = banner;
             uiSo.FindProperty("biomeBannerText").objectReferenceValue = bannerTxt;
+            uiSo.FindProperty("bossBarRoot").objectReferenceValue = bossBarRoot;
+            uiSo.FindProperty("bossNameText").objectReferenceValue = bossNameTxt;
+            uiSo.FindProperty("bossHealthFill").objectReferenceValue = bossHealthFill;
 
             uiSo.FindProperty("pauseBiomeText").objectReferenceValue = pauseBiomeTxt;
             uiSo.FindProperty("pauseDepthText").objectReferenceValue = pauseDepthTxt;
             uiSo.FindProperty("pauseCoinsText").objectReferenceValue = pauseCoinsTxt;
+            uiSo.FindProperty("pauseBoonsText").objectReferenceValue = pauseBoonsTxt;
             uiSo.FindProperty("resumeButton").objectReferenceValue = resumeBtn;
             uiSo.FindProperty("pauseSettingsButton").objectReferenceValue = pauseSettingsBtn;
             uiSo.FindProperty("pauseRestartButton").objectReferenceValue = pauseRestartBtn;
@@ -1937,6 +2572,8 @@ namespace HellFall.Editor
             uiSo.FindProperty("goDepthText").objectReferenceValue = goDepth;
             uiSo.FindProperty("goBestDepthText").objectReferenceValue = goBest;
             uiSo.FindProperty("goNewBestBadge").objectReferenceValue = goNewBestRoot;
+            uiSo.FindProperty("goTitleText").objectReferenceValue = goTitleTxt;
+            uiSo.FindProperty("goDeltaText").objectReferenceValue = goDeltaTxt;
             uiSo.FindProperty("goCoinsText").objectReferenceValue = goCoins;
             uiSo.FindProperty("goBonusCoinsText").objectReferenceValue = goBonus;
             uiSo.FindProperty("goRewardBreakdownText").objectReferenceValue = goRewardBreakdown;
@@ -1944,8 +2581,66 @@ namespace HellFall.Editor
             uiSo.FindProperty("goStompsText").objectReferenceValue = goStomps;
             uiSo.FindProperty("goBiomeText").objectReferenceValue = goBiome;
             uiSo.FindProperty("goBiomeIcon").objectReferenceValue = goBiomeIcon;
+            uiSo.FindProperty("goNextGoalCard").objectReferenceValue = goNextGoalCard;
+            uiSo.FindProperty("goNextGoalHeader").objectReferenceValue = goNextGoalHeader;
+            uiSo.FindProperty("goNextGoalDetail").objectReferenceValue = goNextGoalDetail;
+            uiSo.FindProperty("goNextGoalBarRoot").objectReferenceValue = goNextGoalBarRoot.gameObject;
+            uiSo.FindProperty("goNextGoalBarFill").objectReferenceValue = goNextGoalBarFill;
+            uiSo.FindProperty("goNextGoalActionBtn").objectReferenceValue = goNextGoalActBtn;
+            uiSo.FindProperty("goNextGoalActionLabel").objectReferenceValue = goNextGoalActBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("retryButton").objectReferenceValue = retryBtn;
+            uiSo.FindProperty("shareCardButton").objectReferenceValue = shareCardBtn;
+            uiSo.FindProperty("shareCardLabel").objectReferenceValue = shareCardBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("goMenuButton").objectReferenceValue = goMenuBtn;
+
+            uiSo.FindProperty("dailyCloseButton").objectReferenceValue = dailyCloseBtn;
+            uiSo.FindProperty("dailyTabRunBtn").objectReferenceValue = dailyTabRunBtn;
+            uiSo.FindProperty("dailyTabBountiesBtn").objectReferenceValue = dailyTabBountiesBtn;
+            uiSo.FindProperty("dailyRunView").objectReferenceValue = dailyRunView;
+            uiSo.FindProperty("dailyBountiesView").objectReferenceValue = dailyBountiesView;
+            uiSo.FindProperty("dailyDateSeedText").objectReferenceValue = dailyDateSeedTxt;
+            uiSo.FindProperty("dailyMutatorNameText").objectReferenceValue = dailyMutNameTxt;
+            uiSo.FindProperty("dailyMutatorRuleText").objectReferenceValue = dailyMutRuleTxt;
+            uiSo.FindProperty("dailyBestAndAttemptsText").objectReferenceValue = dailyBestAttTxt;
+            uiSo.FindProperty("dailyPlayButton").objectReferenceValue = dailyPlayBtn;
+            uiSo.FindProperty("dailyPlayLabel").objectReferenceValue = dailyPlayBtn.GetComponentInChildren<TMPro.TMP_Text>();
+            uiSo.FindProperty("bountyChestText").objectReferenceValue = bountyChestTxt;
+
+            var bcProp = uiSo.FindProperty("boonCards");
+            bcProp.arraySize = boonCardRefs.Length;
+            for (int i = 0; i < boonCardRefs.Length; i++)
+            {
+                var el = bcProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("cardRoot").objectReferenceValue = boonCardRefs[i].cardRoot;
+                el.FindPropertyRelative("selectButton").objectReferenceValue = boonCardRefs[i].selectButton;
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = boonCardRefs[i].cardFrame;
+                el.FindPropertyRelative("tagText").objectReferenceValue = boonCardRefs[i].tagText;
+                el.FindPropertyRelative("titleText").objectReferenceValue = boonCardRefs[i].titleText;
+                el.FindPropertyRelative("descText").objectReferenceValue = boonCardRefs[i].descText;
+            }
+
+            var dtProp = uiSo.FindProperty("dailyTierPills");
+            dtProp.arraySize = tierPills.Length;
+            for (int i = 0; i < tierPills.Length; i++)
+            {
+                var el = dtProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("frame").objectReferenceValue = tierPills[i].frame;
+                el.FindPropertyRelative("labelText").objectReferenceValue = tierPills[i].labelText;
+                el.FindPropertyRelative("statusText").objectReferenceValue = tierPills[i].statusText;
+            }
+
+            var brProp = uiSo.FindProperty("bountyRows");
+            brProp.arraySize = bountyRowRefs.Length;
+            for (int i = 0; i < bountyRowRefs.Length; i++)
+            {
+                var el = brProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = bountyRowRefs[i].cardFrame;
+                el.FindPropertyRelative("titleText").objectReferenceValue = bountyRowRefs[i].titleText;
+                el.FindPropertyRelative("descText").objectReferenceValue = bountyRowRefs[i].descText;
+                el.FindPropertyRelative("progressFill").objectReferenceValue = bountyRowRefs[i].progressFill;
+                el.FindPropertyRelative("progressText").objectReferenceValue = bountyRowRefs[i].progressText;
+                el.FindPropertyRelative("rewardText").objectReferenceValue = bountyRowRefs[i].rewardText;
+            }
 
             uiSo.FindProperty("weaponsCloseButton").objectReferenceValue = wCloseBtn;
             uiSo.FindProperty("weaponsCoinsText").objectReferenceValue = weaponsCoinsTxt;
@@ -1995,6 +2690,7 @@ namespace HellFall.Editor
             uiSo.FindProperty("statsRecordsView").objectReferenceValue = statsRecordsView;
             uiSo.FindProperty("statsAchievementsView").objectReferenceValue = statsAchievementsView;
             uiSo.FindProperty("statsBodyText").objectReferenceValue = statsBody;
+            uiSo.FindProperty("statsTopRunsText").objectReferenceValue = statsTopRunsTxt;
 
             var wcProp = uiSo.FindProperty("weaponCards");
             wcProp.arraySize = wpnCardRefs.Length;

@@ -59,31 +59,42 @@ namespace HellFall
             _lastSingleRockLane = -1;
         }
 
-        private float ResolveFallingHazardX(float authoredX, float signX, int fallingCountInSegment)
+        private float ResolveFallingHazardX(float authoredX, float signX, int fallingCountInSegment, IGeneratorRng rng)
         {
             if (fallingCountInSegment <= 1)
             {
                 // Spread standalone falling rocks/ice across Left, Center, and Right lanes without repeating the same lane twice
-                int lane = Random.Range(0, 3);
+                int lane = rng.Range(0, 3);
                 if (lane == _lastSingleRockLane)
-                    lane = (lane + Random.Range(1, 3)) % 3;
+                    lane = (lane + rng.Range(1, 3)) % 3;
                 _lastSingleRockLane = lane;
 
                 return lane switch
                 {
-                    0 => Random.Range(-2.8f, -1.5f),
-                    1 => Random.Range(-0.75f, 0.75f),
-                    _ => Random.Range(1.5f, 2.8f)
+                    0 => rng.Range(-2.8f, -1.5f),
+                    1 => rng.Range(-0.75f, 0.75f),
+                    _ => rng.Range(1.5f, 2.8f)
                 };
             }
 
             float mirrored = authoredX * signX;
-            return Mathf.Clamp(mirrored + Random.Range(-0.45f, 0.45f), -3.1f, 3.1f);
+            return Mathf.Clamp(mirrored + rng.Range(-0.45f, 0.45f), -3.1f, 3.1f);
         }
 
-        public void SpawnSegment(LevelSegmentConfig cfg, float topY, BiomeType biomeType, BiomeConfig biomeCfg, DifficultyBand band, bool mirrorX = false)
+        public void SpawnSegment(
+            LevelSegmentConfig cfg,
+            float topY,
+            BiomeType biomeType,
+            BiomeConfig biomeCfg,
+            DifficultyBand band,
+            bool mirrorX = false,
+            IGeneratorRng rng = null)
         {
             if (cfg == null || PoolManager.Instance == null || GameManager.Instance?.Art == null) return;
+            var r = rng ?? UnityGeneratorRng.Shared;
+            var boonMods = GameManager.Instance != null ? GameManager.Instance.ActiveBoonModifiers : RunBoonModifiers.Default;
+            float hazSpeedMult = band.hazardSpeedMultiplier * Mathf.Max(0.5f, boonMods.HazardSpeedMultiplier);
+            float enemyMult = band.enemySpawnMultiplier * Mathf.Max(0.5f, boonMods.EnemySpawnMultiplier);
 
             float signX = mirrorX ? -1f : 1f;
             var artSet = GameManager.Instance.Art.GetBiome(biomeType);
@@ -105,7 +116,7 @@ namespace HellFall
                         var hz = PoolManager.Instance.Spawn<HazardController>("HAZ_Generic", pos, Quaternion.identity);
                         if (hz != null)
                         {
-                            hz.Initialize(HazardType.MovingPlatform, p.moveRange * 2f, 3f, Random.Range(0f, 3f), false, band.hazardSpeedMultiplier);
+                            hz.Initialize(HazardType.MovingPlatform, p.moveRange * 2f, 3f, r.Range(0f, 3f), false, hazSpeedMult);
                             Track(seg, hz.gameObject);
                         }
                         continue;
@@ -178,7 +189,7 @@ namespace HellFall
 
                     bool isFalling = resolved == HazardType.FallingRock || resolved == HazardType.FallingIce;
                     float spawnX = isFalling
-                        ? ResolveFallingHazardX(h.localPos.x, signX, fallingCount)
+                        ? ResolveFallingHazardX(h.localPos.x, signX, fallingCount, r)
                         : h.localPos.x * signX;
                     bool resolvedFlip = mirrorX ? !h.flipSide : h.flipSide;
 
@@ -186,7 +197,7 @@ namespace HellFall
                     var hz = PoolManager.Instance.Spawn<HazardController>("HAZ_Generic", pos, Quaternion.identity);
                     if (hz != null)
                     {
-                        hz.Initialize(resolved, h.spanUnits, h.cycleSeconds, h.phaseOffset, resolvedFlip, band.hazardSpeedMultiplier);
+                        hz.Initialize(resolved, h.spanUnits, h.cycleSeconds, h.phaseOffset, resolvedFlip, hazSpeedMult);
                         Track(seg, hz.gameObject);
                     }
                 }
@@ -195,14 +206,32 @@ namespace HellFall
             // 4. Enemies
             if (cfg.enemies != null && EnemySpawner.Instance != null)
             {
+                bool goldenAssigned = false;
                 for (int i = 0; i < cfg.enemies.Length; i++)
                 {
                     var e = cfg.enemies[i];
-                    float chance = Mathf.Clamp01(e.spawnChance * band.enemySpawnMultiplier);
-                    if (Random.value > chance) continue;
+                    float chance = Mathf.Clamp01(e.spawnChance * enemyMult);
+                    if (r.Value() > chance) continue;
+
+                    bool makeGolden = false;
+                    if (cfg.spawnGoldenEnemy && !goldenAssigned)
+                    {
+                        makeGolden = true;
+                        goldenAssigned = true;
+                    }
+                    else if (boonMods.CoinMultiplier >= 1.55f && r.Value() < 0.16f)
+                    {
+                        makeGolden = true;
+                    }
 
                     Vector3 pos = new Vector3(e.localPos.x * signX, topY + e.localPos.y, 0f);
-                    var spawned = EnemySpawner.Instance.Spawn(e.enemyType, pos, e.allowBiomeSubstitution ? biomeCfg : null, band);
+                    var spawned = EnemySpawner.Instance.Spawn(
+                        e.enemyType,
+                        pos,
+                        e.allowBiomeSubstitution && !makeGolden ? biomeCfg : null,
+                        band,
+                        r,
+                        makeGolden);
                     if (spawned != null) Track(seg, spawned.gameObject);
                 }
             }
@@ -213,7 +242,7 @@ namespace HellFall
                 for (int i = 0; i < cfg.pickups.Length; i++)
                 {
                     var pk = cfg.pickups[i];
-                    if (Random.value > pk.spawnChance) continue;
+                    if (r.Value() > pk.spawnChance) continue;
                     Vector3 pos = new Vector3(pk.localPos.x * signX, topY + pk.localPos.y, 0f);
                     var spawned = PickupManager.Instance.SpawnPickup(pk.pickupType, pos);
                     if (spawned != null) Track(seg, spawned.gameObject);

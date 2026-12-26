@@ -134,13 +134,320 @@ namespace HellFall
             return cfg.IsAchievementUnlocked(save);
         }
 
-        public string GetUpgradeLockHint(UpgradeType type)
+        public string GetUpgradeLockHint(UpgradeType type, HellFallSaveData saveOverride = null)
         {
             var cfg = catalog != null ? catalog.GetUpgrade(type) : null;
             if (cfg == null || string.IsNullOrEmpty(cfg.requiredAchievementId)) return string.Empty;
-            if (!string.IsNullOrEmpty(cfg.unlockRequirementHint)) return cfg.unlockRequirementHint;
+            var save = saveOverride ?? SaveSystem.Data;
             var ach = catalog.GetAchievement(cfg.requiredAchievementId);
-            return ach != null ? $"GOAL: {ach.title}" : "LOCKED BY GOAL";
+            if (ach != null)
+            {
+                int cur = Mathf.Clamp(ach.EvaluateCurrentProgress(save), 0, ach.targetValue);
+                string shortReq = ach.statType switch
+                {
+                    AchievementStatType.RunEnemiesDefeated => $"{ach.targetValue} KILLS IN 1 RUN",
+                    AchievementStatType.RunStompKills => $"{ach.targetValue} STOMPS IN 1 RUN",
+                    AchievementStatType.PeakStompCombo => $"STOMP x{ach.targetValue} COMBO",
+                    AchievementStatType.RunDepth => $"REACH {ach.targetValue} m",
+                    AchievementStatType.LifetimeEnemiesDefeated => $"{ach.targetValue} TOTAL KILLS",
+                    AchievementStatType.LifetimeStompKills => $"{ach.targetValue} TOTAL STOMPS",
+                    AchievementStatType.LifetimeCoinsEarned => $"{ach.targetValue} TOTAL GOLD",
+                    AchievementStatType.TotalRuns => $"PLAY {ach.targetValue} RUNS",
+                    _ => ach.description.ToUpperInvariant()
+                };
+                return $"{shortReq} ({cur}/{ach.targetValue})";
+            }
+            return !string.IsNullOrEmpty(cfg.unlockRequirementHint) ? cfg.unlockRequirementHint : "LOCKED BY GOAL";
+        }
+
+        /// <summary>
+        /// Computes the single highest-motivation forward pull shown on GameOverPanel:
+        /// 1. Unseen newly unlocked Avatar -> OPEN AVATARS
+        /// 2. Cheapest affordable unlocked Upgrade -> OPEN UPGRADES
+        /// 3. Affordable locked Weapon -> OPEN WEAPONS
+        /// 4. Closest incomplete Avatar or Upgrade-gating Achievement -> progress bar + shortcut
+        /// 5. Next cheapest Upgrade coin target -> OPEN UPGRADES
+        /// </summary>
+        public NextGoalSpotlight GetNextGoalSpotlight(HellFallSaveData saveOverride = null, RunSummary? summary = null)
+        {
+            var save = saveOverride ?? SaveSystem.Data;
+            var colCyan = new Color(0.384f, 0.847f, 0.910f, 1f);
+            var colGold = new Color(1.000f, 0.784f, 0.341f, 1f);
+            var colEmber = new Color(1.000f, 0.635f, 0.161f, 1f);
+
+            if (catalog == null || save == null)
+            {
+                return new NextGoalSpotlight
+                {
+                    Header = "NEXT GOAL",
+                    Detail = "DESCEND DEEPER TO EARN COINS",
+                    ActionType = NextGoalActionType.None,
+                    Accent = colCyan
+                };
+            }
+
+            // Priority 1: Newly unlocked unseen Avatar ready to equip!
+            if (save.HasUnseenAvatars() && catalog.avatars != null)
+            {
+                string unseenId = save.unseenAvatarIds[0];
+                var av = catalog.GetAvatar(unseenId);
+                if (av != null)
+                {
+                    return new NextGoalSpotlight
+                    {
+                        Header = "NEW AVATAR UNLOCKED!",
+                        Detail = $"EQUIP {av.displayName.ToUpperInvariant()}",
+                        Current = 1,
+                        Target = 1,
+                        ShowProgressBar = false,
+                        ActionType = NextGoalActionType.OpenAvatars,
+                        ActionLabel = "AVATARS",
+                        Accent = colGold
+                    };
+                }
+            }
+
+            // Priority 2: Cheapest affordable unlocked permanent Upgrade
+            UpgradeConfig cheapestAffordableUpg = null;
+            int cheapestAffordableUpgCost = int.MaxValue;
+            UpgradeConfig cheapestAnyUpg = null;
+            int cheapestAnyUpgCost = int.MaxValue;
+
+            if (catalog.upgrades != null)
+            {
+                for (int i = 0; i < catalog.upgrades.Length; i++)
+                {
+                    var u = catalog.upgrades[i];
+                    if (u == null || u.hiddenFromShop || !u.IsAchievementUnlocked(save)) continue;
+                    int cost = u.GetCostForNextLevel(save.GetUpgradeLevel(u.upgradeType));
+                    if (cost <= 0) continue;
+                    if (cost < cheapestAnyUpgCost)
+                    {
+                        cheapestAnyUpgCost = cost;
+                        cheapestAnyUpg = u;
+                    }
+                    if (save.totalCoins >= cost && cost < cheapestAffordableUpgCost)
+                    {
+                        cheapestAffordableUpgCost = cost;
+                        cheapestAffordableUpg = u;
+                    }
+                }
+            }
+
+            if (cheapestAffordableUpg != null)
+            {
+                return new NextGoalSpotlight
+                {
+                    Header = "UPGRADE READY!",
+                    Detail = $"{cheapestAffordableUpg.displayName.ToUpperInvariant()} ({cheapestAffordableUpgCost} G)",
+                    Current = cheapestAffordableUpgCost,
+                    Target = cheapestAffordableUpgCost,
+                    ShowProgressBar = false,
+                    ActionType = NextGoalActionType.OpenUpgrades,
+                    ActionLabel = "UPGRADES",
+                    Accent = colGold
+                };
+            }
+
+            // Priority 3: Affordable locked Weapon
+            if (catalog.weapons != null)
+            {
+                for (int i = 0; i < catalog.weapons.Length; i++)
+                {
+                    var w = catalog.weapons[i];
+                    if (w == null || save.IsWeaponUnlocked(w.weaponType)) continue;
+                    int cost = GetWeaponUnlockCost(w.weaponType, save);
+                    if (cost > 0 && save.totalCoins >= cost)
+                    {
+                        return new NextGoalSpotlight
+                        {
+                            Header = "WEAPON READY!",
+                            Detail = $"UNLOCK {w.displayName.ToUpperInvariant()} ({cost} G)",
+                            Current = cost,
+                            Target = cost,
+                            ShowProgressBar = false,
+                            ActionType = NextGoalActionType.OpenWeapons,
+                            ActionLabel = "WEAPONS",
+                            Accent = colCyan
+                        };
+                    }
+                }
+            }
+
+            // Priority 4: Near-miss unreached Biome or Closest incomplete Avatar/Achievement
+            // Check close Biome threshold first if player got within 120m of an unreached biome!
+            int[] biomeTargets = { 500, 1500, 3000 };
+            string[] biomeNames = { "MAGMA DEPTHS", "FROZEN ABYSS", "ANCIENT RUINS" };
+            int refDepth = summary.HasValue ? Mathf.Max(save.bestDepth, summary.Value.FinalDepth) : save.bestDepth;
+            for (int b = 0; b < biomeTargets.Length; b++)
+            {
+                int remain = biomeTargets[b] - refDepth;
+                if (remain > 0 && remain <= 120)
+                {
+                    return new NextGoalSpotlight
+                    {
+                        Header = "SO CLOSE!",
+                        Detail = $"{remain} m TO {biomeNames[b]}",
+                        Current = refDepth,
+                        Target = biomeTargets[b],
+                        ShowProgressBar = true,
+                        ActionType = NextGoalActionType.None,
+                        ActionLabel = string.Empty,
+                        Accent = colEmber
+                    };
+                }
+            }
+
+            // Closest incomplete Avatar
+            PlayerAvatarConfig bestAvatar = null;
+            int bestAvCur = 0, bestAvTgt = 1;
+            float bestAvRatio = -1f;
+            if (catalog.avatars != null)
+            {
+                for (int i = 0; i < catalog.avatars.Length; i++)
+                {
+                    var av = catalog.avatars[i];
+                    if (av == null || IsAvatarUnlocked(av.id, save)) continue;
+                    GetAvatarUnlockProgress(av, out int cur, out int tgt, save);
+                    float ratio = tgt > 0 ? (float)cur / tgt : 0f;
+                    if (ratio > bestAvRatio)
+                    {
+                        bestAvRatio = ratio;
+                        bestAvatar = av;
+                        bestAvCur = cur;
+                        bestAvTgt = tgt;
+                    }
+                }
+            }
+
+            // Compare closest upgrade coin gap vs closest avatar progress
+            if (cheapestAnyUpg != null)
+            {
+                int coinNeed = cheapestAnyUpgCost - save.totalCoins;
+                float coinRatio = cheapestAnyUpgCost > 0 ? (float)save.totalCoins / cheapestAnyUpgCost : 0f;
+                if (coinRatio >= bestAvRatio && coinNeed > 0)
+                {
+                    return new NextGoalSpotlight
+                    {
+                        Header = "NEXT UPGRADE",
+                        Detail = $"{coinNeed} G TO {cheapestAnyUpg.displayName.ToUpperInvariant()}",
+                        Current = save.totalCoins,
+                        Target = cheapestAnyUpgCost,
+                        ShowProgressBar = true,
+                        ActionType = NextGoalActionType.OpenUpgrades,
+                        ActionLabel = "UPGRADES",
+                        Accent = colGold
+                    };
+                }
+            }
+
+            if (bestAvatar != null)
+            {
+                int remain = Mathf.Max(1, bestAvTgt - bestAvCur);
+                var ach = !string.IsNullOrEmpty(bestAvatar.requiredAchievementId)
+                    ? catalog.GetAchievement(bestAvatar.requiredAchievementId)
+                    : null;
+                string unit = ach != null && ach.statType == AchievementStatType.RunDepth ? " m" : "";
+                return new NextGoalSpotlight
+                {
+                    Header = $"NEXT AVATAR: {bestAvatar.displayName.ToUpperInvariant()}",
+                    Detail = $"{remain}{unit} LEFT ({bestAvCur}/{bestAvTgt})",
+                    Current = bestAvCur,
+                    Target = bestAvTgt,
+                    ShowProgressBar = true,
+                    ActionType = NextGoalActionType.OpenAvatars,
+                    ActionLabel = "AVATARS",
+                    Accent = colCyan
+                };
+            }
+
+            return new NextGoalSpotlight
+            {
+                Header = "ENDLESS MASTER",
+                Detail = $"PUSH PAST {save.bestDepth} m!",
+                Current = 1,
+                Target = 1,
+                ShowProgressBar = false,
+                ActionType = NextGoalActionType.OpenStats,
+                ActionLabel = "RECORDS",
+                Accent = colGold
+            };
+        }
+
+        /// <summary>
+        /// Pure deterministic aggregation of drafted in-run Descent Boons and optional Daily Mutator.
+        /// </summary>
+        public static RunBoonModifiers BuildBoonModifiers(IList<DescentBoonConfig> boons, RunMutatorConfig mutator)
+        {
+            var m = RunBoonModifiers.Default;
+            if (boons != null)
+            {
+                for (int i = 0; i < boons.Count; i++)
+                {
+                    var b = boons[i];
+                    if (b == null) continue;
+                    switch (b.effectType)
+                    {
+                        case BoonEffectType.ShockwaveBoots: m.ShockwaveBoots = true; break;
+                        case BoonEffectType.ChainCapacitor: m.ChainCapacitor = true; break;
+                        case BoonEffectType.VampiricStomp: m.VampiricStomp = true; break;
+                        case BoonEffectType.OverheatedBarrels: m.OverheatedBarrels = true; break;
+                        case BoonEffectType.RicochetShrapnel: m.RicochetShrapnel = true; break;
+                        case BoonEffectType.GlassGreed:
+                            m.MaxHealthPenalty += 1;
+                            m.CoinMultiplier += 0.50f;
+                            m.DamageBonus += 0.25f;
+                            break;
+                        case BoonEffectType.CrumbleSurge: m.CrumbleSurge = true; break;
+                        case BoonEffectType.MagnetOverdrive:
+                            m.BonusMagnetRadius += 2.0f;
+                            m.MagnetSpeedMultiplier += 0.35f;
+                            break;
+                        case BoonEffectType.Executioner: m.Executioner = true; break;
+                        case BoonEffectType.AirDancer:
+                            m.MoveSpeedBonus += 0.15f;
+                            m.AirAccelBonus += 0.20f;
+                            break;
+                        case BoonEffectType.KineticShield: m.KineticShield = true; break;
+                        case BoonEffectType.TwinEcho:
+                            m.ExtraProjectiles += 1;
+                            m.BeamWidthMultiplier += 0.22f;
+                            break;
+                        case BoonEffectType.GoldenTouch:
+                            m.BonusStompCoins += 2;
+                            break;
+                        case BoonEffectType.HeavySlam:
+                            m.BonusStompDamage += 3;
+                            m.BonusStompSplash += 0.55f;
+                            break;
+                        case BoonEffectType.RapidRecovery:
+                            m.StompCooldownMultiplier *= 0.75f;
+                            break;
+                        case BoonEffectType.PhasePierce:
+                            m.ExtraPierce += 1;
+                            m.ExtraArmorBypass = Mathf.Clamp01(m.ExtraArmorBypass + 0.40f);
+                            break;
+                    }
+                }
+            }
+
+            if (mutator != null)
+            {
+                m.GravityScaleMultiplier *= Mathf.Clamp(mutator.gravityScaleMultiplier, 0.45f, 1.5f);
+                if (mutator.stompCooldownOverride > 0.1f)
+                    m.StompCooldownOverride = mutator.stompCooldownOverride;
+                m.CoinMultiplier *= Mathf.Max(0.5f, mutator.coinMultiplier);
+                m.StompCoinMultiplier *= Mathf.Max(0.5f, mutator.stompCoinMultiplier);
+                m.DamageBonus += mutator.damageBonus;
+                m.FireRateBonus += mutator.fireRateBonus;
+                m.MoveSpeedBonus += mutator.moveSpeedBonus;
+                m.EnemySpawnMultiplier *= Mathf.Max(0.5f, mutator.enemySpawnMultiplier);
+                m.HazardSpeedMultiplier *= Mathf.Max(0.5f, mutator.hazardSpeedMultiplier);
+                if (mutator.maxHpOverride > 0)
+                    m.MaxHealthOverride = mutator.maxHpOverride;
+            }
+
+            return m;
         }
 
         public PurchaseResult TryPurchaseUpgrade(UpgradeType type, bool persist = true)

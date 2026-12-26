@@ -17,6 +17,9 @@ namespace HellFall
         public PlayerAvatarConfig[] avatars;
         public StartingPerkConfig[] startingPerks;
         public AchievementConfig[] achievements;
+        public DescentBoonConfig[] boons;
+        public BountyConfig[] bounties;
+        public RunMutatorConfig[] mutators;
 
         public UpgradeConfig GetUpgrade(UpgradeType type)
         {
@@ -107,6 +110,30 @@ namespace HellFall
             if (string.IsNullOrEmpty(achievementId) || avatars == null) return null;
             for (int i = 0; i < avatars.Length; i++)
                 if (avatars[i] != null && avatars[i].requiredAchievementId == achievementId) return avatars[i];
+            return null;
+        }
+
+        public DescentBoonConfig GetBoon(string id)
+        {
+            if (string.IsNullOrEmpty(id) || boons == null) return null;
+            for (int i = 0; i < boons.Length; i++)
+                if (boons[i] != null && boons[i].id == id) return boons[i];
+            return null;
+        }
+
+        public BountyConfig GetBounty(string id)
+        {
+            if (string.IsNullOrEmpty(id) || bounties == null) return null;
+            for (int i = 0; i < bounties.Length; i++)
+                if (bounties[i] != null && bounties[i].id == id) return bounties[i];
+            return null;
+        }
+
+        public RunMutatorConfig GetMutator(string id)
+        {
+            if (string.IsNullOrEmpty(id) || mutators == null) return null;
+            for (int i = 0; i < mutators.Length; i++)
+                if (mutators[i] != null && mutators[i].id == id) return mutators[i];
             return null;
         }
     }

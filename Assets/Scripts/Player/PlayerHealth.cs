@@ -82,6 +82,15 @@ namespace HellFall
             if (VfxManager.Instance != null) VfxManager.Instance.Spawn(VfxType.PowerupActivate, transform.position);
         }
 
+        public void ApplyMaxHealthAdjustment(int delta)
+        {
+            if (IsDead || delta == 0) return;
+            MaxHealth = Mathf.Clamp(MaxHealth + delta, 1, 6);
+            CurrentHealth = Mathf.Clamp(CurrentHealth, 1, MaxHealth);
+            GameEvents.RaiseHealthChanged(CurrentHealth, MaxHealth);
+            AudioManager.Instance?.SetLowHealthTension(CurrentHealth == 1);
+        }
+
         public void Heal(int amount)
         {
             if (IsDead || amount <= 0) return;

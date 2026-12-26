@@ -48,6 +48,9 @@ namespace HellFall.Editor
             if (doc?.assets == null || doc.assets.Length == 0)
                 throw new InvalidOperationException("Manifest contains no assets.");
 
+            // Import any newly generated PNGs on disk so AssetImporter.GetAtPath finds them immediately
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+
             var factory = new SpriteDataProviderFactories();
             factory.Init();
 
@@ -247,6 +250,17 @@ namespace HellFall.Editor
             lib.emberImpAttack = LoadSheet("Assets/Art/Enemies/ENM_EmberImp_Attack.png", "ENM_EmberImp_Attack");
             lib.emberImpHurt   = LoadSheet("Assets/Art/Enemies/ENM_EmberImp_Hurt.png", "ENM_EmberImp_Hurt");
 
+            // Biome Warden Mini-Bosses (48x48)
+            lib.bossBroodmotherIdle   = LoadSheet("Assets/Art/Enemies/BOSS_CavernBroodmother_Idle.png", "BOSS_CavernBroodmother_Idle");
+            lib.bossBroodmotherAttack = LoadSheet("Assets/Art/Enemies/BOSS_CavernBroodmother_Attack.png", "BOSS_CavernBroodmother_Attack");
+            lib.bossBroodmotherHurt   = LoadSheet("Assets/Art/Enemies/BOSS_CavernBroodmother_Hurt.png", "BOSS_CavernBroodmother_Hurt");
+            lib.bossMagmaTurretIdle   = LoadSheet("Assets/Art/Enemies/BOSS_MagmaCoreTurret_Idle.png", "BOSS_MagmaCoreTurret_Idle");
+            lib.bossMagmaTurretAttack = LoadSheet("Assets/Art/Enemies/BOSS_MagmaCoreTurret_Attack.png", "BOSS_MagmaCoreTurret_Attack");
+            lib.bossMagmaTurretHurt   = LoadSheet("Assets/Art/Enemies/BOSS_MagmaCoreTurret_Hurt.png", "BOSS_MagmaCoreTurret_Hurt");
+            lib.bossFrostStalkerIdle   = LoadSheet("Assets/Art/Enemies/BOSS_FrostStalkerAlpha_Idle.png", "BOSS_FrostStalkerAlpha_Idle");
+            lib.bossFrostStalkerAttack = LoadSheet("Assets/Art/Enemies/BOSS_FrostStalkerAlpha_Attack.png", "BOSS_FrostStalkerAlpha_Attack");
+            lib.bossFrostStalkerHurt   = LoadSheet("Assets/Art/Enemies/BOSS_FrostStalkerAlpha_Hurt.png", "BOSS_FrostStalkerAlpha_Hurt");
+
             // All 4 Biomes
             lib.biomes = new[]
             {
@@ -293,6 +307,7 @@ namespace HellFall.Editor
             lib.pickupFireRateBoost = LoadSheet("Assets/Art/Pickups/PKP_FireRateBoost.png", "PKP_FireRateBoost");
             lib.pickupWeaponMod     = LoadSheet("Assets/Art/Pickups/PKP_WeaponMod.png", "PKP_WeaponMod");
             lib.pickupShield        = LoadSheet("Assets/Art/Pickups/PKP_Shield.png", "PKP_Shield");
+            lib.pickupWeaponTrial   = LoadSheet("Assets/Art/Pickups/PKP_WeaponTrial.png", "PKP_WeaponTrial");
 
             // VFX
             lib.vfxMuzzleFlash      = LoadSheet("Assets/Art/VFX/VFX_MuzzleFlash.png", "VFX_MuzzleFlash");

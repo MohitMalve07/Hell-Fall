@@ -1,15 +1,23 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace HellFall
 {
     /// <summary>
-    /// Top-level coordinator for HELL FALL's state machine, run telemetry, progression wiring
-    /// (delegated to ProgressionService), hitstop, and instant restart lifecycle.
+    /// Top-level coordinator for HELL FALL's state machine, Endless & Daily Seeded Descent modes,
+    /// in-run Descent Boons, Biome Warden mini-bosses, Weapon Trial crates, Best Depth marker,
+    /// Daily Bounties, progression wiring, hitstop, and instant restart lifecycle.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
+
+        public static readonly int[] BoonDepthMilestones = { 250, 500, 1000, 1500, 2250, 3000, 4000, 5000 };
+        public static readonly int[] BossTriggerDepths = { 480, 1480, 2980 };
+        private static readonly int[] BiomeThresholds = { 500, 1500, 3000 };
+        private static readonly BiomeType[] NextBiomes = { BiomeType.MagmaDepths, BiomeType.FrozenAbyss, BiomeType.AncientRuins };
 
         [Header("Data Registries")]
         [SerializeField] private ArtLibrary artLibrary;
@@ -21,6 +29,10 @@ namespace HellFall
 
         [Header("Scene References")]
         [SerializeField] private ProgressionService progressionService;
+        [SerializeField] private DailyChallengeService dailyService;
+        [SerializeField] private RunCardSharer runCardSharer;
+        [SerializeField] private BestDepthMarker bestDepthMarker;
+        [SerializeField] private BiomeBossController bossController;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private PlayerCombatController playerCombat;
@@ -34,6 +46,8 @@ namespace HellFall
         [SerializeField] private float temporaryBuffDuration = 8f;
 
         public GameState CurrentState { get; private set; } = GameState.MainMenu;
+        public RunMode CurrentRunMode { get; private set; } = RunMode.Endless;
+        public RunMutatorConfig ActiveMutator { get; private set; }
         public ArtLibrary Art => artLibrary;
         public BiomeConfig[] Biomes => biomes;
         public WeaponConfig[] Weapons => weapons;
@@ -41,7 +55,17 @@ namespace HellFall
         public UpgradeConfig[] Upgrades => upgrades;
         public DifficultyConfig Difficulty => difficultyConfig;
         public ProgressionService Progression => progressionService;
+        public DailyChallengeService DailyService => dailyService;
+        public RunCardSharer CardSharer => runCardSharer;
+        public BestDepthMarker DepthMarker => bestDepthMarker;
+        public BiomeBossController BossController => bossController;
         public RunProgressionModifiers ActiveModifiers { get; private set; } = RunProgressionModifiers.Default;
+        public RunBoonModifiers ActiveBoonModifiers { get; private set; } = RunBoonModifiers.Default;
+        public IReadOnlyList<DescentBoonConfig> ActiveBoons => _activeBoons;
+        public bool IsBoonDraftOpen { get; private set; }
+        public bool HasTrialWeaponActive { get; private set; }
+        public WeaponType ActiveRunWeapon { get; private set; } = WeaponType.BasicBlaster;
+        public RunSummary LastRunSummary { get; private set; }
 
         public PlayerController Player => player;
         public PlayerHealth PlayerHealth => playerHealth;
@@ -61,6 +85,7 @@ namespace HellFall
         public float DamageBoostRemaining { get; private set; }
         public float FireRateBoostRemaining { get; private set; }
         public int WeaponModTier { get; private set; }
+        public int LastAchievementBonus { get; private set; }
 
         private float _startY;
         private Coroutine _hitstopRoutine;
@@ -69,7 +94,20 @@ namespace HellFall
         private float _lastCoinTime = -10f;
         private int _midRunAchievementBonus;
 
-        public int LastAchievementBonus { get; private set; }
+        // Retention run-state trackers (reset cleanly on StartNewRun)
+        private readonly List<DescentBoonConfig> _activeBoons = new List<DescentBoonConfig>(10);
+        private readonly List<DescentBoonConfig> _boonPoolScratch = new List<DescentBoonConfig>(16);
+        private int _nextBoonMilestoneIdx;
+        private int _bossesTriggeredMask;
+        private int _bossesDefeatedMaskThisRun;
+        private int _bossesDefeatedCountThisRun;
+        private int _biomeApproachAlertedMask;
+        private int _kineticShieldNextDepth = 300;
+        private int _vampiricStompCounter;
+        private int _crumblingBrokenThisRun;
+        private int _powerupsCollectedThisRun;
+        private bool _usedShieldThisRun;
+        private WeaponType _baseRunWeapon = WeaponType.BasicBlaster;
 
         // Legacy fallback arrays preserved for older callers/tests when ProgressionCatalog is not assigned
         public static readonly string[] SkinNames = { "CLASSIC", "DIVER", "VANGUARD", "RELIC", "FROST", "GILDED" };
@@ -78,11 +116,11 @@ namespace HellFall
         public static readonly Color[] SkinTints =
         {
             Color.white,
-            new Color(0.68f, 0.94f, 0.98f, 1f), // Cavern Diver cyan
-            new Color(1.00f, 0.83f, 0.61f, 1f), // Magma Vanguard ember gold
-            new Color(0.87f, 0.78f, 1.00f, 1f), // Abyssal Relic violet-gold
-            new Color(0.75f, 0.91f, 1.00f, 1f), // Frost Stalker glacier
-            new Color(1.00f, 0.90f, 0.48f, 1f), // Gilded Descent prestige gold
+            new Color(0.68f, 0.94f, 0.98f, 1f),
+            new Color(1.00f, 0.83f, 0.61f, 1f),
+            new Color(0.87f, 0.78f, 1.00f, 1f),
+            new Color(0.75f, 0.91f, 1.00f, 1f),
+            new Color(1.00f, 0.90f, 0.48f, 1f),
         };
 
         public Color GetSkinTint(int idx)
@@ -121,6 +159,16 @@ namespace HellFall
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
         }
 
+        private void OnEnable()
+        {
+            GameEvents.OnCrumblingPlatformSmashed += HandleCrumblingPlatformSmashed;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.OnCrumblingPlatformSmashed -= HandleCrumblingPlatformSmashed;
+        }
+
         private void OnApplicationPause(bool pauseStatus)
         {
             if (pauseStatus) PauseFromAppLifecycle();
@@ -133,7 +181,7 @@ namespace HellFall
 
         public void PauseFromAppLifecycle()
         {
-            if (CurrentState != GameState.Playing) return;
+            if (CurrentState != GameState.Playing || IsBoonDraftOpen) return;
             CurrentState = GameState.Paused;
             Time.timeScale = 0f;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
@@ -157,6 +205,10 @@ namespace HellFall
         private void AutoResolveReferences()
         {
             if (progressionService == null) progressionService = FindAnyObjectByType<ProgressionService>();
+            if (dailyService == null) dailyService = FindAnyObjectByType<DailyChallengeService>();
+            if (runCardSharer == null) runCardSharer = FindAnyObjectByType<RunCardSharer>();
+            if (bestDepthMarker == null) bestDepthMarker = FindAnyObjectByType<BestDepthMarker>(FindObjectsInactive.Include);
+            if (bossController == null) bossController = FindAnyObjectByType<BiomeBossController>(FindObjectsInactive.Include);
             if (player == null) player = FindAnyObjectByType<PlayerController>();
             if (_playerInput == null && player != null) _playerInput = player.GetComponent<PlayerInputHandler>();
             if (playerHealth == null && player != null) playerHealth = player.GetComponent<PlayerHealth>();
@@ -167,19 +219,44 @@ namespace HellFall
             if (parallaxBackdrop == null) parallaxBackdrop = FindAnyObjectByType<ParallaxBackdropController>();
         }
 
+        private void HandleCrumblingPlatformSmashed()
+        {
+            if (CurrentState != GameState.Playing) return;
+            _crumblingBrokenThisRun++;
+            dailyService?.RecordIncrementalBountyEvent(BountyStatType.BreakCrumblingPlatforms, 1, ActiveRunWeapon);
+
+            if (ActiveBoonModifiers.CrumbleSurge)
+            {
+                FireRateBoostRemaining = Mathf.Max(FireRateBoostRemaining, 3.5f);
+                EmitBuffSnapshot();
+                if (player != null)
+                    FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.7f, "CRUMBLE SURGE!", BiomeAtmosphereController.Hex(0xFFA229), 0.95f);
+            }
+        }
+
         public void NotifyStompCombo(int combo)
         {
             if (combo > PeakStompCombo)
             {
                 PeakStompCombo = combo;
                 CheckLiveAchievements();
+                dailyService?.EvaluatePeakBounties(CurrentDepth, PeakStompCombo, _usedShieldThisRun);
             }
         }
 
         private void CheckLiveAchievements()
         {
             if (CurrentState != GameState.Playing || progressionService == null) return;
-            var telemetry = new RunTelemetry
+            var telemetry = BuildCurrentTelemetry();
+            if (progressionService.EvaluateLiveRunAchievements(telemetry, SaveSystem.Data, out int awarded))
+            {
+                _midRunAchievementBonus += awarded;
+            }
+        }
+
+        private RunTelemetry BuildCurrentTelemetry()
+        {
+            return new RunTelemetry
             {
                 FinalDepth = CurrentDepth,
                 EnemiesDefeated = EnemiesDefeated,
@@ -187,12 +264,14 @@ namespace HellFall
                 PeakStompCombo = PeakStompCombo,
                 MaxNoHitDepth = MaxNoHitDepth,
                 CoinsCollected = RunCoins,
+                CrumblingBroken = _crumblingBrokenThisRun,
+                PowerupsCollected = _powerupsCollectedThisRun,
+                BossesDefeatedMask = _bossesDefeatedMaskThisRun,
+                BossesDefeatedCount = _bossesDefeatedCountThisRun,
+                UsedShield = _usedShieldThisRun,
+                ActiveWeapon = ActiveRunWeapon,
                 DeepestBiome = CurrentBiome
             };
-            if (progressionService.EvaluateLiveRunAchievements(telemetry, SaveSystem.Data, out int awarded))
-            {
-                _midRunAchievementBonus += awarded;
-            }
         }
 
         public void NotifyPlayerHit()
@@ -202,7 +281,7 @@ namespace HellFall
 
         private void Update()
         {
-            if (CurrentState != GameState.Playing || player == null) return;
+            if (CurrentState != GameState.Playing || IsBoonDraftOpen || player == null) return;
 
             // Track downward depth (never decreases on stomp bounce)
             float descended = Mathf.Max(0f, _startY - player.transform.position.y);
@@ -216,6 +295,22 @@ namespace HellFall
 
                 GameEvents.RaiseDepthChanged(CurrentDepth);
                 CheckLiveAchievements();
+                dailyService?.EvaluatePeakBounties(CurrentDepth, PeakStompCombo, _usedShieldThisRun);
+
+                // Kinetic Shield boon: restore Shield every 300m descended
+                if (ActiveBoonModifiers.KineticShield && CurrentDepth >= _kineticShieldNextDepth)
+                {
+                    _kineticShieldNextDepth += 300;
+                    if (playerHealth != null && !playerHealth.HasShield)
+                    {
+                        playerHealth.GrantShield();
+                        EmitBuffSnapshot();
+                        FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.8f, "KINETIC SHIELD!", BiomeAtmosphereController.Hex(0x62D8E8), 1.0f);
+                    }
+                }
+
+                // Unreached Biome Anticipation Ping (50 m before 500m / 1500m / 3000m)
+                CheckBiomeApproachAlerts();
 
                 if (difficultyManager != null)
                 {
@@ -223,12 +318,39 @@ namespace HellFall
                     if (difficultyManager.CurrentBiome != CurrentBiome)
                     {
                         CurrentBiome = difficultyManager.CurrentBiome;
+                        if (HasTrialWeaponActive) EndWeaponTrial();
+
                         var cfg = GetBiomeConfig(CurrentBiome);
                         string display = cfg != null ? cfg.displayName : CurrentBiome.ToString();
                         if (parallaxBackdrop != null) parallaxBackdrop.SetBiome(CurrentBiome, cfg, false);
                         GameEvents.RaiseBiomeChanged(CurrentBiome, display);
                         GameEvents.RaiseSfxRequested(SfxType.BiomeTransition);
                     }
+                }
+
+                // Check Biome Gatekeeper Mini-Boss & In-Run Boon Milestones (only when procedural descent is active)
+                bool encounterFlowActive = levelGenerator == null || levelGenerator.enabled;
+                if (encounterFlowActive && bossController != null && !bossController.IsActiveEncounter)
+                {
+                    for (int b = 0; b < BossTriggerDepths.Length; b++)
+                    {
+                        int bit = 1 << b;
+                        if ((_bossesTriggeredMask & bit) == 0 && CurrentDepth >= BossTriggerDepths[b])
+                        {
+                            _bossesTriggeredMask |= bit;
+                            bossController.BeginEncounter(b, player.transform.position.y);
+                            break;
+                        }
+                    }
+                }
+
+                // Check In-Run Descent Boon Draft Milestones (skip while boss fight is active)
+                bool inBoss = bossController != null && bossController.IsActiveEncounter;
+                if (encounterFlowActive && !inBoss && _nextBoonMilestoneIdx < BoonDepthMilestones.Length &&
+                    CurrentDepth >= BoonDepthMilestones[_nextBoonMilestoneIdx])
+                {
+                    _nextBoonMilestoneIdx++;
+                    TriggerBoonDraft();
                 }
             }
 
@@ -245,6 +367,132 @@ namespace HellFall
                 buffDirty = true;
             }
             if (buffDirty) EmitBuffSnapshot();
+        }
+
+        private void CheckBiomeApproachAlerts()
+        {
+            var save = SaveSystem.Data;
+            for (int i = 0; i < BiomeThresholds.Length; i++)
+            {
+                int bit = 1 << i;
+                if ((_biomeApproachAlertedMask & bit) != 0) continue;
+                int thresh = BiomeThresholds[i];
+                if (CurrentDepth >= thresh - 50 && CurrentDepth < thresh)
+                {
+                    _biomeApproachAlertedMask |= bit;
+                    if (save.bestDepth < thresh)
+                    {
+                        var cfg = GetBiomeConfig(NextBiomes[i]);
+                        string name = cfg != null ? cfg.displayName : NextBiomes[i].ToString();
+                        GameEvents.RaiseBiomeApproaching(NextBiomes[i], name, thresh - CurrentDepth);
+                    }
+                }
+            }
+        }
+
+        public bool TriggerBoonDraft()
+        {
+            var cat = progressionService?.Catalog;
+            if (cat == null || cat.boons == null || cat.boons.Length == 0) return false;
+
+            _boonPoolScratch.Clear();
+            for (int i = 0; i < cat.boons.Length; i++)
+            {
+                var b = cat.boons[i];
+                if (b == null || _activeBoons.Contains(b)) continue;
+                // Don't offer Glass Greed if player is already at 1 Max HP
+                if (b.effectType == BoonEffectType.GlassGreed && playerHealth != null && playerHealth.MaxHealth <= 1)
+                    continue;
+                _boonPoolScratch.Add(b);
+            }
+            if (_boonPoolScratch.Count == 0) return false;
+
+            int count = Mathf.Min(3, _boonPoolScratch.Count);
+            var choices = new DescentBoonConfig[count];
+            for (int i = 0; i < count; i++)
+            {
+                int idx = UnityEngine.Random.Range(0, _boonPoolScratch.Count);
+                choices[i] = _boonPoolScratch[idx];
+                _boonPoolScratch.RemoveAt(idx);
+            }
+
+            IsBoonDraftOpen = true;
+            Time.timeScale = 0f;
+            if (_playerInput != null) _playerInput.ResetAllInput();
+            GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
+            GameEvents.RaiseBoonDraftRequested(choices);
+            return true;
+        }
+
+        public void SelectBoon(DescentBoonConfig boon)
+        {
+            if (boon != null && !_activeBoons.Contains(boon))
+            {
+                _activeBoons.Add(boon);
+                ActiveBoonModifiers = ProgressionService.BuildBoonModifiers(_activeBoons, ActiveMutator);
+
+                if (boon.effectType == BoonEffectType.GlassGreed && playerHealth != null)
+                {
+                    playerHealth.ApplyMaxHealthAdjustment(-1);
+                }
+                else if (boon.effectType == BoonEffectType.KineticShield)
+                {
+                    _kineticShieldNextDepth = CurrentDepth + 300;
+                    if (playerHealth != null && !playerHealth.HasShield)
+                    {
+                        playerHealth.GrantShield();
+                        EmitBuffSnapshot();
+                    }
+                }
+
+                if (player != null) player.ApplyProgressionModifiers(ActiveModifiers);
+                GameEvents.RaiseBoonSelected(boon);
+                GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+                if (player != null)
+                    FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.9f, boon.displayName, boon.accentColor, 1.08f);
+            }
+
+            IsBoonDraftOpen = false;
+            if (CurrentState == GameState.Playing)
+            {
+                Time.timeScale = 1f;
+                if (_playerInput != null) _playerInput.ResetAllInput();
+            }
+        }
+
+        public void HandleBossDefeated(int bossIndex, string bossName, int coinReward)
+        {
+            _bossesDefeatedMaskThisRun |= (1 << bossIndex);
+            _bossesDefeatedCountThisRun++;
+
+            var save = SaveSystem.Data;
+            save.MarkBossDefeated(bossIndex);
+            SaveSystem.Save(save);
+
+            AddRunCoins(coinReward);
+            if (playerHealth != null)
+            {
+                if (playerHealth.CurrentHealth < playerHealth.MaxHealth)
+                    playerHealth.Heal(1);
+                else if (!playerHealth.HasShield)
+                    playerHealth.GrantShield();
+                EmitBuffSnapshot();
+            }
+
+            dailyService?.RecordIncrementalBountyEvent(BountyStatType.DefeatBoss, 1, ActiveRunWeapon);
+            CheckLiveAchievements();
+            GameEvents.RaiseBossDefeated(bossName, coinReward);
+
+            // Advance any biome-boundary boon draft milestone so boss victory flows straight into a boon pick!
+            while (_nextBoonMilestoneIdx < BoonDepthMilestones.Length &&
+                   CurrentDepth + 40 >= BoonDepthMilestones[_nextBoonMilestoneIdx])
+            {
+                _nextBoonMilestoneIdx++;
+            }
+            if (CurrentState == GameState.Playing && !IsBoonDraftOpen)
+            {
+                TriggerBoonDraft();
+            }
         }
 
         private void RefreshActiveModifiers(WeaponType weapon)
@@ -272,6 +520,17 @@ namespace HellFall
             Time.timeScale = 1f;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (_playerInput != null) _playerInput.ResetAllInput();
+
+            IsBoonDraftOpen = false;
+            HasTrialWeaponActive = false;
+            ActiveMutator = null;
+            CurrentRunMode = RunMode.Endless;
+            _activeBoons.Clear();
+            ActiveBoonModifiers = RunBoonModifiers.Default;
+
+            bossController?.ForceClear();
+            bestDepthMarker?.Hide();
+
             CurrentState = GameState.MainMenu;
             CurrentDepth = 0;
             RunCoins = 0;
@@ -289,13 +548,19 @@ namespace HellFall
             if (difficultyManager != null) difficultyManager.ResetProgression();
             if (parallaxBackdrop != null) parallaxBackdrop.SetBiome(CurrentBiome, GetBiomeConfig(CurrentBiome), true);
 
-            // Prepare a live atmospheric cavern backdrop behind the Main Menu
-            if (levelGenerator != null) levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
+            if (levelGenerator != null)
+            {
+                levelGenerator.SetSeed(null);
+                levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
+            }
 
             if (progressionService != null)
                 progressionService.SyncAchievementUnlockedAvatars(SaveSystem.Data, persist: false);
+            dailyService?.EnsureTodayRolled(SaveSystem.Data, progressionService?.Catalog, persist: false);
 
             var equipped = (WeaponType)Mathf.Clamp(SaveSystem.Data.equippedWeaponIndex, 0, 4);
+            ActiveRunWeapon = equipped;
+            _baseRunWeapon = equipped;
             RefreshActiveModifiers(equipped);
 
             if (player != null)
@@ -303,7 +568,7 @@ namespace HellFall
                 player.SetControlEnabled(false);
                 player.ApplyProgressionModifiers(ActiveModifiers);
                 player.ResetForRun(playerSpawnPosition);
-                player.SetVisualVisible(false); // Keep world explorer hidden behind Main Menu portrait
+                player.SetVisualVisible(false);
             }
             if (cameraController != null) cameraController.SnapTo(playerSpawnPosition.y);
             AudioManager.Instance?.SetLowHealthTension(false);
@@ -313,13 +578,38 @@ namespace HellFall
             GameEvents.RaiseTotalCoinsChanged(SaveSystem.Data.totalCoins);
         }
 
-        public void StartNewRun()
+        public void StartNewRun() => StartNewRun(RunMode.Endless);
+        public void StartDailyRun() => StartNewRun(RunMode.Daily);
+        public void RetryCurrentMode() => StartNewRun(CurrentRunMode);
+
+        public void StartNewRun(RunMode mode)
         {
             AutoResolveReferences();
             Time.timeScale = 1f;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             if (_playerInput != null) _playerInput.ResetAllInput();
             if (_hitstopRoutine != null) { StopCoroutine(_hitstopRoutine); _hitstopRoutine = null; }
+
+            IsBoonDraftOpen = false;
+            HasTrialWeaponActive = false;
+            CurrentRunMode = mode;
+            _activeBoons.Clear();
+            _nextBoonMilestoneIdx = 0;
+            _bossesTriggeredMask = 0;
+            _bossesDefeatedMaskThisRun = 0;
+            _bossesDefeatedCountThisRun = 0;
+            _biomeApproachAlertedMask = 0;
+            _kineticShieldNextDepth = 300;
+            _vampiricStompCounter = 0;
+            _crumblingBrokenThisRun = 0;
+            _powerupsCollectedThisRun = 0;
+
+            bossController?.ForceClear();
+            dailyService?.EnsureTodayRolled(SaveSystem.Data, progressionService?.Catalog, persist: false);
+            dailyService?.ResetRunBountyCounter();
+
+            ActiveMutator = mode == RunMode.Daily ? dailyService?.GetTodayMutator(progressionService?.Catalog) : null;
+            ActiveBoonModifiers = ProgressionService.BuildBoonModifiers(_activeBoons, ActiveMutator);
 
             CurrentState = GameState.Playing;
             CurrentDepth = 0;
@@ -338,24 +628,42 @@ namespace HellFall
             if (PoolManager.Instance != null) PoolManager.Instance.ReturnAllActive();
             if (difficultyManager != null) difficultyManager.ResetProgression();
             if (parallaxBackdrop != null) parallaxBackdrop.SetBiome(CurrentBiome, GetBiomeConfig(CurrentBiome), true);
-            if (levelGenerator != null) levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
+
+            if (levelGenerator != null)
+            {
+                if (mode == RunMode.Daily && dailyService != null)
+                    levelGenerator.SetSeed(dailyService.GetTodaySeed());
+                else
+                    levelGenerator.SetSeed(null);
+                levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
+            }
 
             var save = SaveSystem.Data;
             WeaponType equipped = (WeaponType)Mathf.Clamp(save.equippedWeaponIndex, 0, 4);
             if (!save.IsWeaponUnlocked(equipped)) equipped = WeaponType.BasicBlaster;
 
+            // Daily Mutator forced weapon applies ONLY to this run; permanent save stays untouched
+            if (ActiveMutator != null && ActiveMutator.hasForcedWeapon)
+                equipped = ActiveMutator.forcedWeapon;
+
+            _baseRunWeapon = equipped;
+            ActiveRunWeapon = equipped;
             RefreshActiveModifiers(equipped);
 
-            // Apply single-slot Starting Perk (Milestone 5)
+            // Apply single-slot Starting Perk
             bool startShield = ActiveModifiers.ActivePerk == StartingPerkEffectType.AegisBubble;
             bool hasSecondWind = ActiveModifiers.ActivePerk == StartingPerkEffectType.SecondWind;
+            _usedShieldThisRun = startShield;
             if (ActiveModifiers.ActivePerk == StartingPerkEffectType.OverclockedCore)
                 WeaponModTier = 1;
             if (ActiveModifiers.ActivePerk == StartingPerkEffectType.AdrenalineDrop)
                 FireRateBoostRemaining = 10f;
 
+            int startingMaxHp = ActiveBoonModifiers.MaxHealthOverride > 0
+                ? ActiveBoonModifiers.MaxHealthOverride
+                : 3 + ActiveModifiers.BonusMaxHealth;
             if (playerHealth != null)
-                playerHealth.ResetHealth(3 + ActiveModifiers.BonusMaxHealth, startShield, hasSecondWind);
+                playerHealth.ResetHealth(startingMaxHp, startShield, hasSecondWind);
 
             if (player != null)
             {
@@ -364,6 +672,10 @@ namespace HellFall
                 player.SetVisualVisible(true);
                 player.SetControlEnabled(true);
             }
+
+            float metersPerUnit = difficultyConfig != null ? difficultyConfig.metersPerUnit : 4f;
+            int targetBest = mode == RunMode.Daily ? save.dailyBestDepth : save.bestDepth;
+            bestDepthMarker?.ConfigureForRun(_startY, targetBest, metersPerUnit, mode == RunMode.Daily);
 
             _coinStreak = 0;
             _lastCoinTime = -10f;
@@ -383,7 +695,10 @@ namespace HellFall
             GameEvents.RaiseGameStateChanged(GameState.Playing);
             GameEvents.RaiseDepthChanged(0);
             GameEvents.RaiseRunCoinsChanged(0);
-            GameEvents.RaiseBiomeChanged(CurrentBiome, GetBiomeConfig(CurrentBiome)?.displayName ?? "FORGOTTEN CAVERNS");
+            string startBanner = mode == RunMode.Daily && ActiveMutator != null
+                ? $"DAILY: {ActiveMutator.displayName}"
+                : (GetBiomeConfig(CurrentBiome)?.displayName ?? "FORGOTTEN CAVERNS");
+            GameEvents.RaiseBiomeChanged(CurrentBiome, startBanner);
             EmitBuffSnapshot();
             GameEvents.RaiseSfxRequested(SfxType.UiClick);
             GameEvents.RaiseSfxRequested(SfxType.AnnouncerStart);
@@ -391,6 +706,7 @@ namespace HellFall
 
         public void TogglePause()
         {
+            if (IsBoonDraftOpen) return;
             if (CurrentState == GameState.Playing)
             {
                 CurrentState = GameState.Paused;
@@ -413,6 +729,10 @@ namespace HellFall
 
         public void CycleUnlockedWeapon()
         {
+            // During a forced-weapon Daily mutator or active Weapon Trial, preserve run weapon integrity
+            if (ActiveMutator != null && ActiveMutator.hasForcedWeapon) return;
+            if (HasTrialWeaponActive) EndWeaponTrial();
+
             var save = SaveSystem.Data;
             int current = save.equippedWeaponIndex;
             for (int offset = 1; offset <= 5; offset++)
@@ -428,47 +748,120 @@ namespace HellFall
             }
         }
 
+        public WeaponType ActivateWeaponTrial()
+        {
+            var save = SaveSystem.Data;
+            var lockedChoices = new List<WeaponType>(4);
+            var altChoices = new List<WeaponType>(4);
+
+            for (int i = 0; i < 5; i++)
+            {
+                var wt = (WeaponType)i;
+                if (!save.IsWeaponUnlocked(wt)) lockedChoices.Add(wt);
+                else if (wt != ActiveRunWeapon) altChoices.Add(wt);
+            }
+
+            WeaponType picked = lockedChoices.Count > 0
+                ? lockedChoices[UnityEngine.Random.Range(0, lockedChoices.Count)]
+                : altChoices.Count > 0
+                    ? altChoices[UnityEngine.Random.Range(0, altChoices.Count)]
+                    : WeaponType.SpreadGun;
+
+            HasTrialWeaponActive = true;
+            ActiveRunWeapon = picked;
+            RefreshActiveModifiers(picked);
+            if (playerCombat != null)
+                playerCombat.EquipWeapon(picked, WeaponModTier);
+
+            var cfg = GetWeaponConfig(picked);
+            string name = cfg != null ? cfg.displayName.ToUpperInvariant() : picked.ToString().ToUpperInvariant();
+            GameEvents.RaiseWeaponTrialStarted(picked, name);
+            GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
+            GameEvents.RaiseSfxRequested(SfxType.AnnouncerPowerUp);
+            return picked;
+        }
+
+        public void EndWeaponTrial()
+        {
+            if (!HasTrialWeaponActive) return;
+            HasTrialWeaponActive = false;
+            ActiveRunWeapon = _baseRunWeapon;
+            RefreshActiveModifiers(_baseRunWeapon);
+            if (playerCombat != null)
+                playerCombat.EquipWeapon(_baseRunWeapon, WeaponModTier);
+        }
+
         public void HandlePlayerDeath()
         {
             if (CurrentState != GameState.Playing && CurrentState != GameState.Paused) return;
             CurrentState = GameState.GameOver;
+            IsBoonDraftOpen = false;
             Time.timeScale = 1f;
             Screen.sleepTimeout = SleepTimeout.SystemSetting;
             if (_playerInput != null) _playerInput.ResetAllInput();
+
+            bossController?.ForceClear();
+            bestDepthMarker?.Hide();
+            if (HasTrialWeaponActive) EndWeaponTrial();
 
             if (player != null) player.SetControlEnabled(false);
             if (playerCombat != null) playerCombat.SetFiringEnabled(false);
 
             var save = SaveSystem.Data;
-            bool isNewBest = CurrentDepth > save.bestDepth;
-            if (isNewBest) save.bestDepth = CurrentDepth;
+            int prevRunDepth = save.lastRunDepth;
+            save.lastRunDepth = CurrentDepth;
+
+            bool isNewBest;
+            int displayBest;
+            int dailyTierBonus = 0;
+
+            if (CurrentRunMode == RunMode.Daily)
+            {
+                int prevDailyBest = save.dailyBestDepth;
+                dailyTierBonus = dailyService != null ? dailyService.EvaluateDailyRunResult(CurrentDepth, save, persist: false) : 0;
+                isNewBest = CurrentDepth > prevDailyBest && CurrentDepth > 0;
+                displayBest = save.dailyBestDepth;
+            }
+            else
+            {
+                isNewBest = CurrentDepth > save.bestDepth;
+                if (isNewBest) save.bestDepth = CurrentDepth;
+                displayBest = save.bestDepth;
+            }
+
             if (PeakStompCombo > save.bestStompCombo) save.bestStompCombo = PeakStompCombo;
             if (MaxNoHitDepth > save.bestNoHitDepth) save.bestNoHitDepth = MaxNoHitDepth;
 
             int depthBonus = Mathf.FloorToInt(CurrentDepth / 100f) * 3;
             int fortuneBonus = Mathf.RoundToInt((RunCoins + depthBonus) * Mathf.Max(0f, ActiveModifiers.CoinYieldMultiplier - 1f));
 
-            // Update lifetime run counters BEFORE evaluating achievements so lifetime milestones trigger accurately
             save.totalRuns += 1;
             save.totalEnemiesDefeated += EnemiesDefeated;
             save.totalStomps += StompsPerformed;
             if ((int)CurrentBiome > save.deepestBiomeIndex) save.deepestBiomeIndex = (int)CurrentBiome;
 
-            // Credit base run + depth + fortune coins so LifetimeCoinsEarned achievements see them
+            // Record Top-5 Run History (Endless runs populate personal best history)
+            if (CurrentRunMode == RunMode.Endless && CurrentDepth > 0)
+            {
+                save.RecordTopRun(new RunRecordEntry
+                {
+                    depth = CurrentDepth,
+                    biomeIndex = (int)CurrentBiome,
+                    weaponIndex = (int)_baseRunWeapon,
+                    avatarId = save.equippedAvatarId,
+                    perkId = save.equippedPerkId,
+                    dateKey = DateTime.UtcNow.ToString("yyyyMMdd"),
+                    isDaily = false,
+                    coins = RunCoins,
+                    enemies = EnemiesDefeated
+                }, 5);
+            }
+
             int preAchEarned = RunCoins + depthBonus + fortuneBonus;
             save.totalCoins += preAchEarned;
             save.totalCoinsEarned += preAchEarned;
 
-            var telemetry = new RunTelemetry
-            {
-                FinalDepth = CurrentDepth,
-                EnemiesDefeated = EnemiesDefeated,
-                StompsPerformed = StompsPerformed,
-                PeakStompCombo = PeakStompCombo,
-                MaxNoHitDepth = MaxNoHitDepth,
-                CoinsCollected = RunCoins,
-                DeepestBiome = CurrentBiome
-            };
+            var telemetry = BuildCurrentTelemetry();
 
             string[] unlockedTitles;
             int achBonus = 0;
@@ -478,7 +871,7 @@ namespace HellFall
             }
             else
             {
-                unlockedTitles = System.Array.Empty<string>();
+                unlockedTitles = Array.Empty<string>();
                 if (CurrentDepth >= 100 && save.UnlockAchievement("DEPTH_100")) achBonus += 20;
             }
 
@@ -488,17 +881,26 @@ namespace HellFall
                 save.totalCoinsEarned += achBonus;
             }
 
+            // Final end-of-run peak bounty check
+            dailyService?.EvaluatePeakBounties(CurrentDepth, PeakStompCombo, _usedShieldThisRun, save, progressionService?.Catalog, persist: false);
+            int bountyBonus = dailyService != null ? dailyService.RunBountyBonusEarned : 0;
+
             int totalAchBonus = _midRunAchievementBonus + achBonus;
             LastAchievementBonus = totalAchBonus;
-            int totalRewardBonus = depthBonus + fortuneBonus + totalAchBonus;
+            int totalRewardBonus = depthBonus + fortuneBonus + totalAchBonus + bountyBonus + dailyTierBonus;
 
             SaveSystem.Save(save);
             AudioManager.Instance?.SetLowHealthTension(false);
 
+            string[] boonNames = new string[_activeBoons.Count];
+            for (int i = 0; i < _activeBoons.Count; i++)
+                boonNames[i] = _activeBoons[i] != null ? _activeBoons[i].displayName : string.Empty;
+
             var summary = new RunSummary
             {
                 FinalDepth = CurrentDepth,
-                BestDepth = save.bestDepth,
+                BestDepth = displayBest,
+                PreviousRunDepth = prevRunDepth,
                 IsNewBest = isNewBest,
                 CoinsCollected = RunCoins,
                 EnemiesDefeated = EnemiesDefeated,
@@ -507,11 +909,20 @@ namespace HellFall
                 DepthBonusCoins = depthBonus,
                 FortuneBonusCoins = fortuneBonus,
                 AchievementBonusCoins = totalAchBonus,
+                BountyBonusCoins = bountyBonus,
+                DailyTierBonusCoins = dailyTierBonus,
                 PeakStompCombo = PeakStompCombo,
                 MaxNoHitDepth = MaxNoHitDepth,
+                BossesDefeatedThisRun = _bossesDefeatedCountThisRun,
                 DeepestBiome = CurrentBiome,
-                UnlockedAchievementTitles = unlockedTitles
+                Mode = CurrentRunMode,
+                EquippedWeapon = _baseRunWeapon,
+                EquippedAvatarId = save.equippedAvatarId,
+                MutatorTitle = ActiveMutator != null ? ActiveMutator.displayName : string.Empty,
+                UnlockedAchievementTitles = unlockedTitles,
+                ActiveBoonNames = boonNames
             };
+            LastRunSummary = summary;
 
             GameEvents.RaiseSfxRequested(SfxType.GameOver);
             GameEvents.RaiseSfxRequested(SfxType.AnnouncerGameOver);
@@ -524,6 +935,7 @@ namespace HellFall
             if (amount <= 0) return;
             RunCoins += amount;
             GameEvents.RaiseRunCoinsChanged(RunCoins);
+            dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectCoins, amount, ActiveRunWeapon);
             CheckLiveAchievements();
         }
 
@@ -535,8 +947,28 @@ namespace HellFall
                 StompsPerformed++;
                 if (ActiveModifiers.ActivePerk == StartingPerkEffectType.BountyHunter)
                     coinReward += 1;
+
+                // Boon: Vampiric Stomp heals +1 HP (or Shield if full) every 6th stomp kill
+                if (ActiveBoonModifiers.VampiricStomp && playerHealth != null)
+                {
+                    _vampiricStompCounter++;
+                    if (_vampiricStompCounter >= 6)
+                    {
+                        _vampiricStompCounter = 0;
+                        if (playerHealth.CurrentHealth < playerHealth.MaxHealth)
+                            playerHealth.Heal(1);
+                        else if (!playerHealth.HasShield)
+                            playerHealth.GrantShield();
+                        EmitBuffSnapshot();
+                        if (player != null)
+                            FloatingTextManager.Instance?.Show(player.transform.position + Vector3.up * 0.8f, "VAMPIRIC HEAL!", BiomeAtmosphereController.Hex(0xEF5967), 1.0f);
+                    }
+                }
             }
             if (coinReward > 0) AddRunCoins(coinReward);
+            dailyService?.RecordIncrementalBountyEvent(BountyStatType.DefeatEnemies, 1, ActiveRunWeapon);
+            if (byStomp)
+                dailyService?.RecordIncrementalBountyEvent(BountyStatType.StompKills, 1, ActiveRunWeapon);
             GameEvents.RaiseEnemyDefeated(type, byStomp);
             CheckLiveAchievements();
         }
@@ -546,7 +978,8 @@ namespace HellFall
             switch (type)
             {
                 case PickupType.Coin:
-                    AddRunCoins(1);
+                    int coinAmt = Mathf.Max(1, Mathf.RoundToInt(1f * Mathf.Max(1f, ActiveBoonModifiers.CoinMultiplier)));
+                    AddRunCoins(coinAmt);
                     float now = Time.unscaledTime;
                     if (now - _lastCoinTime <= 0.65f) _coinStreak = Mathf.Min(6, _coinStreak + 1);
                     else _coinStreak = 0;
@@ -558,20 +991,28 @@ namespace HellFall
                         GameEvents.RaiseSfxRequested(SfxType.CoinCollect);
                     break;
                 case PickupType.Health:
+                    _powerupsCollectedThisRun++;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
                     if (playerHealth != null) playerHealth.Heal(1);
                     GameEvents.RaiseSfxRequested(SfxType.HealthCollect);
                     break;
                 case PickupType.DamageBoost:
+                    _powerupsCollectedThisRun++;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
                     DamageBoostRemaining = Mathf.Max(DamageBoostRemaining, temporaryBuffDuration);
                     EmitBuffSnapshot();
                     GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
                     break;
                 case PickupType.FireRateBoost:
+                    _powerupsCollectedThisRun++;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
                     FireRateBoostRemaining = Mathf.Max(FireRateBoostRemaining, temporaryBuffDuration);
                     EmitBuffSnapshot();
                     GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
                     break;
                 case PickupType.WeaponMod:
+                    _powerupsCollectedThisRun++;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
                     WeaponModTier = Mathf.Min(3, WeaponModTier + 1);
                     if (playerCombat != null) playerCombat.SetWeaponModTier(WeaponModTier);
                     EmitBuffSnapshot();
@@ -579,16 +1020,24 @@ namespace HellFall
                     GameEvents.RaiseSfxRequested(SfxType.AnnouncerPowerUp);
                     break;
                 case PickupType.Shield:
+                    _powerupsCollectedThisRun++;
+                    _usedShieldThisRun = true;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
                     if (playerHealth != null) playerHealth.GrantShield();
                     EmitBuffSnapshot();
                     GameEvents.RaiseSfxRequested(SfxType.ShieldCollect);
+                    break;
+                case PickupType.WeaponTrial:
+                    _powerupsCollectedThisRun++;
+                    dailyService?.RecordIncrementalBountyEvent(BountyStatType.CollectPowerups, 1, ActiveRunWeapon);
+                    ActivateWeaponTrial();
                     break;
             }
         }
 
         public void TriggerHitstop(float duration = 0.045f)
         {
-            if (CurrentState != GameState.Playing) return;
+            if (CurrentState != GameState.Playing || IsBoonDraftOpen) return;
             if (_hitstopRoutine != null) StopCoroutine(_hitstopRoutine);
             _hitstopRoutine = StartCoroutine(HitstopRoutine(duration));
         }
@@ -597,7 +1046,7 @@ namespace HellFall
         {
             Time.timeScale = 0.15f;
             yield return new WaitForSecondsRealtime(duration);
-            if (CurrentState == GameState.Playing) Time.timeScale = 1f;
+            if (CurrentState == GameState.Playing && !IsBoonDraftOpen) Time.timeScale = 1f;
             _hitstopRoutine = null;
         }
 
@@ -687,6 +1136,9 @@ namespace HellFall
                 var res = progressionService.TryUnlockOrEquipWeapon(type, allowEquipMidRun: true);
                 if (res != PurchaseResult.Success) return false;
                 ActiveModifiers = progressionService.CachedRunModifiers;
+                _baseRunWeapon = type;
+                ActiveRunWeapon = type;
+                HasTrialWeaponActive = false;
                 if (playerCombat != null) playerCombat.EquipWeapon(type, WeaponModTier);
                 return true;
             }
@@ -706,25 +1158,24 @@ namespace HellFall
             return false;
         }
 
-        public float GetCoinMagnetRadius() => ActiveModifiers.CoinMagnetRadius;
-        public float GetCoinPullSpeed() => ActiveModifiers.CoinPullSpeed;
+        public float GetCoinMagnetRadius() => ActiveModifiers.CoinMagnetRadius + ActiveBoonModifiers.BonusMagnetRadius;
+        public float GetCoinPullSpeed() => ActiveModifiers.CoinPullSpeed * Mathf.Max(1f, ActiveBoonModifiers.MagnetSpeedMultiplier);
 
         public float GetDamageMultiplier()
         {
-            // Additive permanent + in-run mod bonuses prevent multiplicative runaway in 0-500m
-            float core = 1f + ActiveModifiers.GlobalDamageBonus + WeaponModTier * 0.15f;
+            float core = 1f + ActiveModifiers.GlobalDamageBonus + ActiveBoonModifiers.DamageBonus + WeaponModTier * 0.15f;
             float buff = DamageBoostRemaining > 0f ? 1.50f : 1f;
             return core * buff;
         }
 
         public float GetFireRateMultiplier()
         {
-            float core = 1f + ActiveModifiers.GlobalFireRateBonus + WeaponModTier * 0.08f;
+            float core = 1f + ActiveModifiers.GlobalFireRateBonus + ActiveBoonModifiers.FireRateBonus + WeaponModTier * 0.08f;
             float buff = FireRateBoostRemaining > 0f ? 1.45f : 1f;
             return core * buff;
         }
 
-        public int GetStompDamage() => ActiveModifiers.StompDamage;
+        public int GetStompDamage() => ActiveModifiers.StompDamage + ActiveBoonModifiers.BonusStompDamage;
 
         public void SetConfigData(
             ArtLibrary art,

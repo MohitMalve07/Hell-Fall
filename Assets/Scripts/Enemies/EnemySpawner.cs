@@ -22,14 +22,21 @@ namespace HellFall
             if (Instance == this) Instance = null;
         }
 
-        public EnemyController Spawn(EnemyType type, Vector3 worldPos, BiomeConfig biome, DifficultyBand band)
+        public EnemyController Spawn(
+            EnemyType type,
+            Vector3 worldPos,
+            BiomeConfig biome,
+            DifficultyBand band,
+            IGeneratorRng rng = null,
+            bool isGolden = false)
         {
             if (PoolManager.Instance == null || GameManager.Instance == null) return null;
+            var r = rng ?? UnityGeneratorRng.Shared;
 
             EnemyType resolvedType = type;
-            if (biome != null && biome.primaryEnemies != null && biome.primaryEnemies.Length > 0 && Random.value < 0.45f)
+            if (biome != null && biome.primaryEnemies != null && biome.primaryEnemies.Length > 0 && r.Value() < 0.45f)
             {
-                resolvedType = biome.primaryEnemies[Random.Range(0, biome.primaryEnemies.Length)];
+                resolvedType = biome.primaryEnemies[r.Range(0, biome.primaryEnemies.Length)];
             }
 
             var cfg = GameManager.Instance.GetEnemyConfig(resolvedType);
@@ -38,7 +45,7 @@ namespace HellFall
             var enemy = PoolManager.Instance.Spawn<EnemyController>(EnemyPoolKey, worldPos, Quaternion.identity);
             if (enemy != null)
             {
-                enemy.Initialize(cfg, band.enemyHealthMultiplier, band.aggressionMultiplier);
+                enemy.Initialize(cfg, band.enemyHealthMultiplier, band.aggressionMultiplier, isGolden);
             }
             return enemy;
         }

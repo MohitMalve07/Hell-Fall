@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 178de6376f9f65d49bd7b4d4fbe7ee49, type: 3}
+  m_Name: SEG_17_Easy_DroneWell
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.LevelSegmentConfig
+  segmentId: SEG_17_Easy_DroneWell
+  heightUnits: 15
+  difficultyTier: 0
+  entranceLane: 0
+  exitLane: 0
+  allowAnyBiome: 1
+  specificBiome: 0
+  isSpecialRoom: 0
+  spawnGoldenEnemy: 0
+  platforms:
+  - localPos: {x: 0, y: -3.5}
+    widthUnits: 2
+    kind: 2
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: -2.8, y: -8.2}
+    widthUnits: 3
+    kind: 1
+    moveRange: 0
+    moveSpeed: 0
+  - localPos: {x: 2.8, y: -12}
+    widthUnits: 3
+    kind: 0
+    moveRange: 0
+    moveSpeed: 0
+  enemies:
+  - localPos: {x: 1.8, y: -5.8}
+    enemyType: 2
+    allowBiomeSubstitution: 0
+    spawnChance: 0.8
+  - localPos: {x: -1.6, y: -10.5}
+    enemyType: 1
+    allowBiomeSubstitution: 1
+    spawnChance: 0.75
+  hazards:
+  - localPos: {x: -2.8, y: -7.3}
+    hazardType: 0
+    spanUnits: 2
+    cycleSeconds: 0
+    phaseOffset: 0
+    flipSide: 0
+  pickups:
+  - localPos: {x: 0, y: -2.1}
+    pickupType: 0
+    spawnChance: 1
+  - localPos: {x: 2.8, y: -10.8}
+    pickupType: 0
+    spawnChance: 1
+  - localPos: {x: 0, y: -9.8}
+    pickupType: 0
+    spawnChance: 1
+  props:
+  - localPos: {x: 3.5, y: -10.9}
+    propSlot: 1

@@ -4,9 +4,12 @@ using UnityEngine;
 namespace HellFall
 {
     /// <summary>
-    /// Controlled modular vertical level generator (GDD §8):
-    /// Selects difficulty-appropriate segments enforcing exitLane -> entranceLane fairness,
-    /// spawns ahead below camera, and recycles segments above camera.
+    /// Controlled modular vertical level generator (GDD §8 + Retention P1.1 & P2.2):
+    /// - Enforces exitLane -> entranceLane fairness and horizontal mirror streak caps
+    /// - Weighted tier selection (70% current tier, 25% previous tier, 5% older breather)
+    /// - Biome-exclusive layout filtering + periodic Special Rooms (Treasure Shaft / Weapon Trial)
+    /// - Injectable IGeneratorRng so Daily Seeded Descents generate 100% deterministic shafts
+    /// - Boss Arena pause/resume support so Biome Wardens fight in clear space.
     /// </summary>
     public class ProceduralGenerationManager : MonoBehaviour
     {
@@ -27,18 +30,51 @@ namespace HellFall
         private LevelSegmentConfig _lastSegment;
         private bool _lastMirrorX;
         private int _mirrorStreak;
-        private readonly List<SegmentChoice> _candidates = new List<SegmentChoice>(24);
+        private int _segmentsSinceSpecial;
+        private int _totalSpawnedThisRun;
+        private bool _bossArenaPaused;
+        private bool _isSeededMode;
+        private IGeneratorRng _rng = UnityGeneratorRng.Shared;
+        private readonly List<SegmentChoice> _candidates = new List<SegmentChoice>(48);
+        private readonly List<string> _recentSpawnSignatures = new List<string>(64);
         private Camera _mainCam;
 
         public bool LastSpawnedMirrored => _lastMirrorX;
         public int CurrentMirrorStreak => _mirrorStreak;
         public LevelSegmentConfig[] SegmentLibrary => segmentLibrary;
+        public LevelSegmentConfig LastSpawnedSegment => _lastSegment;
+        public IReadOnlyList<string> RecentSpawnSignatures => _recentSpawnSignatures;
+        public float NextSegmentTopY => _nextSegmentTopY;
+        public bool IsBossArenaPaused => _bossArenaPaused;
 
         public void Configure(LevelSegmentConfig[] segments, LevelSegmentManager segMgr, DifficultyManager diffMgr)
         {
             segmentLibrary = segments;
             segmentManager = segMgr;
             difficultyManager = diffMgr;
+        }
+
+        public void SetSeed(int? seed)
+        {
+            if (seed.HasValue)
+            {
+                _rng = new SeededGeneratorRng(seed.Value);
+                _isSeededMode = true;
+            }
+            else
+            {
+                _rng = UnityGeneratorRng.Shared;
+                _isSeededMode = false;
+            }
+        }
+
+        public void SetBossArenaPaused(bool paused, float resumeBelowY = 0f)
+        {
+            _bossArenaPaused = paused;
+            if (!paused && resumeBelowY != 0f && _nextSegmentTopY > resumeBelowY)
+            {
+                _nextSegmentTopY = resumeBelowY;
+            }
         }
 
         private void Awake()
@@ -56,6 +92,10 @@ namespace HellFall
             _lastSegment = null;
             _lastMirrorX = false;
             _mirrorStreak = 0;
+            _segmentsSinceSpecial = 0;
+            _totalSpawnedThisRun = 0;
+            _bossArenaPaused = false;
+            _recentSpawnSignatures.Clear();
 
             // Pre-build starting safe descent segments immediately visible on frame 0
             for (int i = 0; i < 3; i++)
@@ -73,9 +113,12 @@ namespace HellFall
             if (_mainCam == null) return;
             float camY = _mainCam.transform.position.y;
 
-            while (_nextSegmentTopY > camY - spawnAheadDistance)
+            if (!_bossArenaPaused)
             {
-                SpawnNextSegment(false);
+                while (_nextSegmentTopY > camY - spawnAheadDistance)
+                {
+                    SpawnNextSegment(false);
+                }
             }
 
             if (segmentManager != null)
@@ -95,6 +138,50 @@ namespace HellFall
             };
         }
 
+        private DifficultyTier PickWeightedTargetTier(DifficultyTier maxTier)
+        {
+            int max = (int)maxTier;
+            if (max <= 0) return DifficultyTier.Easy;
+
+            float roll = _rng.Value();
+            if (roll < 0.70f) return maxTier;               // 70% current tier
+            if (roll < 0.95f) return (DifficultyTier)(max - 1); // 25% previous tier
+            return max >= 2 ? (DifficultyTier)_rng.Range(0, max - 1) : DifficultyTier.Easy; // 5% older breather
+        }
+
+        private void CollectCandidates(
+            DifficultyTier minTier,
+            DifficultyTier maxTier,
+            BiomeType biomeType,
+            bool requireBiomeExclusive,
+            bool specialOnly,
+            bool excludeSpecial,
+            bool enforceOppositeMirror)
+        {
+            bool preferredMirror = !_lastMirrorX;
+            for (int i = 0; i < segmentLibrary.Length; i++)
+            {
+                var seg = segmentLibrary[i];
+                if (seg == null) continue;
+                if (specialOnly && !seg.isSpecialRoom) continue;
+                if (excludeSpecial && seg.isSpecialRoom) continue;
+                if ((int)seg.difficultyTier < (int)minTier || (int)seg.difficultyTier > (int)maxTier) continue;
+                if (!seg.allowAnyBiome && seg.specificBiome != biomeType) continue;
+                if (requireBiomeExclusive && (seg.allowAnyBiome || seg.specificBiome != biomeType)) continue;
+                if (seg == _lastSegment && segmentLibrary.Length > 1) continue;
+
+                for (int m = 0; m < 2; m++)
+                {
+                    bool mirror = m == 1;
+                    if (enforceOppositeMirror && mirror != preferredMirror) continue;
+                    LaneType entry = MirrorLane(seg.entranceLane, mirror);
+                    if (_lastExitLane != LaneType.Any && entry != LaneType.Any && entry != _lastExitLane)
+                        continue;
+                    _candidates.Add(new SegmentChoice { Config = seg, MirrorX = mirror });
+                }
+            }
+        }
+
         public void SpawnNextSegment(bool forceEasyOpening)
         {
             if (segmentLibrary == null || segmentLibrary.Length == 0 || segmentManager == null) return;
@@ -103,10 +190,13 @@ namespace HellFall
             var biomeType = difficultyManager != null ? difficultyManager.CurrentBiome : BiomeType.ForgottenCaverns;
             var biomeCfg = GameManager.Instance != null ? GameManager.Instance.GetBiomeConfig(biomeType) : null;
             var maxTier = forceEasyOpening ? DifficultyTier.Easy : band.tier;
+            bool forceOppositeMirror = _mirrorStreak >= 2;
 
             _candidates.Clear();
-            // Pin very first opening segment on a new run to the welcoming teaching segment (SEG_01)
-            if (forceEasyOpening)
+
+            // Pin SEG_01 ONLY for brand-new players' first 2 runs in Endless mode so Run 3+ and Daily runs open variably
+            bool pinTutorialOpener = forceEasyOpening && !_isSeededMode && SaveSystem.Data.totalRuns < 2;
+            if (pinTutorialOpener)
             {
                 for (int i = 0; i < segmentLibrary.Length; i++)
                 {
@@ -117,70 +207,73 @@ namespace HellFall
                     }
                 }
             }
+
+            // Periodic Special Room (Treasure Shaft / Weapon Trial Crate / Cursed Vault) every ~7-10 segments
+            bool wantSpecial = !forceEasyOpening && _totalSpawnedThisRun >= 4 &&
+                               (_segmentsSinceSpecial >= 10 || (_segmentsSinceSpecial >= 7 && _rng.Value() < 0.45f));
+            if (_candidates.Count == 0 && wantSpecial)
+            {
+                CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, specialOnly: true, excludeSpecial: false, enforceOppositeMirror: false);
+            }
+
+            // Standard weighted tier selection (70% current tier / 25% prev tier / 5% breather)
             if (_candidates.Count == 0)
             {
-                // Avoid > 2 consecutive segments sharing the exact same left/right orientation
-                bool forceOppositeMirror = _mirrorStreak >= 2;
-                bool preferredMirror = !_lastMirrorX;
+                DifficultyTier targetTier = forceEasyOpening ? DifficultyTier.Easy : PickWeightedTargetTier(maxTier);
 
-                for (int pass = 0; pass < 2 && _candidates.Count == 0; pass++)
+                // In non-starting biomes, give biome-exclusive layouts a strong 45% preference when available
+                bool preferBiomeUnique = !forceEasyOpening && biomeType != BiomeType.ForgottenCaverns && _rng.Value() < 0.45f;
+                if (preferBiomeUnique)
                 {
-                    bool enforceOpposite = forceOppositeMirror && pass == 0;
-                    for (int i = 0; i < segmentLibrary.Length; i++)
-                    {
-                        var seg = segmentLibrary[i];
-                        if (seg == null) continue;
-                        if ((int)seg.difficultyTier > (int)maxTier) continue;
-                        if (!seg.allowAnyBiome && seg.specificBiome != biomeType) continue;
-                        if (seg == _lastSegment && segmentLibrary.Length > 1) continue;
-
-                        for (int m = 0; m < 2; m++)
-                        {
-                            bool mirror = m == 1;
-                            if (enforceOpposite && mirror != preferredMirror) continue;
-                            LaneType entry = MirrorLane(seg.entranceLane, mirror);
-                            if (_lastExitLane != LaneType.Any && entry != LaneType.Any && entry != _lastExitLane)
-                                continue;
-                            _candidates.Add(new SegmentChoice { Config = seg, MirrorX = mirror });
-                        }
-                    }
+                    CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, requireBiomeExclusive: true, specialOnly: false, excludeSpecial: true, enforceOppositeMirror: forceOppositeMirror);
                 }
+
+                // 1) Exact weighted tier + mirror streak cap
+                if (_candidates.Count == 0)
+                    CollectCandidates(targetTier, targetTier, biomeType, false, false, true, forceOppositeMirror);
+                // 2) Exact weighted tier (any mirror)
+                if (_candidates.Count == 0 && forceOppositeMirror)
+                    CollectCandidates(targetTier, targetTier, biomeType, false, false, true, false);
+                // 3) Any tier <= maxTier + mirror streak cap
+                if (_candidates.Count == 0)
+                    CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, false, true, forceOppositeMirror);
+                // 4) Any tier <= maxTier (any mirror)
+                if (_candidates.Count == 0)
+                    CollectCandidates(DifficultyTier.Easy, maxTier, biomeType, false, false, true, false);
             }
 
             // Fallback: loosen lane continuity constraint if pool was too narrow
             if (_candidates.Count == 0)
             {
-                bool fallbackMirror = _mirrorStreak >= 2 ? !_lastMirrorX : Random.value < 0.5f;
+                bool fallbackMirror = forceOppositeMirror ? !_lastMirrorX : _rng.Value() < 0.5f;
                 for (int i = 0; i < segmentLibrary.Length; i++)
                 {
                     var seg = segmentLibrary[i];
-                    if (seg != null && (int)seg.difficultyTier <= (int)maxTier)
+                    if (seg != null && !seg.isSpecialRoom && (int)seg.difficultyTier <= (int)maxTier &&
+                        (seg.allowAnyBiome || seg.specificBiome == biomeType))
                         _candidates.Add(new SegmentChoice { Config = seg, MirrorX = fallbackMirror });
                 }
             }
             if (_candidates.Count == 0)
                 _candidates.Add(new SegmentChoice { Config = segmentLibrary[0], MirrorX = false });
 
-            var chosen = _candidates[Random.Range(0, _candidates.Count)];
-            segmentManager.SpawnSegment(chosen.Config, _nextSegmentTopY, biomeType, biomeCfg, band, chosen.MirrorX);
+            var chosen = _candidates[_rng.Range(0, _candidates.Count)];
+            segmentManager.SpawnSegment(chosen.Config, _nextSegmentTopY, biomeType, biomeCfg, band, chosen.MirrorX, _rng);
 
-            if (_lastSegment == null)
-            {
-                _mirrorStreak = 1;
-            }
-            else if (chosen.MirrorX == _lastMirrorX)
-            {
-                _mirrorStreak++;
-            }
-            else
-            {
-                _mirrorStreak = 1;
-            }
+            if (_lastSegment == null) _mirrorStreak = 1;
+            else if (chosen.MirrorX == _lastMirrorX) _mirrorStreak++;
+            else _mirrorStreak = 1;
+
+            _totalSpawnedThisRun++;
+            _segmentsSinceSpecial = chosen.Config.isSpecialRoom ? 0 : _segmentsSinceSpecial + 1;
 
             _lastMirrorX = chosen.MirrorX;
             _lastSegment = chosen.Config;
             _lastExitLane = MirrorLane(chosen.Config.exitLane, chosen.MirrorX);
             _nextSegmentTopY -= chosen.Config.heightUnits;
+
+            if (_recentSpawnSignatures.Count < 128)
+                _recentSpawnSignatures.Add($"{chosen.Config.segmentId}:{(chosen.MirrorX ? "M" : "N")}");
         }
     }
 }

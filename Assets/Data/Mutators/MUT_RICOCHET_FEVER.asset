@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 258ff7c4a6c61ab4090b968b5b4563f6, type: 3}
+  m_Name: MUT_RICOCHET_FEVER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.RunMutatorConfig
+  id: MUT_RICOCHET_FEVER
+  displayName: RICOCHET FEVER
+  shortRule: FREE RICOCHET GUN  -  +20% GOLD
+  effectType: 1
+  accentColor: {r: 0.38431373, g: 0.84705883, b: 0.9098039, a: 1}
+  hasForcedWeapon: 1
+  forcedWeapon: 4
+  gravityScaleMultiplier: 1
+  stompCooldownOverride: 0
+  coinMultiplier: 1.2
+  stompCoinMultiplier: 1
+  damageBonus: 0
+  fireRateBonus: 0
+  moveSpeedBonus: 0
+  enemySpawnMultiplier: 1
+  hazardSpeedMultiplier: 1
+  maxHpOverride: 0

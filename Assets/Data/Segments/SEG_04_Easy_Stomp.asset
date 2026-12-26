@@ -19,6 +19,8 @@ MonoBehaviour:
   exitLane: 3
   allowAnyBiome: 1
   specificBiome: 0
+  isSpecialRoom: 0
+  spawnGoldenEnemy: 0
   platforms:
   - localPos: {x: -2.8, y: -3.5}
     widthUnits: 2

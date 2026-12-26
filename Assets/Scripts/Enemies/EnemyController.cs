@@ -23,6 +23,7 @@ namespace HellFall
 
         public EnemyConfig Config { get; private set; }
         public bool IsDead { get; private set; }
+        public bool IsGolden { get; private set; }
         public float CurrentHealth { get; private set; }
         public float MaxHealth { get; private set; }
         public bool IsHealthBarVisible => _hpBarRoot != null && _hpBarRoot.activeSelf;
@@ -150,11 +151,13 @@ namespace HellFall
             if (_hpBarRoot != null) _hpBarRoot.SetActive(false);
         }
 
-        public void Initialize(EnemyConfig config, float healthMultiplier, float aggressionMultiplier)
+        public void Initialize(EnemyConfig config, float healthMultiplier, float aggressionMultiplier, bool isGolden = false)
         {
             Config = config;
             IsDead = false;
-            CurrentHealth = Mathf.Max(1f, Mathf.Round(config.maxHealth * healthMultiplier));
+            IsGolden = isGolden;
+            float goldenHpMult = isGolden ? 1.45f : 1f;
+            CurrentHealth = Mathf.Max(1f, Mathf.Round(config.maxHealth * healthMultiplier * goldenHpMult));
             MaxHealth = CurrentHealth;
             _aggression = Mathf.Max(0.5f, aggressionMultiplier);
             _dir = Random.value < 0.5f ? -1f : 1f;
@@ -168,13 +171,13 @@ namespace HellFall
             _pendingAttack = false;
             _inSpecialState = false;
             _lungeVelocity = Vector2.zero;
-            _scaleCurrent = Vector3.one;
+            _scaleCurrent = isGolden ? Vector3.one * 1.16f : Vector3.one;
             _afterimageTimer = 0f;
             _knockbackY = 0f;
             _appliedKnockbackY = 0f;
             _pendingDamagePopup = 0f;
             _damagePopupTimer = 0f;
-            transform.localScale = Vector3.one;
+            transform.localScale = _scaleCurrent;
 
             EnsureKinematicBody();
             body.position = transform.position;
@@ -192,8 +195,8 @@ namespace HellFall
             }
             if (spriteRenderer != null)
             {
-                spriteRenderer.color = Color.white;
-                spriteRenderer.sortingOrder = 10;
+                spriteRenderer.color = isGolden ? BiomeAtmosphereController.Hex(0xFFD66B) : Color.white;
+                spriteRenderer.sortingOrder = isGolden ? 11 : 10;
             }
 
             PlayPrimaryAnimation();
@@ -224,7 +227,8 @@ namespace HellFall
             float dt = Time.deltaTime;
 
             // Smooth squash-and-stretch recovery
-            _scaleCurrent = Vector3.Lerp(_scaleCurrent, Vector3.one, 1f - Mathf.Exp(-14f * dt));
+            Vector3 restScale = IsGolden ? Vector3.one * 1.16f : Vector3.one;
+            _scaleCurrent = Vector3.Lerp(_scaleCurrent, restScale, 1f - Mathf.Exp(-14f * dt));
             transform.localScale = _scaleCurrent;
 
             // Flush throttled damage popup so continuous laser ticks stay readable on mobile
@@ -249,7 +253,8 @@ namespace HellFall
                 }
                 if (_hurtTimer <= 0f)
                 {
-                    if (spriteRenderer != null) spriteRenderer.color = Color.white;
+                    if (spriteRenderer != null)
+                        spriteRenderer.color = IsGolden ? BiomeAtmosphereController.Hex(0xFFD66B) : Color.white;
                     PlayPrimaryAnimation();
                 }
             }
@@ -488,10 +493,17 @@ namespace HellFall
             if (IsDead || Config == null) return;
 
             float dmg = amount;
+            var boonMods = GameManager.Instance != null ? GameManager.Instance.ActiveBoonModifiers : RunBoonModifiers.Default;
+            if (!byStomp && boonMods.Executioner && CurrentHealth <= MaxHealth * 0.5f)
+            {
+                dmg *= 1.35f;
+            }
+
+            float totalArmorBypass = Mathf.Clamp01(armorBypassFraction + boonMods.ExtraArmorBypass);
             bool armoredHit = false;
             if (!byStomp && Config.enemyType == EnemyType.ArmoredBug && _inSpecialState)
             {
-                float effectiveMult = Mathf.Lerp(Config.armorDamageMultiplier, 1f, Mathf.Clamp01(armorBypassFraction));
+                float effectiveMult = Mathf.Lerp(Config.armorDamageMultiplier, 1f, totalArmorBypass);
                 dmg *= effectiveMult;
                 armoredHit = effectiveMult < 0.99f;
             }
@@ -553,23 +565,51 @@ namespace HellFall
             IsDead = true;
             HideHealthBar();
 
-            int reward = Config.coinReward + (byStomp ? Config.stompBonusCoins : 0);
-            if (GameManager.Instance != null)
-                GameManager.Instance.RecordEnemyDefeated(Config.enemyType, byStomp, reward);
+            var gm = GameManager.Instance;
+            var boonMods = gm != null ? gm.ActiveBoonModifiers : RunBoonModifiers.Default;
+            int baseReward = Config.coinReward + (byStomp ? Config.stompBonusCoins + boonMods.BonusStompCoins : 0);
+            if (IsGolden) baseReward *= 5;
+            if (byStomp && boonMods.StompCoinMultiplier > 1.01f)
+                baseReward = Mathf.RoundToInt(baseReward * boonMods.StompCoinMultiplier);
+            int reward = Mathf.Max(1, Mathf.RoundToInt(baseReward * Mathf.Max(0.5f, boonMods.CoinMultiplier)));
+
+            if (gm != null)
+                gm.RecordEnemyDefeated(Config.enemyType, byStomp, reward);
+
+            // Boon: Ricochet Shrapnel splits 2 bouncing mini-bolts on kill
+            if (boonMods.RicochetShrapnel && PoolManager.Instance != null && gm?.Art != null)
+            {
+                Sprite[] shrapnelFrames = gm.Art.projRicochetOrb;
+                for (int s = 0; s < 2; s++)
+                {
+                    Vector2 dir = s == 0 ? new Vector2(-0.72f, -0.69f) : new Vector2(0.72f, -0.69f);
+                    var shard = PoolManager.Instance.Spawn<Projectile>(WeaponSystem.PlayerProjectilePoolKey, transform.position, Quaternion.identity);
+                    if (shard != null)
+                    {
+                        shard.SetTrailStyle(BiomeAtmosphereController.Hex(0x62D8E8), 0.10f, 0.13f);
+                        shard.Initialize(dir * 12.5f, 1.15f, 0, 2, 1.35f, true, shrapnelFrames, BiomeAtmosphereController.Hex(0x62D8E8));
+                    }
+                }
+            }
 
             if (VfxManager.Instance != null)
                 VfxManager.Instance.Spawn(VfxType.EnemyDeath, transform.position);
 
-            Color burstCol = Config.enemyType == EnemyType.EmberImp
-                ? BiomeAtmosphereController.Hex(0xFFA229)
-                : Config.enemyType == EnemyType.Spinner || Config.enemyType == EnemyType.Drone
-                    ? BiomeAtmosphereController.Hex(0x62D8E8)
-                    : BiomeAtmosphereController.Hex(0xEF5967);
-            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, burstCol, 14, 4.2f, 0.08f, 0.19f);
-            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xFFC857), 6, 4.8f, 0.07f, 0.15f);
+            Color burstCol = IsGolden
+                ? BiomeAtmosphereController.Hex(0xFFC857)
+                : Config.enemyType == EnemyType.EmberImp
+                    ? BiomeAtmosphereController.Hex(0xFFA229)
+                    : Config.enemyType == EnemyType.Spinner || Config.enemyType == EnemyType.Drone
+                        ? BiomeAtmosphereController.Hex(0x62D8E8)
+                        : BiomeAtmosphereController.Hex(0xEF5967);
+            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, burstCol, IsGolden ? 20 : 14, 4.2f, 0.08f, 0.19f);
+            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xFFC857), IsGolden ? 12 : 6, 4.8f, 0.07f, 0.15f);
 
             if (reward > 0)
-                FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 0.4f, $"+{reward}G", BiomeAtmosphereController.Hex(0xFFC857), 0.85f, 0.55f, 0.75f);
+            {
+                string lbl = IsGolden ? $"GOLDEN +{reward}G!" : $"+{reward}G";
+                FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 0.4f, lbl, BiomeAtmosphereController.Hex(0xFFC857), IsGolden ? 1.10f : 0.85f, 0.55f, 0.75f);
+            }
 
             if (!byStomp)
             {
@@ -578,13 +618,18 @@ namespace HellFall
             }
 
             GameEvents.RaiseSfxRequested(SfxType.EnemyDeath);
-            if (byStomp || Config.enemyType == EnemyType.Spinner || Config.enemyType == EnemyType.ArmoredBug || Config.enemyType == EnemyType.Hunter)
+            if (byStomp || IsGolden || Config.enemyType == EnemyType.Spinner || Config.enemyType == EnemyType.ArmoredBug || Config.enemyType == EnemyType.Hunter)
             {
                 GameEvents.RaiseSfxRequested(SfxType.Explosion);
             }
 
-            // Spawn bonus coin pickup on stomp for satisfying reward feedback
-            if (byStomp && PickupManager.Instance != null)
+            // Spawn bonus coins on golden enemy or stomp
+            if (IsGolden && PickupManager.Instance != null)
+            {
+                for (int c = 0; c < 3; c++)
+                    PickupManager.Instance.SpawnPickup(PickupType.Coin, transform.position + new Vector3((c - 1) * 0.55f, 0.15f, 0f));
+            }
+            else if (byStomp && PickupManager.Instance != null)
             {
                 PickupManager.Instance.SpawnPickup(PickupType.Coin, transform.position);
             }

@@ -8,6 +8,12 @@ namespace HellFall
         GameOver = 3
     }
 
+    public enum RunMode
+    {
+        Endless = 0,
+        Daily = 1
+    }
+
     public enum BiomeType
     {
         ForgottenCaverns = 0,
@@ -67,7 +73,8 @@ namespace HellFall
         DamageBoost = 2,
         FireRateBoost = 3,
         WeaponMod = 4,
-        Shield = 5
+        Shield = 5,
+        WeaponTrial = 6
     }
 
     public enum LaneType
@@ -138,7 +145,130 @@ namespace HellFall
         WeaponsUnlockedCount = 7,
         MaxedWeaponsCount = 8,
         RunNoHitDepth = 9,
-        TotalRuns = 10
+        TotalRuns = 10,
+        BossBroodmotherDefeated = 11,
+        BossMagmaTurretDefeated = 12,
+        BossFrostStalkerDefeated = 13,
+        TotalBossesDefeated = 14
+    }
+
+    public enum BoonEffectType
+    {
+        ShockwaveBoots = 0,
+        ChainCapacitor = 1,
+        VampiricStomp = 2,
+        OverheatedBarrels = 3,
+        RicochetShrapnel = 4,
+        GlassGreed = 5,
+        CrumbleSurge = 6,
+        MagnetOverdrive = 7,
+        Executioner = 8,
+        AirDancer = 9,
+        KineticShield = 10,
+        TwinEcho = 11,
+        GoldenTouch = 12,
+        HeavySlam = 13,
+        RapidRecovery = 14,
+        PhasePierce = 15
+    }
+
+    public enum BountyStatType
+    {
+        CollectCoins = 0,
+        StompKills = 1,
+        BreakCrumblingPlatforms = 2,
+        DefeatEnemies = 3,
+        DefeatEnemiesWithWeapon = 4,
+        ReachDepth = 5,
+        PeakStompCombo = 6,
+        CollectPowerups = 7,
+        ReachDepthNoShield = 8,
+        DefeatBoss = 9
+    }
+
+    public enum MutatorEffectType
+    {
+        StompFrenzy = 0,
+        RicochetFever = 1,
+        LaserLabyrinth = 2,
+        LowGravityDrift = 3,
+        GoldenRush = 4,
+        GlassCannon = 5,
+        SpreadMayhem = 6,
+        BountyBlitz = 7
+    }
+
+    public enum NextGoalActionType
+    {
+        None = 0,
+        OpenAvatars = 1,
+        OpenUpgrades = 2,
+        OpenWeapons = 3,
+        OpenDaily = 4,
+        OpenStats = 5
+    }
+
+    public struct NextGoalSpotlight
+    {
+        public string Header;
+        public string Detail;
+        public int Current;
+        public int Target;
+        public bool ShowProgressBar;
+        public NextGoalActionType ActionType;
+        public string ActionLabel;
+        public UnityEngine.Color Accent;
+    }
+
+    /// <summary>
+    /// Flat zero-GC run-only modifier container combining drafted Descent Boons and Daily Mutators.
+    /// Strictly reset on StartNewRun().
+    /// </summary>
+    public struct RunBoonModifiers
+    {
+        public bool ShockwaveBoots;
+        public bool ChainCapacitor;
+        public bool VampiricStomp;
+        public bool OverheatedBarrels;
+        public bool RicochetShrapnel;
+        public bool CrumbleSurge;
+        public bool Executioner;
+        public bool KineticShield;
+
+        public float DamageBonus;
+        public float FireRateBonus;
+        public float CoinMultiplier;
+        public float StompCoinMultiplier;
+        public int BonusStompCoins;
+        public int BonusStompDamage;
+        public float BonusStompSplash;
+        public float StompCooldownMultiplier;
+        public float StompCooldownOverride;
+        public float MoveSpeedBonus;
+        public float AirAccelBonus;
+        public float BonusMagnetRadius;
+        public float MagnetSpeedMultiplier;
+        public int ExtraProjectiles;
+        public int ExtraPierce;
+        public float ExtraArmorBypass;
+        public float BeamWidthMultiplier;
+        public float GravityScaleMultiplier;
+        public float EnemySpawnMultiplier;
+        public float HazardSpeedMultiplier;
+        public int MaxHealthOverride;
+        public int MaxHealthPenalty;
+
+        public static RunBoonModifiers Default => new RunBoonModifiers
+        {
+            CoinMultiplier = 1f,
+            StompCoinMultiplier = 1f,
+            StompCooldownMultiplier = 1f,
+            MagnetSpeedMultiplier = 1f,
+            BeamWidthMultiplier = 1f,
+            GravityScaleMultiplier = 1f,
+            EnemySpawnMultiplier = 1f,
+            HazardSpeedMultiplier = 1f
+        };
     }
 
     public enum PurchaseResult
@@ -224,6 +354,7 @@ namespace HellFall
     {
         public int FinalDepth;
         public int BestDepth;
+        public int PreviousRunDepth;
         public bool IsNewBest;
         public int CoinsCollected;
         public int EnemiesDefeated;
@@ -232,10 +363,18 @@ namespace HellFall
         public int DepthBonusCoins;
         public int FortuneBonusCoins;
         public int AchievementBonusCoins;
+        public int BountyBonusCoins;
+        public int DailyTierBonusCoins;
         public int PeakStompCombo;
         public int MaxNoHitDepth;
+        public int BossesDefeatedThisRun;
         public BiomeType DeepestBiome;
+        public RunMode Mode;
+        public WeaponType EquippedWeapon;
+        public string EquippedAvatarId;
+        public string MutatorTitle;
         public string[] UnlockedAchievementTitles;
+        public string[] ActiveBoonNames;
     }
 
     public struct RunTelemetry
@@ -246,6 +385,12 @@ namespace HellFall
         public int PeakStompCombo;
         public int MaxNoHitDepth;
         public int CoinsCollected;
+        public int CrumblingBroken;
+        public int PowerupsCollected;
+        public int BossesDefeatedMask;
+        public int BossesDefeatedCount;
+        public bool UsedShield;
+        public WeaponType ActiveWeapon;
         public BiomeType DeepestBiome;
     }
 

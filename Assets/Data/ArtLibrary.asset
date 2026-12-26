@@ -114,6 +114,42 @@ MonoBehaviour:
   emberImpHurt:
   - {fileID: 4836283116717025074, guid: 7eca49fe22d0698438d552ae5206a65b, type: 3}
   - {fileID: -617981484458881188, guid: 7eca49fe22d0698438d552ae5206a65b, type: 3}
+  bossBroodmotherIdle:
+  - {fileID: -3455674275268362136, guid: 67043eb1e11093a4bbede42c5e90bb66, type: 3}
+  - {fileID: -4795284109532053877, guid: 67043eb1e11093a4bbede42c5e90bb66, type: 3}
+  - {fileID: 8083896328424034601, guid: 67043eb1e11093a4bbede42c5e90bb66, type: 3}
+  - {fileID: 4438426864746553769, guid: 67043eb1e11093a4bbede42c5e90bb66, type: 3}
+  bossBroodmotherAttack:
+  - {fileID: -7046443534145322491, guid: 0f6e86de7a444f94a9a7a3323f88961d, type: 3}
+  - {fileID: -8128966616239938882, guid: 0f6e86de7a444f94a9a7a3323f88961d, type: 3}
+  - {fileID: -218607557394729628, guid: 0f6e86de7a444f94a9a7a3323f88961d, type: 3}
+  bossBroodmotherHurt:
+  - {fileID: 8301180322499875229, guid: 2a2968a6e167d8048beb4fac2f23817a, type: 3}
+  - {fileID: -2641081466338933351, guid: 2a2968a6e167d8048beb4fac2f23817a, type: 3}
+  bossMagmaTurretIdle:
+  - {fileID: -7931118971205739538, guid: c9dafb4b8aed6d44cb8312e1d7d05d68, type: 3}
+  - {fileID: 1475966577937732602, guid: c9dafb4b8aed6d44cb8312e1d7d05d68, type: 3}
+  - {fileID: 7090796797889148392, guid: c9dafb4b8aed6d44cb8312e1d7d05d68, type: 3}
+  - {fileID: -5157495843077757967, guid: c9dafb4b8aed6d44cb8312e1d7d05d68, type: 3}
+  bossMagmaTurretAttack:
+  - {fileID: 5504915420374884744, guid: 7f63fc0b7120a4a408c74f41264f5128, type: 3}
+  - {fileID: 7247217231587862581, guid: 7f63fc0b7120a4a408c74f41264f5128, type: 3}
+  - {fileID: 1962522792519695826, guid: 7f63fc0b7120a4a408c74f41264f5128, type: 3}
+  bossMagmaTurretHurt:
+  - {fileID: -3166761340855040540, guid: f75583ed7bec5e743a280371723ec616, type: 3}
+  - {fileID: 7633658478814762867, guid: f75583ed7bec5e743a280371723ec616, type: 3}
+  bossFrostStalkerIdle:
+  - {fileID: -2382865815804118244, guid: 7f97fa9c5ce2a6348a7d5eb4a573fe02, type: 3}
+  - {fileID: -5711299958862538087, guid: 7f97fa9c5ce2a6348a7d5eb4a573fe02, type: 3}
+  - {fileID: 1262314775252722745, guid: 7f97fa9c5ce2a6348a7d5eb4a573fe02, type: 3}
+  - {fileID: 4867108257519632441, guid: 7f97fa9c5ce2a6348a7d5eb4a573fe02, type: 3}
+  bossFrostStalkerAttack:
+  - {fileID: -3367423560211040796, guid: fb5aa0c00b142194c90bfe5cc140d2b1, type: 3}
+  - {fileID: -6554723020421142413, guid: fb5aa0c00b142194c90bfe5cc140d2b1, type: 3}
+  - {fileID: -6407059268410341030, guid: fb5aa0c00b142194c90bfe5cc140d2b1, type: 3}
+  bossFrostStalkerHurt:
+  - {fileID: -1163291264461461666, guid: e2279bdad1a50bb47802e600ef3fb9b3, type: 3}
+  - {fileID: -6312264070978675275, guid: e2279bdad1a50bb47802e600ef3fb9b3, type: 3}
   biomes:
   - biome: 0
     platformStandard:
@@ -375,6 +411,11 @@ MonoBehaviour:
   - {fileID: -2498594331170641166, guid: 74a9c40c651b6dc4ab249c09e643e58d, type: 3}
   - {fileID: -1403298664, guid: 74a9c40c651b6dc4ab249c09e643e58d, type: 3}
   - {fileID: -879239812, guid: 74a9c40c651b6dc4ab249c09e643e58d, type: 3}
+  pickupWeaponTrial:
+  - {fileID: 7805206003497803748, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
+  - {fileID: -5690976107365785869, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
+  - {fileID: -5202574302073483719, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
+  - {fileID: -9194389501548289589, guid: 1596de664c45ff946971b0cd99d436a7, type: 3}
   vfxMuzzleFlash:
   - {fileID: 1775477732225787649, guid: f136c6950c32da8469d20a955efd9358, type: 3}
   - {fileID: -5637289531006755698, guid: f136c6950c32da8469d20a955efd9358, type: 3}

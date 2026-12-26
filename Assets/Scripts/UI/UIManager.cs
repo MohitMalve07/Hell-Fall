@@ -61,6 +61,36 @@ namespace HellFall
         public TMPro.TMP_Text rewardText;
     }
 
+    [Serializable]
+    public class BoonCardRefs
+    {
+        public GameObject cardRoot;
+        public UnityEngine.UI.Button selectButton;
+        public UnityEngine.UI.Image cardFrame;
+        public TMPro.TMP_Text tagText;
+        public TMPro.TMP_Text titleText;
+        public TMPro.TMP_Text descText;
+    }
+
+    [Serializable]
+    public class BountyRowRefs
+    {
+        public UnityEngine.UI.Image cardFrame;
+        public TMPro.TMP_Text titleText;
+        public TMPro.TMP_Text descText;
+        public UnityEngine.UI.Image progressFill;
+        public TMPro.TMP_Text progressText;
+        public TMPro.TMP_Text rewardText;
+    }
+
+    [Serializable]
+    public class DailyTierPillRefs
+    {
+        public UnityEngine.UI.Image frame;
+        public TMPro.TMP_Text labelText;
+        public TMPro.TMP_Text statusText;
+    }
+
     /// <summary>
     /// Full-featured portrait UI manager covering:
     /// - Main Menu (floating HELL FALL logo, Play pulse + feedback, skin quick-switcher, Loadout
@@ -103,6 +133,8 @@ namespace HellFall
         [SerializeField] private GameObject settingsPanel;
         [SerializeField] private GameObject statsPanel;
         [SerializeField] private GameObject tutorialPanel;
+        [SerializeField] private GameObject boonDraftPanel;
+        [SerializeField] private GameObject dailyHubPanel;
 
         [Header("Fullscreen Feedback & Toast")]
         [SerializeField] private UnityEngine.UI.Image screenFadeOverlay;
@@ -127,6 +159,8 @@ namespace HellFall
         [SerializeField] private UnityEngine.UI.Button skinActionButton;
         [SerializeField] private TMPro.TMP_Text skinNameLabel;
         [SerializeField] private UnityEngine.UI.Button tutorialOpenButton;
+        [SerializeField] private UnityEngine.UI.Button dailyMenuButton;
+        [SerializeField] private GameObject dailyNotifyDot;
         [SerializeField] private UnityEngine.UI.Button loadoutMenuButton;
         [SerializeField] private GameObject loadoutNotifyDot;
         [SerializeField] private UnityEngine.UI.Button playButton;
@@ -165,11 +199,15 @@ namespace HellFall
         [SerializeField] private TouchInputButton touchStompButton;
         [SerializeField] private GameObject biomeBanner;
         [SerializeField] private TMPro.TMP_Text biomeBannerText;
+        [SerializeField] private GameObject bossBarRoot;
+        [SerializeField] private TMPro.TMP_Text bossNameText;
+        [SerializeField] private UnityEngine.UI.Image bossHealthFill;
 
         [Header("Pause & Confirm Restart")]
         [SerializeField] private TMPro.TMP_Text pauseBiomeText;
         [SerializeField] private TMPro.TMP_Text pauseDepthText;
         [SerializeField] private TMPro.TMP_Text pauseCoinsText;
+        [SerializeField] private TMPro.TMP_Text pauseBoonsText;
         [SerializeField] private UnityEngine.UI.Button resumeButton;
         [SerializeField] private UnityEngine.UI.Button pauseSettingsButton;
         [SerializeField] private UnityEngine.UI.Button pauseRestartButton;
@@ -182,6 +220,8 @@ namespace HellFall
         [SerializeField] private TMPro.TMP_Text goDepthText;
         [SerializeField] private TMPro.TMP_Text goBestDepthText;
         [SerializeField] private GameObject goNewBestBadge;
+        [SerializeField] private TMPro.TMP_Text goTitleText;
+        [SerializeField] private TMPro.TMP_Text goDeltaText;
         [SerializeField] private TMPro.TMP_Text goCoinsText;
         [SerializeField] private TMPro.TMP_Text goBonusCoinsText;
         [SerializeField] private TMPro.TMP_Text goRewardBreakdownText;
@@ -189,8 +229,36 @@ namespace HellFall
         [SerializeField] private TMPro.TMP_Text goStompsText;
         [SerializeField] private TMPro.TMP_Text goBiomeText;
         [SerializeField] private UnityEngine.UI.Image goBiomeIcon;
+        [SerializeField] private GameObject goNextGoalCard;
+        [SerializeField] private TMPro.TMP_Text goNextGoalHeader;
+        [SerializeField] private TMPro.TMP_Text goNextGoalDetail;
+        [SerializeField] private GameObject goNextGoalBarRoot;
+        [SerializeField] private UnityEngine.UI.Image goNextGoalBarFill;
+        [SerializeField] private UnityEngine.UI.Button goNextGoalActionBtn;
+        [SerializeField] private TMPro.TMP_Text goNextGoalActionLabel;
         [SerializeField] private UnityEngine.UI.Button retryButton;
+        [SerializeField] private UnityEngine.UI.Button shareCardButton;
+        [SerializeField] private TMPro.TMP_Text shareCardLabel;
         [SerializeField] private UnityEngine.UI.Button goMenuButton;
+
+        [Header("Boon Draft Panel")]
+        [SerializeField] private BoonCardRefs[] boonCards;
+
+        [Header("Daily Hub Panel (Seeded Run & Bounties)")]
+        [SerializeField] private UnityEngine.UI.Button dailyCloseButton;
+        [SerializeField] private UnityEngine.UI.Button dailyTabRunBtn;
+        [SerializeField] private UnityEngine.UI.Button dailyTabBountiesBtn;
+        [SerializeField] private GameObject dailyRunView;
+        [SerializeField] private GameObject dailyBountiesView;
+        [SerializeField] private TMPro.TMP_Text dailyDateSeedText;
+        [SerializeField] private TMPro.TMP_Text dailyMutatorNameText;
+        [SerializeField] private TMPro.TMP_Text dailyMutatorRuleText;
+        [SerializeField] private TMPro.TMP_Text dailyBestAndAttemptsText;
+        [SerializeField] private DailyTierPillRefs[] dailyTierPills;
+        [SerializeField] private UnityEngine.UI.Button dailyPlayButton;
+        [SerializeField] private TMPro.TMP_Text dailyPlayLabel;
+        [SerializeField] private BountyRowRefs[] bountyRows;
+        [SerializeField] private TMPro.TMP_Text bountyChestText;
 
         [Header("Weapons Mastery Panel")]
         [SerializeField] private UnityEngine.UI.Button weaponsCloseButton;
@@ -248,6 +316,7 @@ namespace HellFall
         [SerializeField] private GameObject statsRecordsView;
         [SerializeField] private GameObject statsAchievementsView;
         [SerializeField] private TMPro.TMP_Text statsBodyText;
+        [SerializeField] private TMPro.TMP_Text statsTopRunsText;
         [SerializeField] private AchievementRowRefs[] achievementRows;
 
         private readonly List<string> _buffPartsScratch = new List<string>(3);
@@ -260,8 +329,12 @@ namespace HellFall
         private int _lastBuffHash = int.MinValue;
         private int _previewSkinIndex;
         private WeaponType _selectedWeapon = WeaponType.BasicBlaster;
-        private int _loadoutTab; // 0 = Skins, 1 = Trails, 2 = Perks
+        private int _loadoutTab; // 0 = Avatars, 1 = Trails, 2 = Perks
         private int _statsTab;   // 0 = Records, 1 = Achievements
+        private int _dailyTab;   // 0 = Daily Run, 1 = Bounties
+        private NextGoalActionType _pendingNextGoalAction;
+        private DescentBoonConfig[] _activeBoonChoices;
+        private float _boonInputGuardUntil;
         private Vector2 _logoBaseAnchoredPos;
         private bool _logoPosCaptured;
         private bool _isLowHealth;
@@ -278,8 +351,11 @@ namespace HellFall
 
         public bool IsPauseSettingsOpen => settingsPanel != null && settingsPanel.activeSelf && _settingsOpenedFromPause;
         public bool IsConfirmRestartOpen => confirmRestartPanel != null && confirmRestartPanel.activeSelf;
+        public bool IsBoonDraftPanelOpen => boonDraftPanel != null && boonDraftPanel.activeSelf;
+        public bool IsDailyHubOpen => dailyHubPanel != null && dailyHubPanel.activeSelf;
         public int ActiveLoadoutTab => _loadoutTab;
         public int ActiveStatsTab => _statsTab;
+        public int ActiveDailyTab => _dailyTab;
 
         private void OnEnable()
         {
@@ -298,6 +374,14 @@ namespace HellFall
             GameEvents.OnSaveDataChanged += RefreshMetaPanels;
             GameEvents.OnAchievementUnlocked += HandleAchievementUnlocked;
             GameEvents.OnAvatarEquipped += HandleAvatarEquipped;
+            GameEvents.OnBiomeApproaching += HandleBiomeApproaching;
+            GameEvents.OnBoonDraftRequested += HandleBoonDraftRequested;
+            GameEvents.OnBossEncounterStarted += HandleBossEncounterStarted;
+            GameEvents.OnBossHealthChanged += HandleBossHealthChanged;
+            GameEvents.OnBossDefeated += HandleBossDefeated;
+            GameEvents.OnBountyCompleted += HandleBountyCompleted;
+            GameEvents.OnWeaponTrialStarted += HandleWeaponTrialStarted;
+            GameEvents.OnDailyStateChanged += RefreshDailyHubPanel;
         }
 
         private void OnDisable()
@@ -317,6 +401,14 @@ namespace HellFall
             GameEvents.OnSaveDataChanged -= RefreshMetaPanels;
             GameEvents.OnAchievementUnlocked -= HandleAchievementUnlocked;
             GameEvents.OnAvatarEquipped -= HandleAvatarEquipped;
+            GameEvents.OnBiomeApproaching -= HandleBiomeApproaching;
+            GameEvents.OnBoonDraftRequested -= HandleBoonDraftRequested;
+            GameEvents.OnBossEncounterStarted -= HandleBossEncounterStarted;
+            GameEvents.OnBossHealthChanged -= HandleBossHealthChanged;
+            GameEvents.OnBossDefeated -= HandleBossDefeated;
+            GameEvents.OnBountyCompleted -= HandleBountyCompleted;
+            GameEvents.OnWeaponTrialStarted -= HandleWeaponTrialStarted;
+            GameEvents.OnDailyStateChanged -= RefreshDailyHubPanel;
         }
 
         private void Start()
@@ -401,6 +493,7 @@ namespace HellFall
             });
             if (upgradesMenuButton != null) upgradesMenuButton.onClick.AddListener(() => OpenSubPanel(upgradesPanel));
             if (loadoutMenuButton != null) loadoutMenuButton.onClick.AddListener(() => OpenLoadoutTab(0));
+            if (dailyMenuButton != null) dailyMenuButton.onClick.AddListener(() => OpenDailyHubTab(0));
             if (settingsMenuButton != null) settingsMenuButton.onClick.AddListener(() => OpenSettingsPanel(false));
             if (statsMenuButton != null) statsMenuButton.onClick.AddListener(() => OpenStatsTab(0));
             if (tutorialOpenButton != null) tutorialOpenButton.onClick.AddListener(() => OpenTutorial(false));
@@ -438,8 +531,30 @@ namespace HellFall
             if (confirmRestartYesButton != null) confirmRestartYesButton.onClick.AddListener(ConfirmRestartRun);
             if (confirmRestartCancelButton != null) confirmRestartCancelButton.onClick.AddListener(CancelConfirmRestart);
 
-            if (retryButton != null) retryButton.onClick.AddListener(() => GameManager.Instance?.StartNewRun());
+            if (retryButton != null) retryButton.onClick.AddListener(() => GameManager.Instance?.RetryCurrentMode());
+            if (shareCardButton != null) shareCardButton.onClick.AddListener(OnShareCardClicked);
+            if (goNextGoalActionBtn != null) goNextGoalActionBtn.onClick.AddListener(OnNextGoalActionClicked);
             if (goMenuButton != null) goMenuButton.onClick.AddListener(() => GameManager.Instance?.EnterMainMenu());
+
+            if (dailyCloseButton != null) dailyCloseButton.onClick.AddListener(CloseSubPanelsWithSound);
+            if (dailyTabRunBtn != null) dailyTabRunBtn.onClick.AddListener(() => SelectDailyHubTab(0));
+            if (dailyTabBountiesBtn != null) dailyTabBountiesBtn.onClick.AddListener(() => SelectDailyHubTab(1));
+            if (dailyPlayButton != null) dailyPlayButton.onClick.AddListener(() =>
+            {
+                CloseSubPanels();
+                GameManager.Instance?.StartDailyRun();
+            });
+
+            if (boonCards != null)
+            {
+                for (int i = 0; i < boonCards.Length; i++)
+                {
+                    var card = boonCards[i];
+                    if (card?.selectButton == null) continue;
+                    int captured = i;
+                    card.selectButton.onClick.AddListener(() => OnBoonCardClicked(captured));
+                }
+            }
 
             if (masterSlider != null) masterSlider.onValueChanged.AddListener(v =>
             {
@@ -601,10 +716,187 @@ namespace HellFall
 
         private void OnPlayButtonClicked()
         {
-            if (!SaveSystem.Data.tutorialSeen && tutorialPanel != null)
-                OpenTutorial(true);
-            else
-                GameManager.Instance?.StartNewRun();
+            // Play-first onboarding (P0.2): launch straight into gameplay with non-blocking HUD cues.
+            // TutorialPanel remains accessible anytime via the Main Menu '?' button.
+            GameManager.Instance?.StartNewRun(RunMode.Endless);
+        }
+
+        public void OpenDailyHubTab(int tabIndex)
+        {
+            _dailyTab = Mathf.Clamp(tabIndex, 0, 1);
+            OpenSubPanel(dailyHubPanel);
+            RefreshDailyHubPanel();
+        }
+
+        public void SelectDailyHubTab(int tabIndex)
+        {
+            _dailyTab = Mathf.Clamp(tabIndex, 0, 1);
+            RefreshDailyHubPanel();
+            GameEvents.RaiseSfxRequested(SfxType.UiClick);
+        }
+
+        private void OnNextGoalActionClicked()
+        {
+            var action = _pendingNextGoalAction;
+            GameManager.Instance?.EnterMainMenu();
+            switch (action)
+            {
+                case NextGoalActionType.OpenAvatars: OpenLoadoutTab(0); break;
+                case NextGoalActionType.OpenUpgrades: OpenSubPanel(upgradesPanel); break;
+                case NextGoalActionType.OpenWeapons:
+                    _selectedWeapon = (WeaponType)Mathf.Clamp(SaveSystem.Data.equippedWeaponIndex, 0, 4);
+                    OpenSubPanel(weaponsPanel);
+                    break;
+                case NextGoalActionType.OpenDaily: OpenDailyHubTab(0); break;
+                case NextGoalActionType.OpenStats: OpenStatsTab(0); break;
+            }
+        }
+
+        private void OnShareCardClicked()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || gm.CardSharer == null) return;
+            string savedPath = gm.CardSharer.GenerateAndShareCard(
+                gm.LastRunSummary, gm.Art, ProgressionService.Instance?.Catalog);
+
+            GameEvents.RaiseSfxRequested(SfxType.UiClick);
+            if (!string.IsNullOrEmpty(savedPath))
+            {
+                if (shareCardLabel != null) shareCardLabel.text = "SAVED!";
+                EnqueueCustomToast("RUN CARD SAVED!", "540x540 PIXEL CARD READY", gm.Art?.uiIconTrophy, ColCyan);
+            }
+        }
+
+        private void OnBoonCardClicked(int index)
+        {
+            if (Time.unscaledTime < _boonInputGuardUntil) return;
+            if (_activeBoonChoices == null || index < 0 || index >= _activeBoonChoices.Length) return;
+            var picked = _activeBoonChoices[index];
+            _activeBoonChoices = null;
+            if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
+            GameManager.Instance?.SelectBoon(picked);
+        }
+
+        private void HandleBoonDraftRequested(DescentBoonConfig[] choices)
+        {
+            if (boonDraftPanel == null || choices == null || choices.Length == 0) return;
+            _activeBoonChoices = choices;
+            _boonInputGuardUntil = Time.unscaledTime + 0.35f;
+
+            var art = GameManager.Instance?.Art;
+            if (boonCards != null)
+            {
+                for (int i = 0; i < boonCards.Length; i++)
+                {
+                    var c = boonCards[i];
+                    if (c?.cardRoot == null) continue;
+                    bool has = i < choices.Length && choices[i] != null;
+                    c.cardRoot.SetActive(has);
+                    if (!has) continue;
+                    var b = choices[i];
+                    if (c.cardFrame != null && art != null)
+                        c.cardFrame.sprite = b.isRiskReward ? art.uiPanelDark : art.uiPanelHighlight;
+                    if (c.tagText != null)
+                    {
+                        c.tagText.text = $"[{b.shortTag}]";
+                        c.tagText.color = b.accentColor;
+                    }
+                    if (c.titleText != null)
+                    {
+                        c.titleText.text = b.displayName;
+                        c.titleText.color = b.isRiskReward ? ColEmber : ColGold;
+                    }
+                    if (c.descText != null)
+                    {
+                        c.descText.text = b.description.ToUpperInvariant();
+                        c.descText.color = ColUiLight;
+                    }
+                }
+            }
+
+            boonDraftPanel.SetActive(true);
+            PopCard(boonDraftPanel);
+        }
+
+        private void HandleBossEncounterStarted(string bossName, float maxHp, Color accent)
+        {
+            if (bossBarRoot != null) bossBarRoot.SetActive(true);
+            if (bossNameText != null)
+            {
+                bossNameText.text = bossName;
+                bossNameText.color = accent;
+            }
+            if (bossHealthFill != null)
+            {
+                bossHealthFill.fillAmount = 1f;
+                bossHealthFill.color = BiomeAtmosphereController.Hex(0xFF465F);
+            }
+            ShowTransientBanner($"WARDEN: {bossName}", accent, 2.2f);
+        }
+
+        private void HandleBossHealthChanged(float currentHp, float maxHp)
+        {
+            if (maxHp <= 0f)
+            {
+                if (bossBarRoot != null) bossBarRoot.SetActive(false);
+                return;
+            }
+            if (bossHealthFill != null)
+                bossHealthFill.fillAmount = Mathf.Clamp01(currentHp / maxHp);
+        }
+
+        private void HandleBossDefeated(string bossName, int bonusCoins)
+        {
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
+            ShowTransientBanner($"{bossName} SLAIN! +{bonusCoins}G", ColGold, 2.2f);
+        }
+
+        private void HandleBiomeApproaching(BiomeType nextBiome, string displayName, int metersRemaining)
+        {
+            ShowTransientBanner($"{metersRemaining} m TO {displayName.ToUpperInvariant()}!", GetBiomeAccentColor(nextBiome), 1.9f);
+        }
+
+        private void HandleWeaponTrialStarted(WeaponType _, string displayName)
+        {
+            ShowTransientBanner($"TRIAL WEAPON: {displayName}!", ColCyan, 2.3f);
+        }
+
+        private void HandleBountyCompleted(string title, int rewardCoins)
+        {
+            var art = GameManager.Instance?.Art;
+            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+            EnqueueCustomToast($"BOUNTY: {title}", $"+{rewardCoins} G CLAIMED!", art?.uiIconCoin, ColGold);
+            RefreshDailyHubPanel();
+        }
+
+        private void ShowTransientBanner(string message, Color color, float duration)
+        {
+            if (biomeBanner == null || biomeBannerText == null) return;
+            biomeBannerText.text = message;
+            biomeBannerText.color = color;
+            biomeBanner.SetActive(true);
+            _bannerTimer = duration;
+            if (isActiveAndEnabled)
+            {
+                if (_bannerPopRoutine != null) StopCoroutine(_bannerPopRoutine);
+                var rt = biomeBanner.GetComponent<RectTransform>();
+                if (rt != null)
+                    _bannerPopRoutine = StartCoroutine(JuiceEase.Tween(0.24f, p => rt.localScale = Vector3.one * Mathf.LerpUnclamped(0.65f, 1.0f, p), JuiceEase.OutBack, true));
+            }
+        }
+
+        private void EnqueueCustomToast(string title, string subtitle, Sprite icon, Color accent)
+        {
+            _toastQueue.Enqueue(new ToastEntry
+            {
+                Title = title,
+                Subtitle = subtitle,
+                Icon = icon,
+                Accent = accent,
+                IsAvatarUnlock = false
+            });
+            if (_toastRoutine == null && isActiveAndEnabled && achievementToastRoot != null)
+                _toastRoutine = StartCoroutine(ToastQueueRoutine());
         }
 
         public void OpenTutorial(bool startRunOnDismiss)
@@ -704,7 +996,7 @@ namespace HellFall
         {
             if (confirmRestartPanel != null) confirmRestartPanel.SetActive(false);
             _settingsOpenedFromPause = false;
-            GameManager.Instance?.StartNewRun();
+            GameManager.Instance?.RetryCurrentMode();
         }
 
         private void SyncPreviewIndexToEquippedAvatar()
@@ -855,6 +1147,7 @@ namespace HellFall
             if (settingsPanel != null) settingsPanel.SetActive(false);
             if (statsPanel != null) statsPanel.SetActive(false);
             if (tutorialPanel != null) tutorialPanel.SetActive(false);
+            if (dailyHubPanel != null) dailyHubPanel.SetActive(false);
             if (confirmRestartPanel != null) confirmRestartPanel.SetActive(false);
         }
 
@@ -875,7 +1168,8 @@ namespace HellFall
                            (upgradesPanel != null && upgradesPanel.activeSelf) ||
                            (loadoutPanel != null && loadoutPanel.activeSelf) ||
                            (statsPanel != null && statsPanel.activeSelf) ||
-                           (tutorialPanel != null && tutorialPanel.activeSelf);
+                           (tutorialPanel != null && tutorialPanel.activeSelf) ||
+                           (dailyHubPanel != null && dailyHubPanel.activeSelf);
             if (!anyOpen) return false;
             CloseSubPanelsWithSound();
             return true;
@@ -915,6 +1209,8 @@ namespace HellFall
 
             if (state == GameState.MainMenu)
             {
+                if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
+                if (bossBarRoot != null) bossBarRoot.SetActive(false);
                 _isLowHealth = false;
                 _lastHealth = -1;
                 SyncPreviewIndexToEquippedAvatar();
@@ -923,13 +1219,21 @@ namespace HellFall
                 RefreshSettingsUI();
                 TriggerScreenFadeIn(0.24f);
             }
+            if (state == GameState.GameOver)
+            {
+                if (boonDraftPanel != null) boonDraftPanel.SetActive(false);
+                if (bossBarRoot != null) bossBarRoot.SetActive(false);
+            }
             if (state == GameState.Playing)
             {
                 _lastDisplayedDepth = -1;
                 _lastDisplayedRunCoins = -1;
                 _lastBuffHash = int.MinValue;
                 if (GameManager.Instance != null && GameManager.Instance.CurrentDepth == 0)
+                {
+                    if (bossBarRoot != null) bossBarRoot.SetActive(false);
                     TriggerScreenFadeIn(0.20f);
+                }
             }
         }
 
@@ -1051,6 +1355,28 @@ namespace HellFall
                 var bCfg = gm.GetBiomeConfig(gm.CurrentBiome);
                 pauseBiomeText.text = (bCfg != null ? bCfg.displayName : FormatBiomeName(gm.CurrentBiome)).ToUpperInvariant();
                 pauseBiomeText.color = GetBiomeAccentColor(gm.CurrentBiome);
+            }
+            if (pauseBoonsText != null)
+            {
+                if (gm.ActiveBoons != null && gm.ActiveBoons.Count > 0)
+                {
+                    var names = new List<string>(gm.ActiveBoons.Count);
+                    for (int i = 0; i < gm.ActiveBoons.Count && i < 3; i++)
+                        if (gm.ActiveBoons[i] != null) names.Add(gm.ActiveBoons[i].displayName);
+                    pauseBoonsText.text = "BOONS: " + string.Join(", ", names);
+                    pauseBoonsText.color = ColGold;
+                    pauseBoonsText.gameObject.SetActive(true);
+                }
+                else if (gm.CurrentRunMode == RunMode.Daily && gm.ActiveMutator != null)
+                {
+                    pauseBoonsText.text = $"DAILY: {gm.ActiveMutator.displayName}";
+                    pauseBoonsText.color = ColCyan;
+                    pauseBoonsText.gameObject.SetActive(true);
+                }
+                else
+                {
+                    pauseBoonsText.gameObject.SetActive(false);
+                }
             }
         }
 
@@ -1255,12 +1581,34 @@ namespace HellFall
 
         private void HandleRunEnded(RunSummary summary)
         {
+            if (goTitleText != null)
+            {
+                goTitleText.text = summary.Mode == RunMode.Daily ? "DAILY COMPLETE" : "GAME OVER";
+                goTitleText.color = summary.Mode == RunMode.Daily ? ColCyan : BiomeAtmosphereController.Hex(0xFF465F);
+            }
+            if (shareCardLabel != null) shareCardLabel.text = "SHARE";
+
             if (goNewBestBadge != null) goNewBestBadge.SetActive(summary.IsNewBest);
             if (summary.IsNewBest)
             {
                 TriggerMilestoneFlash(BiomeAtmosphereController.Hex(0xFFC857));
                 if (GameManager.Instance?.Player != null)
                     BiomeAtmosphereController.Instance?.EmitCelebrationCone(GameManager.Instance.Player.transform.position);
+            }
+
+            if (goDeltaText != null)
+            {
+                if (summary.PreviousRunDepth > 0 && !summary.IsNewBest)
+                {
+                    int delta = summary.FinalDepth - summary.PreviousRunDepth;
+                    goDeltaText.text = delta >= 0 ? $"+{delta} m vs LAST RUN" : $"{delta} m vs LAST RUN";
+                    goDeltaText.color = delta >= 0 ? ColCyan : ColMuted;
+                    goDeltaText.gameObject.SetActive(true);
+                }
+                else
+                {
+                    goDeltaText.gameObject.SetActive(false);
+                }
             }
 
             if (goBestDepthText != null) goBestDepthText.text = $"{summary.BestDepth} m";
@@ -1276,21 +1624,66 @@ namespace HellFall
 
             if (goRewardBreakdownText != null)
             {
-                var parts = new List<string>(3);
+                var parts = new List<string>(5);
                 if (summary.DepthBonusCoins > 0) parts.Add($"DEPTH +{summary.DepthBonusCoins}G");
                 if (summary.FortuneBonusCoins > 0) parts.Add($"FORTUNE +{summary.FortuneBonusCoins}G");
                 if (summary.AchievementBonusCoins > 0) parts.Add($"GOALS +{summary.AchievementBonusCoins}G");
-                if (summary.UnlockedAchievementTitles != null && summary.UnlockedAchievementTitles.Length > 0)
-                    parts.Add($"NEW: {summary.UnlockedAchievementTitles[0]}");
+                if (summary.BountyBonusCoins > 0) parts.Add($"BOUNTY +{summary.BountyBonusCoins}G");
+                if (summary.DailyTierBonusCoins > 0) parts.Add($"DAILY +{summary.DailyTierBonusCoins}G");
                 goRewardBreakdownText.text = parts.Count > 0 ? string.Join("  ", parts) : string.Empty;
                 goRewardBreakdownText.gameObject.SetActive(parts.Count > 0);
             }
+
+            // Next Goal Spotlight Card (P0.1 retention pull!)
+            RefreshGameOverNextGoal(summary);
 
             if (_countUpRoutine != null) StopCoroutine(_countUpRoutine);
             if (isActiveAndEnabled)
                 _countUpRoutine = StartCoroutine(CountUpGameOverRoutine(summary));
             else
                 ApplyGameOverValues(summary, 1f);
+        }
+
+        private void RefreshGameOverNextGoal(RunSummary summary)
+        {
+            if (goNextGoalCard == null) return;
+            var prog = ProgressionService.Instance;
+            if (prog == null)
+            {
+                goNextGoalCard.SetActive(false);
+                return;
+            }
+
+            var spot = prog.GetNextGoalSpotlight(SaveSystem.Data, summary);
+            _pendingNextGoalAction = spot.ActionType;
+            goNextGoalCard.SetActive(true);
+
+            if (goNextGoalHeader != null)
+            {
+                goNextGoalHeader.text = spot.Header;
+                goNextGoalHeader.color = spot.Accent;
+            }
+            if (goNextGoalDetail != null)
+            {
+                goNextGoalDetail.text = spot.Detail;
+                goNextGoalDetail.color = ColUiLight;
+            }
+            if (goNextGoalBarRoot != null)
+            {
+                goNextGoalBarRoot.SetActive(spot.ShowProgressBar);
+                if (spot.ShowProgressBar && goNextGoalBarFill != null)
+                {
+                    goNextGoalBarFill.fillAmount = spot.Target > 0 ? Mathf.Clamp01((float)spot.Current / spot.Target) : 0f;
+                    goNextGoalBarFill.color = Color.white;
+                }
+            }
+            if (goNextGoalActionBtn != null)
+            {
+                bool hasBtn = spot.ActionType != NextGoalActionType.None && !string.IsNullOrEmpty(spot.ActionLabel);
+                goNextGoalActionBtn.gameObject.SetActive(hasBtn);
+                if (hasBtn && goNextGoalActionLabel != null)
+                    goNextGoalActionLabel.text = spot.ActionLabel;
+            }
         }
 
         private IEnumerator CountUpGameOverRoutine(RunSummary s)
@@ -1353,6 +1746,8 @@ namespace HellFall
             if (upgradesNotifyDot != null) upgradesNotifyDot.SetActive(prog != null && prog.HasAnyAffordableUpgrade(save));
             if (weaponsNotifyDot != null) weaponsNotifyDot.SetActive(prog != null && prog.HasAnyActionableWeapon(save));
             if (loadoutNotifyDot != null) loadoutNotifyDot.SetActive(prog != null && prog.HasAnyAffordableLoadout(save));
+            var daily = DailyChallengeService.Instance;
+            if (dailyNotifyDot != null) dailyNotifyDot.SetActive(daily != null && daily.HasAnyDailyActionable(save));
 
             if (GameManager.Instance != null)
             {
@@ -1370,6 +1765,129 @@ namespace HellFall
             RefreshUpgradesPanel();
             RefreshLoadoutPanel();
             RefreshStatsAndAchievementsPanel();
+            RefreshDailyHubPanel();
+        }
+
+        public void RefreshDailyHubPanel()
+        {
+            var daily = DailyChallengeService.Instance;
+            var prog = ProgressionService.Instance;
+            var cat = prog?.Catalog;
+            var art = GameManager.Instance?.Art;
+            var save = SaveSystem.Data;
+            if (daily == null || save == null) return;
+
+            daily.EnsureTodayRolled(save, cat, persist: false);
+            if (dailyNotifyDot != null) dailyNotifyDot.SetActive(daily.HasAnyDailyActionable(save));
+
+            if (dailyRunView != null) dailyRunView.SetActive(_dailyTab == 0);
+            if (dailyBountiesView != null) dailyBountiesView.SetActive(_dailyTab == 1);
+            UpdateTabButtonVisual(dailyTabRunBtn, _dailyTab == 0, art);
+            UpdateTabButtonVisual(dailyTabBountiesBtn, _dailyTab == 1, art);
+
+            // Tab 0: Daily Seeded Descent
+            int seedCode = Mathf.Abs(daily.GetTodaySeed()) % 10000;
+            if (dailyDateSeedText != null)
+                dailyDateSeedText.text = $"TODAY {daily.TodayDateKey}  -  SEED #{seedCode:D4}";
+
+            var mut = daily.GetTodayMutator(cat);
+            if (dailyMutatorNameText != null)
+            {
+                dailyMutatorNameText.text = mut != null ? mut.displayName : "CLASSIC SEED";
+                dailyMutatorNameText.color = mut != null ? mut.accentColor : ColGold;
+            }
+            if (dailyMutatorRuleText != null)
+                dailyMutatorRuleText.text = mut != null ? mut.shortRule : "STANDARD RULES";
+
+            int remAttempts = Mathf.Max(0, DailyChallengeService.MaxOfficialDailyAttempts - save.dailyAttemptsUsed);
+            if (dailyBestAndAttemptsText != null)
+            {
+                string attStr = remAttempts > 0
+                    ? $"OFFICIAL RUNS: {remAttempts}/{DailyChallengeService.MaxOfficialDailyAttempts}"
+                    : "PRACTICE MODE (UNLIMITED)";
+                dailyBestAndAttemptsText.text = $"TODAY BEST: {save.dailyBestDepth} m   -   {attStr}";
+            }
+
+            if (dailyPlayLabel != null)
+                dailyPlayLabel.text = remAttempts > 0 ? "DROP DAILY!" : "PRACTICE SEED";
+
+            if (dailyTierPills != null)
+            {
+                for (int t = 0; t < dailyTierPills.Length && t < DailyChallengeService.DailyTierDepths.Length; t++)
+                {
+                    var pill = dailyTierPills[t];
+                    if (pill == null) continue;
+                    bool claimed = (save.dailyTiersClaimedMask & (1 << t)) != 0;
+                    if (pill.frame != null && art != null)
+                        pill.frame.sprite = claimed ? art.uiPanelHighlight : art.uiPanelDark;
+                    if (pill.labelText != null)
+                    {
+                        pill.labelText.text = $"{DailyChallengeService.DailyTierNames[t]} {DailyChallengeService.DailyTierDepths[t]}m";
+                        pill.labelText.color = claimed ? ColCyan : ColUiLight;
+                    }
+                    if (pill.statusText != null)
+                    {
+                        pill.statusText.text = claimed ? "CLAIMED" : $"+{DailyChallengeService.DailyTierRewards[t]} G";
+                        pill.statusText.color = claimed ? ColCyan : ColGold;
+                    }
+                }
+            }
+
+            // Tab 1: 3 Daily Bounties
+            if (bountyRows != null && cat != null && save.activeBounties != null)
+            {
+                for (int i = 0; i < bountyRows.Length; i++)
+                {
+                    var row = bountyRows[i];
+                    if (row == null) continue;
+                    if (i >= save.activeBounties.Count) continue;
+                    var entry = save.activeBounties[i];
+                    var cfg = cat.GetBounty(entry.bountyId);
+                    if (cfg == null) continue;
+
+                    bool done = entry.completed;
+                    int cur = Mathf.Min(cfg.targetValue, entry.progress);
+                    float ratio = cfg.targetValue > 0 ? Mathf.Clamp01((float)cur / cfg.targetValue) : 1f;
+
+                    if (row.cardFrame != null && art != null)
+                        row.cardFrame.sprite = done ? art.uiPanelHighlight : art.uiPanelDark;
+                    if (row.titleText != null)
+                    {
+                        row.titleText.text = cfg.title;
+                        row.titleText.color = done ? ColCyan : ColGold;
+                    }
+                    if (row.descText != null)
+                    {
+                        row.descText.text = cfg.description.ToUpperInvariant();
+                        row.descText.color = ColUiLight;
+                    }
+                    if (row.progressFill != null)
+                    {
+                        if (art != null) row.progressFill.sprite = done ? art.uiBarFillCyan : art.uiBarFillGold;
+                        row.progressFill.fillAmount = done ? 1f : ratio;
+                        row.progressFill.color = Color.white;
+                    }
+                    if (row.progressText != null)
+                    {
+                        row.progressText.text = done ? "DONE" : $"{cur}/{cfg.targetValue}";
+                        row.progressText.color = done ? ColCyan : ColMuted;
+                    }
+                    if (row.rewardText != null)
+                    {
+                        row.rewardText.text = done ? "PAID" : $"+{cfg.coinReward}G";
+                        row.rewardText.color = done ? ColCyan : ColGold;
+                    }
+                }
+            }
+
+            if (bountyChestText != null)
+            {
+                int doneCount = daily.GetCompletedBountyCount(save);
+                bountyChestText.text = save.dailyBountyBonusClaimed
+                    ? "DAILY CHEST (+100 G): CLAIMED!"
+                    : $"COMPLETE ALL 3 BOUNTIES ({doneCount}/3) -> +100 G BONUS";
+                bountyChestText.color = save.dailyBountyBonusClaimed ? ColCyan : ColGold;
+            }
         }
 
         private void RefreshWeaponsPanel()
@@ -1570,7 +2088,7 @@ namespace HellFall
                     }
                     if (card.previewText != null)
                     {
-                        card.previewText.text = prog != null ? prog.GetUpgradeLockHint(card.upgradeType) : "GOAL LOCKED";
+                        card.previewText.text = prog != null ? prog.GetUpgradeLockHint(card.upgradeType, save) : "GOAL LOCKED";
                         card.previewText.color = ColGold;
                     }
                     if (card.costText != null)
@@ -1788,15 +2306,46 @@ namespace HellFall
             {
                 var deepest = (BiomeType)Mathf.Clamp(save.deepestBiomeIndex, 0, 3);
                 statsBodyText.text =
-                    $"BEST DEPTH: {save.bestDepth} m\n" +
-                    $"NO-HIT RECORD: {save.bestNoHitDepth} m\n" +
-                    $"TOTAL RUNS: {save.totalRuns}\n" +
-                    $"ENEMIES DEFEATED: {save.totalEnemiesDefeated}\n" +
-                    $"STOMP KILLS: {save.totalStomps}\n" +
-                    $"BEST STOMP COMBO: x{save.bestStompCombo}\n" +
+                    $"BEST DEPTH: {save.bestDepth} m   NO-HIT: {save.bestNoHitDepth} m\n" +
+                    $"RUNS: {save.totalRuns}   KILLS: {save.totalEnemiesDefeated}   STOMPS: {save.totalStomps}\n" +
+                    $"BEST COMBO: x{save.bestStompCombo}   WARDENS SLAIN: {save.totalBossesDefeated}\n" +
                     $"DEEPEST: {FormatBiomeName(deepest)}\n" +
-                    $"LIFETIME GOLD: {save.totalCoinsEarned} G\n" +
-                    $"AVATARS: {unlockedAvatars}/{totalAvatars}  GOALS: {save.unlockedAchievements.Count}/{totalAch}";
+                    $"GOLD: {save.totalCoinsEarned} G   AVATARS: {unlockedAvatars}/{totalAvatars}   GOALS: {save.unlockedAchievements.Count}/{totalAch}";
+            }
+
+            if (statsTopRunsText != null)
+            {
+                if (save.topRuns == null || save.topRuns.Count == 0)
+                {
+                    statsTopRunsText.text = "TOP 5 ENDLESS RUNS\nCOMPLETE A RUN TO RECORD HISTORY";
+                }
+                else
+                {
+                    var sb = new System.Text.StringBuilder(256);
+                    sb.AppendLine("TOP 5 ENDLESS RUNS");
+                    for (int i = 0; i < save.topRuns.Count && i < 5; i++)
+                    {
+                        var r = save.topRuns[i];
+                        string bShort = ((BiomeType)Mathf.Clamp(r.biomeIndex, 0, 3)) switch
+                        {
+                            BiomeType.MagmaDepths => "MAGMA",
+                            BiomeType.FrozenAbyss => "FROZEN",
+                            BiomeType.AncientRuins => "RUINS",
+                            _ => "CAVERN"
+                        };
+                        string wShort = ((WeaponType)Mathf.Clamp(r.weaponIndex, 0, 4)) switch
+                        {
+                            WeaponType.SpreadGun => "SPREAD",
+                            WeaponType.BurstCannon => "BURST",
+                            WeaponType.Laser => "LASER",
+                            WeaponType.RicochetGun => "RICOCHET",
+                            _ => "BLASTER"
+                        };
+                        sb.Append($"#{i + 1}  {r.depth}m  -  {bShort}  -  {wShort}");
+                        if (i < save.topRuns.Count - 1 && i < 4) sb.AppendLine();
+                    }
+                    statsTopRunsText.text = sb.ToString();
+                }
             }
 
             if (achievementRows != null && catalog != null)

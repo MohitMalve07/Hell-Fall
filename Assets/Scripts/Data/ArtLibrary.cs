@@ -56,6 +56,17 @@ namespace HellFall
         public Sprite[] emberImpAttack;
         public Sprite[] emberImpHurt;
 
+        [Header("Biome Warden Bosses (48x48)")]
+        public Sprite[] bossBroodmotherIdle;
+        public Sprite[] bossBroodmotherAttack;
+        public Sprite[] bossBroodmotherHurt;
+        public Sprite[] bossMagmaTurretIdle;
+        public Sprite[] bossMagmaTurretAttack;
+        public Sprite[] bossMagmaTurretHurt;
+        public Sprite[] bossFrostStalkerIdle;
+        public Sprite[] bossFrostStalkerAttack;
+        public Sprite[] bossFrostStalkerHurt;
+
         [Header("Biomes")]
         public BiomeArtSet[] biomes;
 
@@ -92,6 +103,7 @@ namespace HellFall
         public Sprite[] pickupFireRateBoost;
         public Sprite[] pickupWeaponMod;
         public Sprite[] pickupShield;
+        public Sprite[] pickupWeaponTrial;
 
         [Header("VFX")]
         public Sprite[] vfxMuzzleFlash;
@@ -172,6 +184,7 @@ namespace HellFall
                 case PickupType.FireRateBoost: return pickupFireRateBoost;
                 case PickupType.WeaponMod: return pickupWeaponMod;
                 case PickupType.Shield: return pickupShield;
+                case PickupType.WeaponTrial: return pickupWeaponTrial != null && pickupWeaponTrial.Length > 0 ? pickupWeaponTrial : pickupWeaponMod;
                 default: return pickupCoin;
             }
         }

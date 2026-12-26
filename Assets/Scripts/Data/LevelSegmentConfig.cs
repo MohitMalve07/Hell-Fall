@@ -58,6 +58,8 @@ namespace HellFall
         public LaneType exitLane = LaneType.Any;
         public bool allowAnyBiome = true;
         public BiomeType specificBiome = BiomeType.ForgottenCaverns;
+        public bool isSpecialRoom = false;
+        public bool spawnGoldenEnemy = false;
 
         public PlatformPlacement[] platforms;
         public EnemySpawnSlot[] enemies;

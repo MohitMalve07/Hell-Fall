@@ -265,6 +265,16 @@ namespace HellFall
                     return true;
                 }
 
+                var boss = other.GetComponent<BiomeBossController>();
+                if (boss != null && boss.IsActiveEncounter)
+                {
+                    boss.TakeDamage(_damage, false, hitPoint);
+                    SpawnImpact(hitPoint);
+                    GameEvents.RaiseSfxRequested(SfxType.ProjectileImpact);
+                    DespawnSelf();
+                    return true;
+                }
+
                 // Bounce off solid platforms if Ricochet Gun
                 bool isSolidPlatform = other.GetComponent<PlatformBehaviour>() != null ||
                                        (other.TryGetComponent<HazardController>(out var haz) && haz.IsSolidPlatform);

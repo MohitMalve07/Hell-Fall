@@ -107,6 +107,7 @@ namespace HellFall
                 PickupType.Shield => BiomeAtmosphereController.Hex(0x62D8E8),
                 PickupType.DamageBoost => BiomeAtmosphereController.Hex(0xFFA229),
                 PickupType.FireRateBoost => BiomeAtmosphereController.Hex(0x62D8E8),
+                PickupType.WeaponTrial => BiomeAtmosphereController.Hex(0x62D8E8),
                 _ => BiomeAtmosphereController.Hex(0xFFC857)
             };
             BiomeAtmosphereController.Instance?.EmitBurst(
@@ -120,6 +121,7 @@ namespace HellFall
                 PickupType.FireRateBoost => "RAPID FIRE!",
                 PickupType.WeaponMod => "MOD +1!",
                 PickupType.Shield => "SHIELD!",
+                PickupType.WeaponTrial => "WEAPON TRIAL!",
                 _ => "+1"
             };
             FloatingTextManager.Instance?.Show(

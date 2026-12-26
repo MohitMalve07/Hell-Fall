@@ -51,6 +51,9 @@ namespace HellFall.Editor
             EnsureFolder("Assets/Data/Avatars");
             EnsureFolder("Assets/Data/Perks");
             EnsureFolder("Assets/Data/Achievements");
+            EnsureFolder("Assets/Data/Boons");
+            EnsureFolder("Assets/Data/Bounties");
+            EnsureFolder("Assets/Data/Mutators");
 
             if (art == null)
                 art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
@@ -61,6 +64,9 @@ namespace HellFall.Editor
             var avatars = CreateAvatars(art);
             var perks = CreateStartingPerks();
             var achievements = CreateAchievements();
+            var boons = CreateDescentBoons();
+            var bounties = CreateDailyBounties();
+            var mutators = CreateDailyMutators();
 
             var catalog = LoadOrCreate<ProgressionCatalog>(CatalogPath);
             catalog.upgrades = allUpgrades;
@@ -70,6 +76,9 @@ namespace HellFall.Editor
             catalog.avatars = avatars;
             catalog.startingPerks = perks;
             catalog.achievements = achievements;
+            catalog.boons = boons;
+            catalog.bounties = bounties;
+            catalog.mutators = mutators;
             EditorUtility.SetDirty(catalog);
             AssetDatabase.SaveAssets();
             return catalog;
@@ -420,6 +429,7 @@ namespace HellFall.Editor
         {
             return new[]
             {
+                MakeAch("FIRST_RUN", "FIRST DESCENT", "Complete your first run", AchievementStatType.TotalRuns, 1, 25),
                 MakeAch("DEPTH_100", "FIRST DROP", "Reach 100 m in one run", AchievementStatType.RunDepth, 100, 20, "SKIN_DIVER"),
                 MakeAch("DEPTH_500", "MAGMA BREAKER", "Reach 500 m depth", AchievementStatType.RunDepth, 500, 45, "SKIN_VANGUARD", "AVATAR_SHADOW_DIVER"),
                 MakeAch("DEPTH_1500", "FROST WALKER", "Reach 1,500 m depth", AchievementStatType.RunDepth, 1500, 85, "SKIN_FROST", "AVATAR_MAGMA_SURVIVOR"),
@@ -444,7 +454,139 @@ namespace HellFall.Editor
                 MakeAch("ARSENAL_ALL", "FULL ARSENAL", "Unlock all 5 weapons", AchievementStatType.WeaponsUnlockedCount, 5, 150),
                 MakeAch("WEAPON_MAX", "MASTER SMITH", "Upgrade any weapon to Lv 5 MAX", AchievementStatType.MaxedWeaponsCount, 1, 125),
                 MakeAch("NO_HIT_300", "UNTOUCHABLE", "Reach 300 m with zero damage", AchievementStatType.RunNoHitDepth, 300, 90),
+
+                MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Cavern Broodmother (500 m)", AchievementStatType.BossBroodmotherDefeated, 1, 65),
+                MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret (1,500 m)", AchievementStatType.BossMagmaTurretDefeated, 1, 110),
+                MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha (3,000 m)", AchievementStatType.BossFrostStalkerDefeated, 1, 180),
             };
+        }
+
+        private static DescentBoonConfig[] CreateDescentBoons()
+        {
+            return new[]
+            {
+                MakeBoon("BOON_SHOCKWAVE_BOOTS", "SHOCKWAVE BOOTS", "STOMP", "Stomp lands fire 4 horizontal plasma shards", BoonEffectType.ShockwaveBoots, Hex(0x62D8E8)),
+                MakeBoon("BOON_CHAIN_CAPACITOR", "CHAIN CAPACITOR", "STOMP", "Stomp x2+ combos cut stomp cooldown by 50%", BoonEffectType.ChainCapacitor, Hex(0x62D8E8)),
+                MakeBoon("BOON_VAMPIRIC_STOMP", "VAMPIRIC STOMP", "SURVIVAL", "Every 6th stomp kill heals +1 HP or Shield", BoonEffectType.VampiricStomp, Hex(0xEF5967)),
+                MakeBoon("BOON_OVERHEATED_BARRELS", "OVERHEATED CORE", "WEAPON", "+30% fire rate while airborne", BoonEffectType.OverheatedBarrels, Hex(0xFFA229)),
+                MakeBoon("BOON_RICOCHET_SHRAPNEL", "RICOCHET SHRAPNEL", "WEAPON", "Enemy kills burst 2 bouncing mini-bolts", BoonEffectType.RicochetShrapnel, Hex(0x62D8E8)),
+                MakeBoon("BOON_GLASS_GREED", "GLASS GREED", "RISK", "-1 Max HP for +50% run gold & +25% DMG", BoonEffectType.GlassGreed, Hex(0xFF465F), true),
+                MakeBoon("BOON_CRUMBLE_SURGE", "CRUMBLE SURGE", "STOMP", "Smashing crumbling ledges grants 3.5s Rapid Fire", BoonEffectType.CrumbleSurge, Hex(0xFFA229)),
+                MakeBoon("BOON_MAGNET_OVERDRIVE", "MAGNET OVERDRIVE", "UTILITY", "+2.0m coin magnet range & +35% pull speed", BoonEffectType.MagnetOverdrive, Hex(0xFFC857)),
+                MakeBoon("BOON_EXECUTIONER", "EXECUTIONER", "WEAPON", "+35% weapon damage vs enemies below 50% HP", BoonEffectType.Executioner, Hex(0xEF5967)),
+                MakeBoon("BOON_AIR_DANCER", "AIR DANCER", "MOBILITY", "+15% horizontal speed & +20% air control", BoonEffectType.AirDancer, Hex(0x9BE4F5)),
+                MakeBoon("BOON_KINETIC_SHIELD", "KINETIC SHIELD", "SURVIVAL", "Restore Shield every 300 m descended", BoonEffectType.KineticShield, Hex(0x62D8E8)),
+                MakeBoon("BOON_TWIN_ECHO", "TWIN ECHO", "WEAPON", "+1 projectile per volley (+22% Laser width)", BoonEffectType.TwinEcho, Hex(0xFFC857)),
+                MakeBoon("BOON_GOLDEN_TOUCH", "GOLDEN TOUCH", "UTILITY", "+2 extra gold coins on every stomp kill", BoonEffectType.GoldenTouch, Hex(0xFFC857)),
+                MakeBoon("BOON_HEAVY_SLAM", "HEAVY SLAM", "STOMP", "+3 stomp damage & wider splash shockwave", BoonEffectType.HeavySlam, Hex(0xFFA229)),
+                MakeBoon("BOON_RAPID_RECOVERY", "RAPID RECOVERY", "STOMP", "-25% stomp cooldown for the rest of the run", BoonEffectType.RapidRecovery, Hex(0x62D8E8)),
+                MakeBoon("BOON_PHASE_PIERCE", "PHASE PIERCE", "WEAPON", "+1 shot pierce & bypass 40% enemy armor", BoonEffectType.PhasePierce, Hex(0xC28CFF)),
+            };
+        }
+
+        private static DescentBoonConfig MakeBoon(
+            string id, string name, string tag, string desc, BoonEffectType effect, Color accent, bool risk = false)
+        {
+            var b = LoadOrCreate<DescentBoonConfig>($"Assets/Data/Boons/{id}.asset");
+            b.id = id;
+            b.displayName = name;
+            b.shortTag = tag;
+            b.description = desc;
+            b.effectType = effect;
+            b.accentColor = accent;
+            b.isRiskReward = risk;
+            return b;
+        }
+
+        private static BountyConfig[] CreateDailyBounties()
+        {
+            return new[]
+            {
+                // Tier 0: Easy (+35 G)
+                MakeBounty("BNT_COINS_35", "GOLD HARVEST", "Collect 35 coins across runs", 0, BountyStatType.CollectCoins, 35, 35),
+                MakeBounty("BNT_STOMP_5", "IRON HEELS", "Score 5 stomp kills", 0, BountyStatType.StompKills, 5, 35),
+                MakeBounty("BNT_CRUMBLE_4", "LEDGE BREAKER", "Smash 4 crumbling platforms", 0, BountyStatType.BreakCrumblingPlatforms, 4, 35),
+                MakeBounty("BNT_KILLS_15", "SHAFT SWEEPER", "Defeat 15 enemies", 0, BountyStatType.DefeatEnemies, 15, 35),
+                MakeBounty("BNT_POWERUPS_3", "FIELD SCAVENGER", "Collect 3 buffs or powerups", 0, BountyStatType.CollectPowerups, 3, 35),
+                MakeBounty("BNT_DEPTH_180", "DEEP DIVER", "Reach 180 m in a single run", 0, BountyStatType.ReachDepth, 180, 35),
+
+                // Tier 1: Tactical (+60 G)
+                MakeBounty("BNT_COMBO_2", "BOUNCE CHAIN", "Land a STOMP x2 combo", 1, BountyStatType.PeakStompCombo, 2, 60),
+                MakeBounty("BNT_KILLS_30", "CAVERN PURGE", "Defeat 30 enemies today", 1, BountyStatType.DefeatEnemies, 30, 60),
+                MakeBounty("BNT_STOMP_12", "METEOR BOOTS", "Score 12 stomp kills today", 1, BountyStatType.StompKills, 12, 60),
+                MakeBounty("BNT_NOSHIELD_300", "PURE SKILL", "Reach 300 m without using a Shield", 1, BountyStatType.ReachDepthNoShield, 300, 60, minDepth: 250),
+                MakeBounty("BNT_SPREAD_12", "SPREAD MASTERY", "Defeat 12 enemies with Spread Gun", 1, BountyStatType.DefeatEnemiesWithWeapon, 12, 60, reqWeapon: true, weapon: WeaponType.SpreadGun),
+                MakeBounty("BNT_BURST_12", "BURST MASTERY", "Defeat 12 enemies with Burst Cannon", 1, BountyStatType.DefeatEnemiesWithWeapon, 12, 60, reqWeapon: true, weapon: WeaponType.BurstCannon),
+
+                // Tier 2: Stretch (+95 G)
+                MakeBounty("BNT_DEPTH_500", "MAGMA BREACH", "Reach Magma Depths (500 m)", 2, BountyStatType.ReachDepth, 500, 95, minDepth: 250),
+                MakeBounty("BNT_COINS_120", "VAULT RAIDER", "Collect 120 coins today", 2, BountyStatType.CollectCoins, 120, 95),
+                MakeBounty("BNT_COMBO_3", "SKY CRUSHER", "Land a STOMP x3 combo", 2, BountyStatType.PeakStompCombo, 3, 95),
+                MakeBounty("BNT_BOSS_1", "WARDEN HUNTER", "Defeat any Biome Warden boss", 2, BountyStatType.DefeatBoss, 1, 95, minDepth: 400),
+                MakeBounty("BNT_KILLS_60", "ABYSS REAPER", "Defeat 60 enemies today", 2, BountyStatType.DefeatEnemies, 60, 95),
+                MakeBounty("BNT_DEPTH_1200", "DEEP DESCENT", "Reach 1,200 m in one run", 2, BountyStatType.ReachDepth, 1200, 95, minDepth: 900),
+            };
+        }
+
+        private static BountyConfig MakeBounty(
+            string id, string title, string desc, int tier, BountyStatType stat, int target, int reward,
+            int minDepth = 0, bool reqWeapon = false, WeaponType weapon = WeaponType.BasicBlaster)
+        {
+            var b = LoadOrCreate<BountyConfig>($"Assets/Data/Bounties/{id}.asset");
+            b.id = id;
+            b.title = title;
+            b.description = desc;
+            b.tier = tier;
+            b.statType = stat;
+            b.targetValue = target;
+            b.coinReward = reward;
+            b.minBestDepthRequired = minDepth;
+            b.requiresSpecificWeapon = reqWeapon;
+            b.requiredWeapon = weapon;
+            return b;
+        }
+
+        private static RunMutatorConfig[] CreateDailyMutators()
+        {
+            return new[]
+            {
+                MakeMutator("MUT_STOMP_FRENZY", "STOMP FRENZY", "0.7s STOMP CD  -  2x STOMP GOLD", MutatorEffectType.StompFrenzy, Hex(0x62D8E8), stompCdOverride: 0.70f, stompCoinMult: 2.0f),
+                MakeMutator("MUT_RICOCHET_FEVER", "RICOCHET FEVER", "FREE RICOCHET GUN  -  +20% GOLD", MutatorEffectType.RicochetFever, Hex(0x62D8E8), forcedWpn: true, wpn: WeaponType.RicochetGun, coinMult: 1.20f),
+                MakeMutator("MUT_LASER_LABYRINTH", "LASER LABYRINTH", "FREE LASER BEAM  -  FAST HAZARDS  -  +30% GOLD", MutatorEffectType.LaserLabyrinth, Hex(0xFF465F), forcedWpn: true, wpn: WeaponType.Laser, hazSpeedMult: 1.25f, coinMult: 1.30f),
+                MakeMutator("MUT_LOW_GRAVITY", "LOW-G DRIFT", "FLOATY GRAVITY  -  FAST FOES  -  +25% GOLD", MutatorEffectType.LowGravityDrift, Hex(0x9BE4F5), gravMult: 0.72f, enemyMult: 1.20f, coinMult: 1.25f),
+                MakeMutator("MUT_GOLDEN_RUSH", "GOLDEN RUSH", "1.6x RUN GOLD  -  DENSE ENEMIES", MutatorEffectType.GoldenRush, Hex(0xFFC857), coinMult: 1.60f, enemyMult: 1.30f),
+                MakeMutator("MUT_GLASS_CANNON", "GLASS CANNON", "2 MAX HP  -  +55% DMG  -  +25% ROF", MutatorEffectType.GlassCannon, Hex(0xEF5967), maxHpOverride: 2, dmgBonus: 0.55f, rofBonus: 0.25f, coinMult: 1.35f),
+                MakeMutator("MUT_SPREAD_MAYHEM", "SPREAD MAYHEM", "FREE SPREAD GUN  -  +25% FOES  -  +20% GOLD", MutatorEffectType.SpreadMayhem, Hex(0xFFA229), forcedWpn: true, wpn: WeaponType.SpreadGun, enemyMult: 1.25f, coinMult: 1.20f),
+                MakeMutator("MUT_BOUNTY_BLITZ", "BOUNTY BLITZ", "+20% SPEED  -  +40% RUN GOLD", MutatorEffectType.BountyBlitz, Hex(0xFFC857), moveBonus: 0.20f, coinMult: 1.40f),
+            };
+        }
+
+        private static RunMutatorConfig MakeMutator(
+            string id, string name, string rule, MutatorEffectType effect, Color accent,
+            bool forcedWpn = false, WeaponType wpn = WeaponType.BasicBlaster,
+            float gravMult = 1f, float stompCdOverride = 0f, float coinMult = 1f, float stompCoinMult = 1f,
+            float dmgBonus = 0f, float rofBonus = 0f, float moveBonus = 0f,
+            float enemyMult = 1f, float hazSpeedMult = 1f, int maxHpOverride = 0)
+        {
+            var m = LoadOrCreate<RunMutatorConfig>($"Assets/Data/Mutators/{id}.asset");
+            m.id = id;
+            m.displayName = name;
+            m.shortRule = rule;
+            m.effectType = effect;
+            m.accentColor = accent;
+            m.hasForcedWeapon = forcedWpn;
+            m.forcedWeapon = wpn;
+            m.gravityScaleMultiplier = gravMult;
+            m.stompCooldownOverride = stompCdOverride;
+            m.coinMultiplier = coinMult;
+            m.stompCoinMultiplier = stompCoinMult;
+            m.damageBonus = dmgBonus;
+            m.fireRateBonus = rofBonus;
+            m.moveSpeedBonus = moveBonus;
+            m.enemySpawnMultiplier = enemyMult;
+            m.hazardSpeedMultiplier = hazSpeedMult;
+            m.maxHpOverride = maxHpOverride;
+            return m;
         }
 
         private static AchievementConfig MakeAch(
