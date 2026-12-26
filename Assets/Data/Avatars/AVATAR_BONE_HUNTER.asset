@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_BONE_HUNTER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_BONE_HUNTER
+  displayName: Bone Hunter
+  tagline: Horned skull stalker
+  unlockedByDefault: 0
+  requiredAchievementId: SLAYER_TOTAL_100
+  unlockRequirementText: Defeat 100 enemies
+  accentColor: {r: 0.9372549, g: 0.34901962, b: 0.40392157, a: 1}
+  fallbackTint: {r: 0.95, g: 0.88, b: 0.82, a: 1}
+  portrait: {fileID: 21300000, guid: 657bee386e98f704992c1da053651ada, type: 3}
+  idle:
+  - {fileID: 3462249499850397467, guid: ddfcb1b398c2f564d894cd8aacc9032d, type: 3}
+  - {fileID: -4202554251726136697, guid: ddfcb1b398c2f564d894cd8aacc9032d, type: 3}
+  fall:
+  - {fileID: -6423094437627982417, guid: 9dedf43f2d5e5a34aa6de39e52085a1a, type: 3}
+  - {fileID: -3244985950928676514, guid: 9dedf43f2d5e5a34aa6de39e52085a1a, type: 3}
+  - {fileID: -585811078927438918, guid: 9dedf43f2d5e5a34aa6de39e52085a1a, type: 3}
+  move:
+  - {fileID: -8396724042845220339, guid: 1e27ce2619258d649a3b0c329ff07dde, type: 3}
+  - {fileID: 7168278058863849747, guid: 1e27ce2619258d649a3b0c329ff07dde, type: 3}
+  - {fileID: -1245121614698444960, guid: 1e27ce2619258d649a3b0c329ff07dde, type: 3}
+  - {fileID: 266328221355605667, guid: 1e27ce2619258d649a3b0c329ff07dde, type: 3}
+  shoot:
+  - {fileID: -8089888244728940545, guid: 6127d78311d80d242a5769097203b0be, type: 3}
+  - {fileID: -6929777713598150630, guid: 6127d78311d80d242a5769097203b0be, type: 3}
+  stomp:
+  - {fileID: 7601823760845319070, guid: f93142db764cdcc44a1612b7655dcebd, type: 3}
+  - {fileID: -8118281682649752370, guid: f93142db764cdcc44a1612b7655dcebd, type: 3}
+  damage:
+  - {fileID: 4523971545843563117, guid: 9ba79851305894c41a63582765aa9d87, type: 3}
+  - {fileID: -2825738140060604564, guid: 9ba79851305894c41a63582765aa9d87, type: 3}
+  death:
+  - {fileID: 1941901036743730515, guid: a99d45c19942f194ba6a5630d9ecf8f0, type: 3}
+  - {fileID: 1014623907478485400, guid: a99d45c19942f194ba6a5630d9ecf8f0, type: 3}
+  - {fileID: -8348314019466672302, guid: a99d45c19942f194ba6a5630d9ecf8f0, type: 3}
+  - {fileID: 4330991134235332873, guid: a99d45c19942f194ba6a5630d9ecf8f0, type: 3}
+  landing:
+  - {fileID: 2376691043763950910, guid: 95958cfe2a9d9064ebcadb3da89ae333, type: 3}
+  - {fileID: -3514363510029255504, guid: 95958cfe2a9d9064ebcadb3da89ae333, type: 3}

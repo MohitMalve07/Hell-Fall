@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Burst Cannon
   description: Heavy three-round rapid burst.
   unlockedByDefault: 0
-  unlockCost: 100
+  unlockCost: 280
   baseDamage: 1.25
   fireInterval: 0.5
   projectileSpeed: 17.5

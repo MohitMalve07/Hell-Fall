@@ -280,9 +280,13 @@ namespace HellFall.Tests
         public void SaveSystem_DefaultTouchModeIsDragSwipeAndLegacyV1MigratesCleanly()
         {
             var fresh = new HellFallSaveData();
-            Assert.AreEqual(2, fresh.version);
+            Assert.AreEqual(5, fresh.version);
+            Assert.AreEqual(HellFallSaveData.DefaultAvatarId, fresh.equippedAvatarId);
+            Assert.IsTrue(fresh.IsAvatarUnlocked(HellFallSaveData.DefaultAvatarId));
+            Assert.IsFalse(fresh.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"));
             Assert.AreEqual((int)TouchControlMode.SwipeOrHold, fresh.touchControlMode,
                 "Default mobile touch control mode MUST be SwipeOrHold (Drag/Swipe).");
+            Assert.IsTrue(fresh.screenShakeEnabled, "Default screenShakeEnabled must be true.");
 
             const string legacyJson = @"{
                 ""version"": 1,
@@ -293,13 +297,79 @@ namespace HellFall.Tests
                 ""touchControlMode"": 0
             }";
             var migrated = SaveSystem.FromJson(legacyJson);
-            Assert.AreEqual(2, migrated.version);
+            Assert.AreEqual(5, migrated.version);
             Assert.AreEqual((int)TouchControlMode.SwipeOrHold, migrated.touchControlMode,
                 "Legacy v1 save must migrate default Buttons (0) to SwipeOrHold (1).");
+            Assert.IsTrue(migrated.screenShakeEnabled, "Legacy v1 save must migrate screenShakeEnabled to true.");
             Assert.AreEqual(350, migrated.totalCoins, "Migration must preserve coins.");
             Assert.AreEqual(1234, migrated.bestDepth, "Migration must preserve best depth.");
             Assert.IsTrue(migrated.IsWeaponUnlocked(WeaponType.BurstCannon), "Migration must preserve weapon unlocks.");
             Assert.AreEqual(0.42f, migrated.musicVolume, 0.001f, "Migration must preserve audio settings.");
+            Assert.IsTrue(migrated.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"), "v1 save with bestDepth=1234 must retroactively unlock Shadow Diver.");
+
+            const string legacyV2Json = @"{
+                ""version"": 2,
+                ""totalCoins"": 99,
+                ""touchControlMode"": 2,
+                ""hapticsEnabled"": false
+            }";
+            var migratedV2 = SaveSystem.FromJson(legacyV2Json);
+            Assert.AreEqual(5, migratedV2.version);
+            Assert.AreEqual(2, migratedV2.touchControlMode, "v2->v5 migration must preserve chosen touchControlMode.");
+            Assert.IsFalse(migratedV2.hapticsEnabled, "v2->v5 migration must preserve hapticsEnabled.");
+            Assert.IsTrue(migratedV2.screenShakeEnabled, "v2->v5 migration must enable screenShakeEnabled by default instead of false.");
+
+            // v3 -> v5 migration: StartingShield level 1 auto-migrates to PERK_AEGIS_BUBBLE + syncs equipped skin & avatars
+            const string legacyV3Json = @"{
+                ""version"": 3,
+                ""totalCoins"": 240,
+                ""bestDepth"": 620,
+                ""totalEnemiesDefeated"": 120,
+                ""totalRuns"": 26,
+                ""equippedSkinIndex"": 1,
+                ""unlockedSkinIndices"": [0, 1],
+                ""upgradeLevels"": [{""type"": 5, ""level"": 1}]
+            }";
+            var migratedV3 = SaveSystem.FromJson(legacyV3Json);
+            Assert.AreEqual(5, migratedV3.version);
+            Assert.IsTrue(migratedV3.IsPerkUnlocked("PERK_AEGIS_BUBBLE"), "v3 StartingShield owner must receive PERK_AEGIS_BUBBLE.");
+            Assert.AreEqual("PERK_AEGIS_BUBBLE", migratedV3.equippedPerkId, "v3 StartingShield owner must auto-equip PERK_AEGIS_BUBBLE.");
+            Assert.AreEqual("SKIN_DIVER", migratedV3.equippedSkinId, "v3 equippedSkinIndex=1 must migrate to SKIN_DIVER.");
+            Assert.IsTrue(migratedV3.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"), "v3 bestDepth=620 unlocks Shadow Diver.");
+            Assert.IsTrue(migratedV3.IsAvatarUnlocked("AVATAR_BONE_HUNTER"), "v3 enemies=120 unlocks Bone Hunter.");
+            Assert.IsTrue(migratedV3.IsAvatarUnlocked("AVATAR_ABYSS_WALKER"), "v3 runs=26 unlocks Abyss Walker.");
+            Assert.GreaterOrEqual(migratedV3.totalCoinsEarned, 240);
+
+            // Invalid/locked equippedAvatarId safely falls back to Default Explorer
+            const string lockedEquipJson = @"{
+                ""version"": 5,
+                ""equippedAvatarId"": ""AVATAR_HELL_CONQUEROR"",
+                ""unlockedAvatarIds"": [""AVATAR_EXPLORER""]
+            }";
+            var sanitized = SaveSystem.FromJson(lockedEquipJson);
+            Assert.AreEqual(HellFallSaveData.DefaultAvatarId, sanitized.equippedAvatarId);
+
+            // Atomic .tmp/.bak corruption recovery test
+            string tmpFile = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"hellfall_save_test_{System.Guid.NewGuid():N}.json");
+            try
+            {
+                var first = new HellFallSaveData { totalCoins = 777, bestDepth = 1888 };
+                SaveSystem.Save(first, tmpFile);
+                var second = new HellFallSaveData { totalCoins = 888, bestDepth = 1999 };
+                SaveSystem.Save(second, tmpFile); // Rotates first -> .bak, writes second -> primary
+
+                // Corrupt primary JSON
+                System.IO.File.WriteAllText(tmpFile, "{CORRUPTED_JSON_TRUNCATED");
+                var recovered = SaveSystem.Load(tmpFile);
+                Assert.AreEqual(777, recovered.totalCoins, "Corrupted primary save must cleanly recover from .bak backup.");
+                Assert.AreEqual(1888, recovered.bestDepth);
+            }
+            finally
+            {
+                if (System.IO.File.Exists(tmpFile)) System.IO.File.Delete(tmpFile);
+                if (System.IO.File.Exists(tmpFile + ".bak")) System.IO.File.Delete(tmpFile + ".bak");
+                if (System.IO.File.Exists(tmpFile + ".tmp")) System.IO.File.Delete(tmpFile + ".tmp");
+            }
         }
 
         [Test]
@@ -364,6 +434,246 @@ namespace HellFall.Tests
                 Assert.AreEqual(FilterMode.Point, imp.filterMode, $"{p} must keep Point filtering.");
                 Assert.IsFalse(imp.mipmapEnabled, $"{p} must disable mipmaps.");
                 Assert.AreEqual(16f, imp.spritePixelsPerUnit, 0.001f, $"{p} must preserve 16 PPU.");
+            }
+        }
+
+        [Test]
+        public void UiPolish_PixelFontAssetNineSliceSpritesAndSettingsPersistenceConfigured()
+        {
+            var pixelFont = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>("Assets/Fonts/HellFallPixel SDF.asset");
+            Assert.IsNotNull(pixelFont, "Custom pixel TMP_FontAsset must exist at Assets/Fonts/HellFallPixel SDF.asset.");
+            Assert.IsNotNull(pixelFont.atlasTexture, "HellFallPixel SDF must have a baked atlas texture sub-asset.");
+            Assert.IsNotNull(pixelFont.material, "HellFallPixel SDF must have a material sub-asset.");
+            Assert.GreaterOrEqual(pixelFont.characterTable.Count, 90, "HellFallPixel SDF must pre-populate printable ASCII glyphs.");
+
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            Assert.IsNotNull(art);
+            Assert.AreNotEqual(Vector4.zero, art.uiPanelDark.border, "UI_Panel_Dark must have 9-slice border.");
+            Assert.AreNotEqual(Vector4.zero, art.uiPanelHighlight.border, "UI_Panel_Highlight must have 9-slice border.");
+            Assert.AreEqual(3, art.uiButtonPrimary.Length, "UI_Button_Primary must have 3 states.");
+            Assert.AreEqual(3, art.uiButtonSecondary.Length, "UI_Button_Secondary must have 3 states.");
+            for (int i = 0; i < 3; i++)
+            {
+                Assert.AreNotEqual(Vector4.zero, art.uiButtonPrimary[i].border, $"UI_Button_Primary[{i}] must have 9-slice border.");
+                Assert.AreNotEqual(Vector4.zero, art.uiButtonSecondary[i].border, $"UI_Button_Secondary[{i}] must have 9-slice border.");
+            }
+
+            var custom = new HellFallSaveData
+            {
+                musicVolume = 0.25f,
+                sfxVolume = 0.40f,
+                screenShakeEnabled = false,
+                hapticsEnabled = false,
+                touchControlMode = (int)TouchControlMode.SwipeOrHold
+            };
+            var restored = SaveSystem.FromJson(SaveSystem.ToJson(custom));
+            Assert.IsFalse(restored.screenShakeEnabled, "screenShakeEnabled=false must persist across save/load.");
+            Assert.IsFalse(restored.hapticsEnabled, "hapticsEnabled=false must persist across save/load.");
+            Assert.AreEqual(0.25f, restored.musicVolume, 0.001f);
+            Assert.AreEqual(0.40f, restored.sfxVolume, 0.001f);
+        }
+
+        [Test]
+        public void ProgressionCatalog_IntegrityAllAssetsValidAndEconomySimulationBalanced()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            Assert.IsNotNull(catalog, "Assets/Data/ProgressionCatalog.asset must exist.");
+
+            // 1. Permanent upgrades: 8 visible (4 open + 4 achievement-gated) + 1 hidden legacy shield, all costs multiples of 5
+            int visibleUpgrades = 0;
+            int lockedUpgrades = 0;
+            int totalUpgradeSink = 0;
+            int cheapestFirstUpgrade = int.MaxValue;
+            foreach (var u in catalog.upgrades)
+            {
+                Assert.IsNotNull(u);
+                if (u.hiddenFromShop) continue;
+                visibleUpgrades++;
+                if (!string.IsNullOrEmpty(u.requiredAchievementId))
+                {
+                    lockedUpgrades++;
+                    Assert.IsNotNull(catalog.GetAchievement(u.requiredAchievementId),
+                        $"Upgrade {u.upgradeType} references unknown achievement {u.requiredAchievementId}");
+                }
+                Assert.GreaterOrEqual(u.maxLevel, 3);
+                for (int lv = 0; lv < u.maxLevel; lv++)
+                {
+                    int c = u.GetCostForNextLevel(lv);
+                    Assert.Greater(c, 0, $"Upgrade {u.upgradeType} lv {lv} must have positive cost.");
+                    Assert.AreEqual(0, c % 5, $"Upgrade {u.upgradeType} lv {lv} cost {c} must be rounded to nearest 5 G.");
+                    totalUpgradeSink += c;
+                    if (lv == 0 && c < cheapestFirstUpgrade) cheapestFirstUpgrade = c;
+                }
+                Assert.AreEqual(-1, u.GetCostForNextLevel(u.maxLevel), "Maxed upgrade must return -1 cost.");
+            }
+            Assert.AreEqual(8, visibleUpgrades, "Shop must expose exactly 8 permanent upgrades.");
+            Assert.AreEqual(4, lockedUpgrades, "Exactly 4 specialized upgrades must be gated behind achievements.");
+
+            // Power-creep ceiling check: max WeaponDamage (+40%) x max FireRate (+30%) <= 2.4x
+            var dmgCfg = catalog.GetUpgrade(UpgradeType.WeaponDamage);
+            var rofCfg = catalog.GetUpgrade(UpgradeType.FireRate);
+            float maxDpsMult = (1f + dmgCfg.maxLevel * dmgCfg.valuePerLevel) * (1f + rofCfg.maxLevel * rofCfg.valuePerLevel);
+            Assert.LessOrEqual(maxDpsMult, 2.4f, $"Max permanent DPS multiplier ({maxDpsMult:0.00}x) exceeds anti-trivialization cap.");
+
+            // 2. Weapon tracks: 5 tracks x 4 steps, hybrid unlock pricing valid
+            Assert.AreEqual(5, catalog.weaponTracks.Length);
+            int totalWeaponSink = 0;
+            foreach (var t in catalog.weaponTracks)
+            {
+                Assert.IsNotNull(t);
+                Assert.AreEqual(4, t.MaxUpgradeSteps, $"Weapon {t.weaponType} must have 4 mastery upgrade steps (Lv 1..5).");
+                Assert.GreaterOrEqual(t.earlyBuyCoinCost, t.milestoneCoinCost);
+                totalWeaponSink += t.milestoneCoinCost;
+                foreach (var st in t.steps)
+                {
+                    Assert.Greater(st.coinCost, 0);
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(st.title));
+                    totalWeaponSink += st.coinCost;
+                }
+            }
+
+            // 3. Cosmetics (16: 6 skins, 5 trails, 5 weapon variants) & Perks (6: None + 5)
+            Assert.AreEqual(16, catalog.unlockables.Length);
+            int skins = 0, trails = 0, variants = 0;
+            var cosmeticIds = new System.Collections.Generic.HashSet<string>();
+            foreach (var u in catalog.unlockables)
+            {
+                Assert.IsNotNull(u);
+                Assert.IsTrue(cosmeticIds.Add(u.id), $"Duplicate unlockable ID: {u.id}");
+                if (u.kind == UnlockableKind.Skin) skins++;
+                else if (u.kind == UnlockableKind.Trail) trails++;
+                else if (u.kind == UnlockableKind.WeaponVariant) variants++;
+            }
+            Assert.AreEqual(6, skins);
+            Assert.AreEqual(5, trails);
+            Assert.AreEqual(5, variants);
+
+            Assert.AreEqual(6, catalog.startingPerks.Length);
+            int totalPerkSink = 0;
+            var perkIds = new System.Collections.Generic.HashSet<string>();
+            foreach (var p in catalog.startingPerks)
+            {
+                Assert.IsNotNull(p);
+                Assert.IsTrue(perkIds.Add(p.id), $"Duplicate perk ID: {p.id}");
+                totalPerkSink += p.coinCost;
+            }
+
+            // 4. Achievements: 21 unique goals with valid reward links (including 6 avatar-unlock goals)
+            Assert.AreEqual(21, catalog.achievements.Length);
+            var achIds = new System.Collections.Generic.HashSet<string>();
+            int totalAchCoins = 0;
+            int avatarRewardAchCount = 0;
+            foreach (var a in catalog.achievements)
+            {
+                Assert.IsNotNull(a);
+                Assert.IsTrue(achIds.Add(a.id), $"Duplicate achievement ID: {a.id}");
+                Assert.Greater(a.targetValue, 0);
+                Assert.Greater(a.coinReward, 0);
+                totalAchCoins += a.coinReward;
+                if (!string.IsNullOrEmpty(a.rewardUnlockableId))
+                    Assert.IsNotNull(catalog.GetUnlockable(a.rewardUnlockableId), $"Achievement {a.id} references unknown cosmetic {a.rewardUnlockableId}");
+                if (!string.IsNullOrEmpty(a.rewardAvatarId))
+                {
+                    avatarRewardAchCount++;
+                    Assert.IsNotNull(catalog.GetAvatar(a.rewardAvatarId), $"Achievement {a.id} references unknown avatar {a.rewardAvatarId}");
+                }
+            }
+            Assert.AreEqual(6, avatarRewardAchCount, "Exactly 6 achievements must grant unlockable avatars.");
+
+            // 5. Economy pacing simulation (deliberate slower progression curve)
+            Assert.GreaterOrEqual(cheapestFirstUpgrade, 45, "Cheapest upgrade should require ~2 beginner runs.");
+            int beginnerRunsToFirstUpgrade = Mathf.CeilToInt(cheapestFirstUpgrade / 35f);
+            Assert.GreaterOrEqual(beginnerRunsToFirstUpgrade, 2);
+            Assert.LessOrEqual(beginnerRunsToFirstUpgrade, 3);
+
+            int spreadMilestoneCost = catalog.GetWeaponTrack(WeaponType.SpreadGun).milestoneCoinCost;
+            Assert.AreEqual(150, spreadMilestoneCost, "Spread Gun milestone cost should reflect slower weapon progression.");
+            int beginnerRunsToFirstWeapon = Mathf.CeilToInt(spreadMilestoneCost / 35f);
+            Assert.GreaterOrEqual(beginnerRunsToFirstWeapon, 4);
+            Assert.LessOrEqual(beginnerRunsToFirstWeapon, 6);
+
+            int coreGameplaySink = totalUpgradeSink + totalWeaponSink + totalPerkSink;
+            Assert.Greater(coreGameplaySink, 18000, "Slower economy should provide substantial long-term progression sink.");
+            Assert.Less(coreGameplaySink, 30000, "Progression sink must stay achievable over dedicated multi-session play.");
+            Assert.Greater(totalAchCoins, 1000, "21 achievements should provide meaningful lifetime coin pacing.");
+        }
+
+        [Test]
+        public void AvatarCollection_AllSevenAvatarsHaveComplete24x32SpritesPortraitsAtlasesAndFallback()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            var gameplayAtlas = AssetDatabase.LoadAssetAtPath<UnityEngine.U2D.SpriteAtlas>("Assets/Atlases/HellFall_Gameplay.spriteatlasv2");
+            var uiAtlas = AssetDatabase.LoadAssetAtPath<UnityEngine.U2D.SpriteAtlas>("Assets/Atlases/HellFall_UI.spriteatlasv2");
+            Assert.IsNotNull(catalog);
+            Assert.IsNotNull(art);
+            Assert.IsNotNull(catalog.avatars);
+            Assert.AreEqual(7, catalog.avatars.Length, "Avatar collection must contain Default Explorer + 6 unlockable avatars.");
+
+            var seenIds = new System.Collections.Generic.HashSet<string>();
+            var seenAch = new System.Collections.Generic.HashSet<string>();
+            int defaultCount = 0;
+
+            foreach (var av in catalog.avatars)
+            {
+                Assert.IsNotNull(av);
+                Assert.IsTrue(seenIds.Add(av.id), $"Duplicate avatar ID: {av.id}");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(av.displayName));
+                Assert.IsFalse(string.IsNullOrWhiteSpace(av.unlockRequirementText));
+                Assert.IsTrue(av.HasCompleteSpriteSet, $"Avatar {av.id} is missing portrait or gameplay animation frames.");
+
+                // Verify exact frame counts & pixel dimensions matching Default Explorer
+                Assert.AreEqual(32f, av.portrait.rect.width, 0.01f, $"{av.id} portrait must be 32x32.");
+                Assert.AreEqual(32f, av.portrait.rect.height, 0.01f, $"{av.id} portrait must be 32x32.");
+                Assert.AreEqual(2, av.idle.Length, $"{av.id} idle frame count");
+                Assert.AreEqual(3, av.fall.Length, $"{av.id} fall frame count");
+                Assert.AreEqual(4, av.move.Length, $"{av.id} move frame count");
+                Assert.AreEqual(2, av.shoot.Length, $"{av.id} shoot frame count");
+                Assert.AreEqual(2, av.stomp.Length, $"{av.id} stomp frame count");
+                Assert.AreEqual(2, av.damage.Length, $"{av.id} damage frame count");
+                Assert.AreEqual(4, av.death.Length, $"{av.id} death frame count");
+                Assert.AreEqual(2, av.landing.Length, $"{av.id} landing frame count");
+                Assert.AreEqual(24f, av.fall[0].rect.width, 0.01f, $"{av.id} gameplay frame must be 24x32.");
+                Assert.AreEqual(32f, av.fall[0].rect.height, 0.01f, $"{av.id} gameplay frame must be 24x32.");
+                Assert.AreEqual(16f, av.fall[0].pixelsPerUnit, 0.01f, $"{av.id} must preserve 16 PPU.");
+
+                // SpriteAtlas binding verification
+                Assert.IsTrue(gameplayAtlas.CanBindTo(av.fall[0]), $"Gameplay atlas must pack {av.id} sprites.");
+                Assert.IsTrue(uiAtlas.CanBindTo(av.portrait), $"UI atlas must pack {av.id} portrait.");
+
+                if (av.unlockedByDefault)
+                {
+                    defaultCount++;
+                    Assert.AreEqual(HellFallSaveData.DefaultAvatarId, av.id);
+                    Assert.IsTrue(string.IsNullOrEmpty(av.requiredAchievementId));
+                }
+                else
+                {
+                    Assert.IsFalse(string.IsNullOrEmpty(av.requiredAchievementId), $"{av.id} must require an achievement.");
+                    Assert.IsTrue(seenAch.Add(av.requiredAchievementId), $"Duplicate avatar achievement requirement: {av.requiredAchievementId}");
+                    var ach = catalog.GetAchievement(av.requiredAchievementId);
+                    Assert.IsNotNull(ach, $"Avatar {av.id} references unknown achievement {av.requiredAchievementId}.");
+                    Assert.AreEqual(av.id, ach.rewardAvatarId, $"Achievement {ach.id} must link back to avatar {av.id}.");
+                }
+            }
+            Assert.AreEqual(1, defaultCount, "Exactly 1 starter avatar (Default Explorer) must be unlocked by default.");
+
+            // Graceful missing-asset fallback verification
+            var incomplete = ScriptableObject.CreateInstance<PlayerAvatarConfig>();
+            try
+            {
+                incomplete.id = "AVATAR_MISSING_TEST";
+                incomplete.fallbackTint = Color.cyan;
+                Assert.IsFalse(incomplete.HasCompleteSpriteSet);
+                Assert.AreEqual(art.uiPortraitPlayer, incomplete.GetPortrait(art));
+                Assert.AreEqual(art.playerFall, incomplete.GetFall(art));
+                Assert.AreEqual(art.playerStomp, incomplete.GetStomp(art));
+                Assert.AreEqual(art.playerDeath, incomplete.GetDeath(art));
+                Assert.AreEqual(Color.cyan, incomplete.GetEffectiveRendererTint());
+            }
+            finally
+            {
+                Object.DestroyImmediate(incomplete);
             }
         }
     }

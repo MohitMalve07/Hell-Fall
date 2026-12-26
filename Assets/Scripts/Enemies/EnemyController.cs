@@ -341,8 +341,8 @@ namespace HellFall
                     break;
 
                 case EnemyType.Spinner:
-                    // Occupies shaft corridor rotating menacingly (slow horizontal hover option)
-                    pos.x = _originX + Mathf.Sin(_stateTimer * 1.4f * _aggression) * 0.9f;
+                    // Occupies shaft corridor rotating menacingly (randomized left/right initial sweep via _dir)
+                    pos.x = _originX + Mathf.Sin(_stateTimer * 1.4f * _aggression) * 0.9f * _dir;
                     pos.x = Mathf.Clamp(pos.x, -ShaftLimitX, ShaftLimitX);
                     break;
 
@@ -483,7 +483,7 @@ namespace HellFall
             }
         }
 
-        public void TakeDamage(float amount, bool byStomp, Vector3? hitPoint = null)
+        public void TakeDamage(float amount, bool byStomp, Vector3? hitPoint = null, float armorBypassFraction = 0f)
         {
             if (IsDead || Config == null) return;
 
@@ -491,8 +491,9 @@ namespace HellFall
             bool armoredHit = false;
             if (!byStomp && Config.enemyType == EnemyType.ArmoredBug && _inSpecialState)
             {
-                dmg *= Config.armorDamageMultiplier;
-                armoredHit = true;
+                float effectiveMult = Mathf.Lerp(Config.armorDamageMultiplier, 1f, Mathf.Clamp01(armorBypassFraction));
+                dmg *= effectiveMult;
+                armoredHit = effectiveMult < 0.99f;
             }
 
             CurrentHealth -= dmg;

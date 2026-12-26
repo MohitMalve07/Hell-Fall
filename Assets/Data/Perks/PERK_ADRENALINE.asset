@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f268ecb3f870b4380bdedc0ac926d2, type: 3}
+  m_Name: PERK_ADRENALINE
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.StartingPerkConfig
+  id: PERK_ADRENALINE
+  displayName: Adrenaline Drop
+  description: Start with 10s Fire-Rate Boost
+  milestoneHint: Defeat 200 enemies
+  effectType: 5
+  coinCost: 320
+  unlockedByDefault: 0
+  requiredDepth: 0
+  requiredUnlockedWeapons: 0
+  requiredLifetimeEnemies: 200
+  requiredLifetimeStomps: 0

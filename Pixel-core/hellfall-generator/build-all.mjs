@@ -11,6 +11,7 @@ import { ART_ROOT, GENERATOR_ROOT } from './lib/canvas.mjs';
 import { validateManifest } from './lib/validate.mjs';
 import { buildContactSheet } from './lib/contact-sheet.mjs';
 import { generateCharacters } from './generators/01-characters.mjs';
+import { generateAvatars } from './generators/01b-avatars.mjs';
 import { generateEnemies } from './generators/02-enemies.mjs';
 import { generateEnvironments } from './generators/03-environments.mjs';
 import { generateHazards } from './generators/04-hazards.mjs';
@@ -24,6 +25,7 @@ const manifest = [];
 
 console.log('=== HELL FALL Pixel-Core Bulk Asset Pipeline ===');
 generateCharacters(manifest);
+generateAvatars(manifest);
 generateEnemies(manifest);
 generateEnvironments(manifest);
 generateHazards(manifest);

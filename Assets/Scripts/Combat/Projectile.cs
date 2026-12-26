@@ -21,6 +21,8 @@ namespace HellFall
 
         private Vector2 _velocity;
         private float _damage;
+        private float _postBounceBonusFraction;
+        private bool _hasBounced;
         private int _pierceRemaining;
         private int _bouncesRemaining;
         private float _lifeRemaining;
@@ -94,10 +96,13 @@ namespace HellFall
             float lifetime,
             bool isPlayerOwned,
             Sprite[] frames,
-            Color tint)
+            Color tint,
+            float postBounceBonusFraction = 0f)
         {
             _velocity = velocity;
             _damage = damage;
+            _postBounceBonusFraction = Mathf.Max(0f, postBounceBonusFraction);
+            _hasBounced = false;
             _pierceRemaining = pierce;
             _bouncesRemaining = bounces;
             _lifeRemaining = lifetime;
@@ -212,6 +217,7 @@ namespace HellFall
                     nextPos.x = Mathf.Clamp(nextPos.x, -wallX, wallX);
                     _velocity.x = -_velocity.x;
                     _bouncesRemaining--;
+                    ApplyPostBounceBoost();
                     if (body != null) body.position = nextPos;
                     transform.position = nextPos;
                     SpawnImpact(nextPos);
@@ -268,6 +274,7 @@ namespace HellFall
                     {
                         _velocity.y = -_velocity.y;
                         _bouncesRemaining--;
+                        ApplyPostBounceBoost();
                         Vector2 bouncePos = hitPoint + _velocity.normalized * 0.08f;
                         if (body != null) body.position = bouncePos;
                         transform.position = bouncePos;
@@ -303,6 +310,15 @@ namespace HellFall
             }
 
             return false;
+        }
+
+        private void ApplyPostBounceBoost()
+        {
+            if (!_hasBounced && _postBounceBonusFraction > 0.001f)
+            {
+                _hasBounced = true;
+                _damage *= (1f + _postBounceBonusFraction);
+            }
         }
 
         private void SpawnImpact(Vector3 pos)

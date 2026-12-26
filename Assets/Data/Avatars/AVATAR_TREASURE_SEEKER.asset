@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_TREASURE_SEEKER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_TREASURE_SEEKER
+  displayName: Treasure Seeker
+  tagline: Relic fortune hunter
+  unlockedByDefault: 0
+  requiredAchievementId: HOARDER_1000
+  unlockRequirementText: Collect 1,000 coins
+  accentColor: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
+  fallbackTint: {r: 1, g: 0.92, b: 0.62, a: 1}
+  portrait: {fileID: 21300000, guid: 274af5d7fbd228b41a75eab8fd752ed4, type: 3}
+  idle:
+  - {fileID: 5551674635731854385, guid: a4cca4b3d320d6d428dd28f771ac55be, type: 3}
+  - {fileID: 7230577754465930438, guid: a4cca4b3d320d6d428dd28f771ac55be, type: 3}
+  fall:
+  - {fileID: -3905795059808824259, guid: bd55eae65b841d444b6e2a4f9ad5ce2c, type: 3}
+  - {fileID: -3414506159835591564, guid: bd55eae65b841d444b6e2a4f9ad5ce2c, type: 3}
+  - {fileID: 4815344860438352698, guid: bd55eae65b841d444b6e2a4f9ad5ce2c, type: 3}
+  move:
+  - {fileID: 6575603335958753340, guid: bb893a982891151438612e8783ddc6fc, type: 3}
+  - {fileID: -892243269463089028, guid: bb893a982891151438612e8783ddc6fc, type: 3}
+  - {fileID: 7862155626971069655, guid: bb893a982891151438612e8783ddc6fc, type: 3}
+  - {fileID: -1214248444455136725, guid: bb893a982891151438612e8783ddc6fc, type: 3}
+  shoot:
+  - {fileID: 5544572893882505458, guid: 03a8d54f20111744487afea308ac6cab, type: 3}
+  - {fileID: 1832852908761299497, guid: 03a8d54f20111744487afea308ac6cab, type: 3}
+  stomp:
+  - {fileID: -1995499113286168019, guid: 6c5f502b90e06cc4493ca8fa716f573f, type: 3}
+  - {fileID: 1470738582654934723, guid: 6c5f502b90e06cc4493ca8fa716f573f, type: 3}
+  damage:
+  - {fileID: -3151331157206246177, guid: 0ab88d84ccf63ee488fdc2f796a486f2, type: 3}
+  - {fileID: 1318628345196004193, guid: 0ab88d84ccf63ee488fdc2f796a486f2, type: 3}
+  death:
+  - {fileID: 9221630652863556876, guid: cb272f95294f1e348877db8c46386e71, type: 3}
+  - {fileID: 3484111169922486943, guid: cb272f95294f1e348877db8c46386e71, type: 3}
+  - {fileID: 185095131693662758, guid: cb272f95294f1e348877db8c46386e71, type: 3}
+  - {fileID: -2692073697619461383, guid: cb272f95294f1e348877db8c46386e71, type: 3}
+  landing:
+  - {fileID: 228217874991590746, guid: 6a8d0148eefa42245aa50b20b3299cf6, type: 3}
+  - {fileID: 2395983978639883607, guid: 6a8d0148eefa42245aa50b20b3299cf6, type: 3}

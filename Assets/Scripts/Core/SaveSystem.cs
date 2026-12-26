@@ -13,19 +13,60 @@ namespace HellFall
     }
 
     [Serializable]
+    public class WeaponUpgradeEntry
+    {
+        public WeaponType weapon;
+        public int level;
+    }
+
+    [Serializable]
+    public class WeaponVariantEntry
+    {
+        public WeaponType weapon;
+        public string variantId;
+    }
+
+    [Serializable]
     public class HellFallSaveData
     {
-        public int version = 2;
+        public const int CurrentVersion = 5;
+        public const string DefaultAvatarId = "AVATAR_EXPLORER";
+
+        public static readonly string[] LegacySkinIds =
+        {
+            "SKIN_CLASSIC",
+            "SKIN_DIVER",
+            "SKIN_VANGUARD",
+            "SKIN_RELIC",
+            "SKIN_FROST",
+            "SKIN_GILDED"
+        };
+
+        public int version = CurrentVersion;
         public int totalCoins;
+        public int totalCoinsEarned;
+        public int totalCoinsSpent;
         public int bestDepth;
         public int totalRuns;
         public int totalEnemiesDefeated;
         public int totalStomps;
+        public int bestStompCombo;
+        public int bestNoHitDepth;
         public int deepestBiomeIndex;
         public int equippedWeaponIndex = (int)WeaponType.BasicBlaster;
         public List<int> unlockedWeaponIndices = new List<int> { (int)WeaponType.BasicBlaster };
+        public List<WeaponUpgradeEntry> weaponUpgradeLevels = new List<WeaponUpgradeEntry>();
         public int equippedSkinIndex = 0;
         public List<int> unlockedSkinIndices = new List<int> { 0 };
+        public string equippedSkinId = "SKIN_CLASSIC";
+        public string equippedTrailId = "TRAIL_CYAN";
+        public string equippedPerkId = "PERK_NONE";
+        public string equippedAvatarId = DefaultAvatarId;
+        public List<string> unlockedAvatarIds = new List<string> { DefaultAvatarId };
+        public List<string> unseenAvatarIds = new List<string>();
+        public List<string> unlockedCosmeticIds = new List<string> { "SKIN_CLASSIC", "TRAIL_CYAN" };
+        public List<string> unlockedPerkIds = new List<string> { "PERK_NONE" };
+        public List<WeaponVariantEntry> equippedWeaponVariants = new List<WeaponVariantEntry>();
         public bool tutorialSeen;
         public List<UpgradeLevelEntry> upgradeLevels = new List<UpgradeLevelEntry>();
         public List<string> unlockedAchievements = new List<string>();
@@ -36,61 +77,203 @@ namespace HellFall
         public float uiVolume = 0.85f;
         public int touchControlMode = (int)TouchControlMode.SwipeOrHold;
         public bool hapticsEnabled = true;
+        public bool screenShakeEnabled = true;
 
         public int GetUpgradeLevel(UpgradeType type)
         {
+            if (upgradeLevels == null) return 0;
             for (int i = 0; i < upgradeLevels.Count; i++)
-            {
                 if (upgradeLevels[i].type == type) return upgradeLevels[i].level;
-            }
             return 0;
         }
 
         public void SetUpgradeLevel(UpgradeType type, int level)
         {
+            if (upgradeLevels == null) upgradeLevels = new List<UpgradeLevelEntry>();
+            int clamped = Mathf.Max(0, level);
             for (int i = 0; i < upgradeLevels.Count; i++)
             {
                 if (upgradeLevels[i].type == type)
                 {
-                    upgradeLevels[i].level = Mathf.Max(0, level);
+                    upgradeLevels[i].level = clamped;
                     return;
                 }
             }
-            upgradeLevels.Add(new UpgradeLevelEntry { type = type, level = Mathf.Max(0, level) });
+            upgradeLevels.Add(new UpgradeLevelEntry { type = type, level = clamped });
+        }
+
+        public int GetWeaponUpgradeLevel(WeaponType weapon)
+        {
+            if (weaponUpgradeLevels == null) return 0;
+            for (int i = 0; i < weaponUpgradeLevels.Count; i++)
+                if (weaponUpgradeLevels[i].weapon == weapon) return weaponUpgradeLevels[i].level;
+            return 0;
+        }
+
+        public void SetWeaponUpgradeLevel(WeaponType weapon, int level)
+        {
+            if (weaponUpgradeLevels == null) weaponUpgradeLevels = new List<WeaponUpgradeEntry>();
+            int clamped = Mathf.Clamp(level, 0, 4);
+            for (int i = 0; i < weaponUpgradeLevels.Count; i++)
+            {
+                if (weaponUpgradeLevels[i].weapon == weapon)
+                {
+                    weaponUpgradeLevels[i].level = clamped;
+                    return;
+                }
+            }
+            weaponUpgradeLevels.Add(new WeaponUpgradeEntry { weapon = weapon, level = clamped });
+        }
+
+        public int GetMaxedWeaponCount(int maxUpgradeSteps = 4)
+        {
+            if (weaponUpgradeLevels == null) return 0;
+            int count = 0;
+            for (int i = 0; i < weaponUpgradeLevels.Count; i++)
+                if (weaponUpgradeLevels[i].level >= maxUpgradeSteps) count++;
+            return count;
         }
 
         public bool IsWeaponUnlocked(WeaponType weapon)
         {
-            return weapon == WeaponType.BasicBlaster || unlockedWeaponIndices.Contains((int)weapon);
+            return weapon == WeaponType.BasicBlaster ||
+                   (unlockedWeaponIndices != null && unlockedWeaponIndices.Contains((int)weapon));
         }
 
         public void UnlockWeapon(WeaponType weapon)
         {
+            if (unlockedWeaponIndices == null) unlockedWeaponIndices = new List<int> { (int)WeaponType.BasicBlaster };
             int idx = (int)weapon;
             if (!unlockedWeaponIndices.Contains(idx)) unlockedWeaponIndices.Add(idx);
         }
 
+        public bool IsCosmeticUnlocked(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (id == "SKIN_CLASSIC" || id == "TRAIL_CYAN") return true;
+            return unlockedCosmeticIds != null && unlockedCosmeticIds.Contains(id);
+        }
+
+        public bool UnlockCosmetic(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (unlockedCosmeticIds == null) unlockedCosmeticIds = new List<string> { "SKIN_CLASSIC", "TRAIL_CYAN" };
+            bool added = !unlockedCosmeticIds.Contains(id);
+            if (added) unlockedCosmeticIds.Add(id);
+
+            // Keep legacy skin indices synchronized for backwards compatibility
+            for (int i = 0; i < LegacySkinIds.Length; i++)
+            {
+                if (LegacySkinIds[i] == id)
+                {
+                    if (unlockedSkinIndices == null) unlockedSkinIndices = new List<int> { 0 };
+                    if (!unlockedSkinIndices.Contains(i)) unlockedSkinIndices.Add(i);
+                    break;
+                }
+            }
+            return added;
+        }
+
         public bool IsSkinUnlocked(int skinIndex)
         {
-            return skinIndex == 0 || (unlockedSkinIndices != null && unlockedSkinIndices.Contains(skinIndex));
+            if (skinIndex == 0) return true;
+            if (unlockedSkinIndices != null && unlockedSkinIndices.Contains(skinIndex)) return true;
+            if (skinIndex >= 0 && skinIndex < LegacySkinIds.Length)
+                return IsCosmeticUnlocked(LegacySkinIds[skinIndex]);
+            return false;
         }
 
         public void UnlockSkin(int skinIndex)
         {
             if (unlockedSkinIndices == null) unlockedSkinIndices = new List<int> { 0 };
             if (!unlockedSkinIndices.Contains(skinIndex)) unlockedSkinIndices.Add(skinIndex);
+            if (skinIndex >= 0 && skinIndex < LegacySkinIds.Length)
+                UnlockCosmetic(LegacySkinIds[skinIndex]);
+        }
+
+        public bool IsPerkUnlocked(string id)
+        {
+            if (string.IsNullOrEmpty(id) || id == "PERK_NONE") return true;
+            return unlockedPerkIds != null && unlockedPerkIds.Contains(id);
+        }
+
+        public bool UnlockPerk(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (unlockedPerkIds == null) unlockedPerkIds = new List<string> { "PERK_NONE" };
+            if (unlockedPerkIds.Contains(id)) return false;
+            unlockedPerkIds.Add(id);
+            return true;
+        }
+
+        public string GetEquippedWeaponVariant(WeaponType weapon)
+        {
+            if (equippedWeaponVariants == null) return string.Empty;
+            for (int i = 0; i < equippedWeaponVariants.Count; i++)
+                if (equippedWeaponVariants[i].weapon == weapon) return equippedWeaponVariants[i].variantId ?? string.Empty;
+            return string.Empty;
+        }
+
+        public void SetEquippedWeaponVariant(WeaponType weapon, string variantId)
+        {
+            if (equippedWeaponVariants == null) equippedWeaponVariants = new List<WeaponVariantEntry>();
+            string val = variantId ?? string.Empty;
+            for (int i = 0; i < equippedWeaponVariants.Count; i++)
+            {
+                if (equippedWeaponVariants[i].weapon == weapon)
+                {
+                    equippedWeaponVariants[i].variantId = val;
+                    return;
+                }
+            }
+            equippedWeaponVariants.Add(new WeaponVariantEntry { weapon = weapon, variantId = val });
         }
 
         public bool UnlockAchievement(string id)
         {
+            if (unlockedAchievements == null) unlockedAchievements = new List<string>();
             if (string.IsNullOrEmpty(id) || unlockedAchievements.Contains(id)) return false;
             unlockedAchievements.Add(id);
+            return true;
+        }
+
+        public bool IsAvatarUnlocked(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (id == DefaultAvatarId) return true;
+            return unlockedAvatarIds != null && unlockedAvatarIds.Contains(id);
+        }
+
+        public bool UnlockAvatar(string id, bool markUnseen = true)
+        {
+            if (string.IsNullOrEmpty(id)) return false;
+            if (unlockedAvatarIds == null) unlockedAvatarIds = new List<string> { DefaultAvatarId };
+            bool added = !unlockedAvatarIds.Contains(id);
+            if (added)
+            {
+                unlockedAvatarIds.Add(id);
+                if (markUnseen && id != DefaultAvatarId)
+                {
+                    if (unseenAvatarIds == null) unseenAvatarIds = new List<string>();
+                    if (!unseenAvatarIds.Contains(id)) unseenAvatarIds.Add(id);
+                }
+            }
+            return added;
+        }
+
+        public bool HasUnseenAvatars() => unseenAvatarIds != null && unseenAvatarIds.Count > 0;
+
+        public bool ClearUnseenAvatars()
+        {
+            if (unseenAvatarIds == null || unseenAvatarIds.Count == 0) return false;
+            unseenAvatarIds.Clear();
             return true;
         }
     }
 
     /// <summary>
-    /// JSON persistent save system storing progression, unlocks, settings, and lifetime stats.
+    /// Atomic JSON persistent save system (v4) storing progression, weapon mastery, cosmetics,
+    /// starting perks, achievements, telemetry, and settings with .tmp/.bak corruption recovery.
     /// </summary>
     public static class SaveSystem
     {
@@ -111,19 +294,19 @@ namespace HellFall
         public static HellFallSaveData Load(string customPath = null)
         {
             string path = string.IsNullOrEmpty(customPath) ? SavePath : customPath;
-            try
+            string bakPath = path + ".bak";
+
+            if (TryLoadFile(path, out var data))
             {
-                if (File.Exists(path))
-                {
-                    string json = File.ReadAllText(path);
-                    var data = FromJson(json);
-                    if (string.IsNullOrEmpty(customPath)) _cached = data;
-                    return data;
-                }
+                if (string.IsNullOrEmpty(customPath)) _cached = data;
+                return data;
             }
-            catch (Exception ex)
+
+            if (TryLoadFile(bakPath, out var backupData))
             {
-                Debug.LogWarning($"[SaveSystem] Failed to load save file: {ex.Message}");
+                Debug.LogWarning($"[SaveSystem] Primary save corrupted or missing; restored from backup: {bakPath}");
+                if (string.IsNullOrEmpty(customPath)) _cached = backupData;
+                return backupData;
             }
 
             var fresh = new HellFallSaveData();
@@ -131,15 +314,48 @@ namespace HellFall
             return fresh;
         }
 
+        private static bool TryLoadFile(string filePath, out HellFallSaveData parsed)
+        {
+            parsed = null;
+            try
+            {
+                if (!File.Exists(filePath)) return false;
+                string json = File.ReadAllText(filePath);
+                if (string.IsNullOrWhiteSpace(json)) return false;
+                var candidate = FromJson(json);
+                if (candidate == null) return false;
+                parsed = candidate;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[SaveSystem] Failed reading '{filePath}': {ex.Message}");
+                return false;
+            }
+        }
+
         public static void Save(HellFallSaveData data = null, string customPath = null)
         {
             var target = data ?? Data;
             string path = string.IsNullOrEmpty(customPath) ? SavePath : customPath;
+            string tmpPath = path + ".tmp";
+            string bakPath = path + ".bak";
+
             try
             {
                 string dir = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
-                File.WriteAllText(path, ToJson(target));
+
+                string json = ToJson(target);
+                File.WriteAllText(tmpPath, json);
+
+                if (File.Exists(path))
+                {
+                    File.Copy(path, bakPath, true);
+                }
+                File.Copy(tmpPath, path, true);
+                if (File.Exists(tmpPath)) File.Delete(tmpPath);
+
                 if (string.IsNullOrEmpty(customPath))
                 {
                     _cached = target;
@@ -160,18 +376,103 @@ namespace HellFall
             if (string.IsNullOrWhiteSpace(json)) return new HellFallSaveData();
             var parsed = JsonUtility.FromJson<HellFallSaveData>(json);
             if (parsed == null) return new HellFallSaveData();
+
             if (parsed.unlockedWeaponIndices == null) parsed.unlockedWeaponIndices = new List<int>();
             if (!parsed.unlockedWeaponIndices.Contains((int)WeaponType.BasicBlaster))
                 parsed.unlockedWeaponIndices.Add((int)WeaponType.BasicBlaster);
+
+            if (parsed.weaponUpgradeLevels == null) parsed.weaponUpgradeLevels = new List<WeaponUpgradeEntry>();
             if (parsed.unlockedSkinIndices == null) parsed.unlockedSkinIndices = new List<int> { 0 };
             if (!parsed.unlockedSkinIndices.Contains(0)) parsed.unlockedSkinIndices.Add(0);
+            if (parsed.unlockedCosmeticIds == null) parsed.unlockedCosmeticIds = new List<string>();
+            if (!parsed.unlockedCosmeticIds.Contains("SKIN_CLASSIC")) parsed.unlockedCosmeticIds.Add("SKIN_CLASSIC");
+            if (!parsed.unlockedCosmeticIds.Contains("TRAIL_CYAN")) parsed.unlockedCosmeticIds.Add("TRAIL_CYAN");
+            if (parsed.unlockedPerkIds == null) parsed.unlockedPerkIds = new List<string>();
+            if (!parsed.unlockedPerkIds.Contains("PERK_NONE")) parsed.unlockedPerkIds.Add("PERK_NONE");
+            if (parsed.equippedWeaponVariants == null) parsed.equippedWeaponVariants = new List<WeaponVariantEntry>();
             if (parsed.upgradeLevels == null) parsed.upgradeLevels = new List<UpgradeLevelEntry>();
             if (parsed.unlockedAchievements == null) parsed.unlockedAchievements = new List<string>();
+            if (parsed.unlockedAvatarIds == null) parsed.unlockedAvatarIds = new List<string>();
+            if (!parsed.unlockedAvatarIds.Contains(HellFallSaveData.DefaultAvatarId))
+                parsed.unlockedAvatarIds.Add(HellFallSaveData.DefaultAvatarId);
+            if (parsed.unseenAvatarIds == null) parsed.unseenAvatarIds = new List<string>();
+
+            if (string.IsNullOrEmpty(parsed.equippedTrailId)) parsed.equippedTrailId = "TRAIL_CYAN";
+            if (string.IsNullOrEmpty(parsed.equippedPerkId)) parsed.equippedPerkId = "PERK_NONE";
+            if (string.IsNullOrEmpty(parsed.equippedAvatarId)) parsed.equippedAvatarId = HellFallSaveData.DefaultAvatarId;
+
             if (parsed.version < 2)
             {
                 parsed.touchControlMode = (int)TouchControlMode.SwipeOrHold;
-                parsed.version = 2;
             }
+            if (parsed.version < 3)
+            {
+                parsed.screenShakeEnabled = true;
+            }
+            if (parsed.version < 4)
+            {
+                // Migrate legacy unlockedSkinIndices & equippedSkinIndex to cosmetic IDs
+                for (int i = 0; i < parsed.unlockedSkinIndices.Count; i++)
+                {
+                    int idx = parsed.unlockedSkinIndices[i];
+                    if (idx >= 0 && idx < HellFallSaveData.LegacySkinIds.Length)
+                        parsed.UnlockCosmetic(HellFallSaveData.LegacySkinIds[idx]);
+                }
+                int eqIdx = Mathf.Clamp(parsed.equippedSkinIndex, 0, HellFallSaveData.LegacySkinIds.Length - 1);
+                parsed.equippedSkinId = HellFallSaveData.LegacySkinIds[eqIdx];
+
+                // Migrate legacy StartingShield upgrade -> selectable StartingPerk PERK_AEGIS_BUBBLE
+                if (parsed.GetUpgradeLevel(UpgradeType.StartingShield) > 0)
+                {
+                    parsed.UnlockPerk("PERK_AEGIS_BUBBLE");
+                    parsed.equippedPerkId = "PERK_AEGIS_BUBBLE";
+                }
+
+                // Seed lifetime earned coin counter from existing bank balance
+                if (parsed.totalCoinsEarned < parsed.totalCoins)
+                    parsed.totalCoinsEarned = parsed.totalCoins;
+            }
+            if (parsed.version < 5)
+            {
+                // Retroactively grant achievement-based avatars to players migrating from v1..v4
+                if (parsed.unlockedAchievements.Contains("DEPTH_500") || parsed.bestDepth >= 500)
+                    parsed.UnlockAvatar("AVATAR_SHADOW_DIVER", false);
+                if (parsed.unlockedAchievements.Contains("DEPTH_1500") || parsed.bestDepth >= 1500)
+                    parsed.UnlockAvatar("AVATAR_MAGMA_SURVIVOR", false);
+                if (parsed.unlockedAchievements.Contains("SLAYER_TOTAL_100") || parsed.totalEnemiesDefeated >= 100)
+                    parsed.UnlockAvatar("AVATAR_BONE_HUNTER", false);
+                if (parsed.unlockedAchievements.Contains("HOARDER_1000") || parsed.totalCoinsEarned >= 1000)
+                    parsed.UnlockAvatar("AVATAR_TREASURE_SEEKER", false);
+                if (parsed.unlockedAchievements.Contains("RUNS_25") || parsed.totalRuns >= 25)
+                    parsed.UnlockAvatar("AVATAR_ABYSS_WALKER", false);
+                if (parsed.unlockedAchievements.Contains("DEPTH_5000") || parsed.bestDepth >= 5000)
+                    parsed.UnlockAvatar("AVATAR_HELL_CONQUEROR", false);
+
+                parsed.version = HellFallSaveData.CurrentVersion;
+            }
+
+            if (!parsed.IsAvatarUnlocked(parsed.equippedAvatarId))
+                parsed.equippedAvatarId = HellFallSaveData.DefaultAvatarId;
+
+            // Ensure equipped skin ID is always synced with skin index (preserving direct legacy equippedSkinIndex writes)
+            if (string.IsNullOrEmpty(parsed.equippedSkinId) ||
+                (parsed.equippedSkinId == "SKIN_CLASSIC" && parsed.equippedSkinIndex > 0 && parsed.equippedSkinIndex < HellFallSaveData.LegacySkinIds.Length))
+            {
+                int eqIdx = Mathf.Clamp(parsed.equippedSkinIndex, 0, HellFallSaveData.LegacySkinIds.Length - 1);
+                parsed.equippedSkinId = HellFallSaveData.LegacySkinIds[eqIdx];
+            }
+            else
+            {
+                for (int i = 0; i < HellFallSaveData.LegacySkinIds.Length; i++)
+                {
+                    if (HellFallSaveData.LegacySkinIds[i] == parsed.equippedSkinId)
+                    {
+                        parsed.equippedSkinIndex = i;
+                        break;
+                    }
+                }
+            }
+
             return parsed;
         }
 

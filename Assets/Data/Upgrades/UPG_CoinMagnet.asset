@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_CoinMagnet
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 4
+  category: 4
   displayName: Coin Magnet
-  effectFormat: 
+  description: Wider & faster coin pull
+  effectFormat: +{0}m PULL
   maxLevel: 4
-  baseCost: 20
-  costMultiplier: 1.6
-  valuePerLevel: 0.65
+  baseCost: 45
+  costMultiplier: 1.85
+  valuePerLevel: 0.45
+  secondaryValuePerLevel: 1.5
+  roundCostsToFive: 1
+  hiddenFromShop: 0
+  requiredAchievementId: 
+  unlockRequirementHint: 

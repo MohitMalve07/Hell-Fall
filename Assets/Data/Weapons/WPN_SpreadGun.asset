@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Spread Gun
   description: Wide three-shot downward fan.
   unlockedByDefault: 0
-  unlockCost: 60
+  unlockCost: 150
   baseDamage: 0.85
   fireInterval: 0.36
   projectileSpeed: 14.5

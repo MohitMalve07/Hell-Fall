@@ -4,8 +4,8 @@ using UnityEngine;
 namespace HellFall
 {
     /// <summary>
-    /// Top-level coordinator for HELL FALL's state machine, run stats, permanent progression,
-    /// weapon/upgrade purchases, hitstop, and instant restart lifecycle.
+    /// Top-level coordinator for HELL FALL's state machine, run telemetry, progression wiring
+    /// (delegated to ProgressionService), hitstop, and instant restart lifecycle.
     /// </summary>
     public class GameManager : MonoBehaviour
     {
@@ -20,6 +20,7 @@ namespace HellFall
         [SerializeField] private DifficultyConfig difficultyConfig;
 
         [Header("Scene References")]
+        [SerializeField] private ProgressionService progressionService;
         [SerializeField] private PlayerController player;
         [SerializeField] private PlayerHealth playerHealth;
         [SerializeField] private PlayerCombatController playerCombat;
@@ -39,6 +40,8 @@ namespace HellFall
         public EnemyConfig[] Enemies => enemies;
         public UpgradeConfig[] Upgrades => upgrades;
         public DifficultyConfig Difficulty => difficultyConfig;
+        public ProgressionService Progression => progressionService;
+        public RunProgressionModifiers ActiveModifiers { get; private set; } = RunProgressionModifiers.Default;
 
         public PlayerController Player => player;
         public PlayerHealth PlayerHealth => playerHealth;
@@ -51,6 +54,9 @@ namespace HellFall
         public int RunCoins { get; private set; }
         public int EnemiesDefeated { get; private set; }
         public int StompsPerformed { get; private set; }
+        public int PeakStompCombo { get; private set; }
+        public int DamageTakenThisRun { get; private set; }
+        public int MaxNoHitDepth { get; private set; }
         public BiomeType CurrentBiome { get; private set; } = BiomeType.ForgottenCaverns;
         public float DamageBoostRemaining { get; private set; }
         public float FireRateBoostRemaining { get; private set; }
@@ -61,21 +67,43 @@ namespace HellFall
         private PlayerInputHandler _playerInput;
         private int _coinStreak;
         private float _lastCoinTime = -10f;
+        private int _midRunAchievementBonus;
 
         public int LastAchievementBonus { get; private set; }
-        public static readonly string[] SkinNames = { "CLASSIC", "DIVER", "VANGUARD", "RELIC" };
-        public static readonly int[] SkinDepthReq = { 0, 100, 500, 1500 };
-        public static readonly int[] SkinCoinCost = { 0, 50, 120, 220 };
+
+        // Legacy fallback arrays preserved for older callers/tests when ProgressionCatalog is not assigned
+        public static readonly string[] SkinNames = { "CLASSIC", "DIVER", "VANGUARD", "RELIC", "FROST", "GILDED" };
+        public static readonly int[] SkinDepthReq = { 0, 100, 500, 3000, 1500, 5000 };
+        public static readonly int[] SkinCoinCost = { 0, 75, 180, 500, 320, 1200 };
         public static readonly Color[] SkinTints =
         {
             Color.white,
             new Color(0.68f, 0.94f, 0.98f, 1f), // Cavern Diver cyan
             new Color(1.00f, 0.83f, 0.61f, 1f), // Magma Vanguard ember gold
             new Color(0.87f, 0.78f, 1.00f, 1f), // Abyssal Relic violet-gold
+            new Color(0.75f, 0.91f, 1.00f, 1f), // Frost Stalker glacier
+            new Color(1.00f, 0.90f, 0.48f, 1f), // Gilded Descent prestige gold
         };
 
-        public Color GetSkinTint(int idx) => SkinTints[Mathf.Clamp(idx, 0, SkinTints.Length - 1)];
-        public string GetSkinName(int idx) => SkinNames[Mathf.Clamp(idx, 0, SkinNames.Length - 1)];
+        public Color GetSkinTint(int idx)
+        {
+            if (progressionService?.Catalog != null && idx >= 0 && idx < HellFallSaveData.LegacySkinIds.Length)
+            {
+                var u = progressionService.Catalog.GetUnlockable(HellFallSaveData.LegacySkinIds[idx]);
+                if (u != null) return u.primaryTint;
+            }
+            return SkinTints[Mathf.Clamp(idx, 0, SkinTints.Length - 1)];
+        }
+
+        public string GetSkinName(int idx)
+        {
+            if (progressionService?.Catalog != null && idx >= 0 && idx < HellFallSaveData.LegacySkinIds.Length)
+            {
+                var u = progressionService.Catalog.GetUnlockable(HellFallSaveData.LegacySkinIds[idx]);
+                if (u != null) return u.displayName;
+            }
+            return SkinNames[Mathf.Clamp(idx, 0, SkinNames.Length - 1)];
+        }
 
         private void Awake()
         {
@@ -128,6 +156,7 @@ namespace HellFall
 
         private void AutoResolveReferences()
         {
+            if (progressionService == null) progressionService = FindAnyObjectByType<ProgressionService>();
             if (player == null) player = FindAnyObjectByType<PlayerController>();
             if (_playerInput == null && player != null) _playerInput = player.GetComponent<PlayerInputHandler>();
             if (playerHealth == null && player != null) playerHealth = player.GetComponent<PlayerHealth>();
@@ -136,6 +165,39 @@ namespace HellFall
             if (levelGenerator == null) levelGenerator = FindAnyObjectByType<ProceduralGenerationManager>();
             if (difficultyManager == null) difficultyManager = FindAnyObjectByType<DifficultyManager>();
             if (parallaxBackdrop == null) parallaxBackdrop = FindAnyObjectByType<ParallaxBackdropController>();
+        }
+
+        public void NotifyStompCombo(int combo)
+        {
+            if (combo > PeakStompCombo)
+            {
+                PeakStompCombo = combo;
+                CheckLiveAchievements();
+            }
+        }
+
+        private void CheckLiveAchievements()
+        {
+            if (CurrentState != GameState.Playing || progressionService == null) return;
+            var telemetry = new RunTelemetry
+            {
+                FinalDepth = CurrentDepth,
+                EnemiesDefeated = EnemiesDefeated,
+                StompsPerformed = StompsPerformed,
+                PeakStompCombo = PeakStompCombo,
+                MaxNoHitDepth = MaxNoHitDepth,
+                CoinsCollected = RunCoins,
+                DeepestBiome = CurrentBiome
+            };
+            if (progressionService.EvaluateLiveRunAchievements(telemetry, SaveSystem.Data, out int awarded))
+            {
+                _midRunAchievementBonus += awarded;
+            }
+        }
+
+        public void NotifyPlayerHit()
+        {
+            DamageTakenThisRun++;
         }
 
         private void Update()
@@ -149,7 +211,11 @@ namespace HellFall
             if (newDepth > CurrentDepth)
             {
                 CurrentDepth = newDepth;
+                if (DamageTakenThisRun == 0 && CurrentDepth > MaxNoHitDepth)
+                    MaxNoHitDepth = CurrentDepth;
+
                 GameEvents.RaiseDepthChanged(CurrentDepth);
+                CheckLiveAchievements();
 
                 if (difficultyManager != null)
                 {
@@ -181,6 +247,25 @@ namespace HellFall
             if (buffDirty) EmitBuffSnapshot();
         }
 
+        private void RefreshActiveModifiers(WeaponType weapon)
+        {
+            if (progressionService != null)
+            {
+                ActiveModifiers = progressionService.RebuildRunModifiers(weapon);
+            }
+            else
+            {
+                var mods = RunProgressionModifiers.Default;
+                mods.BonusMaxHealth = Mathf.RoundToInt(GetUpgradeBonus(UpgradeType.MaxHealth));
+                mods.GlobalDamageBonus = GetUpgradeBonus(UpgradeType.WeaponDamage);
+                mods.GlobalFireRateBonus = GetUpgradeBonus(UpgradeType.FireRate);
+                mods.StompDamage = 4 + Mathf.RoundToInt(GetUpgradeBonus(UpgradeType.StompPower));
+                mods.CoinMagnetRadius = 1.35f + GetUpgradeBonus(UpgradeType.CoinMagnet);
+                mods.SkinTint = GetSkinTint(SaveSystem.Data.equippedSkinIndex);
+                ActiveModifiers = mods;
+            }
+        }
+
         public void EnterMainMenu()
         {
             AutoResolveReferences();
@@ -192,6 +277,9 @@ namespace HellFall
             RunCoins = 0;
             EnemiesDefeated = 0;
             StompsPerformed = 0;
+            PeakStompCombo = 0;
+            DamageTakenThisRun = 0;
+            MaxNoHitDepth = 0;
             DamageBoostRemaining = 0f;
             FireRateBoostRemaining = 0f;
             WeaponModTier = 0;
@@ -204,11 +292,17 @@ namespace HellFall
             // Prepare a live atmospheric cavern backdrop behind the Main Menu
             if (levelGenerator != null) levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
 
+            if (progressionService != null)
+                progressionService.SyncAchievementUnlockedAvatars(SaveSystem.Data, persist: false);
+
+            var equipped = (WeaponType)Mathf.Clamp(SaveSystem.Data.equippedWeaponIndex, 0, 4);
+            RefreshActiveModifiers(equipped);
+
             if (player != null)
             {
                 player.SetControlEnabled(false);
+                player.ApplyProgressionModifiers(ActiveModifiers);
                 player.ResetForRun(playerSpawnPosition);
-                player.SetSkinTint(GetSkinTint(SaveSystem.Data.equippedSkinIndex));
                 player.SetVisualVisible(false); // Keep world explorer hidden behind Main Menu portrait
             }
             if (cameraController != null) cameraController.SnapTo(playerSpawnPosition.y);
@@ -232,6 +326,9 @@ namespace HellFall
             RunCoins = 0;
             EnemiesDefeated = 0;
             StompsPerformed = 0;
+            PeakStompCombo = 0;
+            DamageTakenThisRun = 0;
+            MaxNoHitDepth = 0;
             DamageBoostRemaining = 0f;
             FireRateBoostRemaining = 0f;
             WeaponModTier = 0;
@@ -244,27 +341,40 @@ namespace HellFall
             if (levelGenerator != null) levelGenerator.ResetAndBuildInitial(playerSpawnPosition.y);
 
             var save = SaveSystem.Data;
-            int bonusHp = Mathf.RoundToInt(GetUpgradeBonus(UpgradeType.MaxHealth));
-            bool startShield = save.GetUpgradeLevel(UpgradeType.StartingShield) > 0;
             WeaponType equipped = (WeaponType)Mathf.Clamp(save.equippedWeaponIndex, 0, 4);
             if (!save.IsWeaponUnlocked(equipped)) equipped = WeaponType.BasicBlaster;
 
-            if (playerHealth != null) playerHealth.ResetHealth(3 + bonusHp, startShield);
+            RefreshActiveModifiers(equipped);
+
+            // Apply single-slot Starting Perk (Milestone 5)
+            bool startShield = ActiveModifiers.ActivePerk == StartingPerkEffectType.AegisBubble;
+            bool hasSecondWind = ActiveModifiers.ActivePerk == StartingPerkEffectType.SecondWind;
+            if (ActiveModifiers.ActivePerk == StartingPerkEffectType.OverclockedCore)
+                WeaponModTier = 1;
+            if (ActiveModifiers.ActivePerk == StartingPerkEffectType.AdrenalineDrop)
+                FireRateBoostRemaining = 10f;
+
+            if (playerHealth != null)
+                playerHealth.ResetHealth(3 + ActiveModifiers.BonusMaxHealth, startShield, hasSecondWind);
+
             if (player != null)
             {
-                player.SetSkinTint(GetSkinTint(save.equippedSkinIndex));
+                player.ApplyProgressionModifiers(ActiveModifiers);
                 player.ResetForRun(playerSpawnPosition);
                 player.SetVisualVisible(true);
                 player.SetControlEnabled(true);
             }
+
             _coinStreak = 0;
             _lastCoinTime = -10f;
+            _midRunAchievementBonus = 0;
             LastAchievementBonus = 0;
             AudioManager.Instance?.SetLowHealthTension(false);
             FloatingTextManager.Instance?.ClearAll();
+
             if (playerCombat != null)
             {
-                playerCombat.EquipWeapon(equipped, 0);
+                playerCombat.EquipWeapon(equipped, WeaponModTier);
                 playerCombat.SetFiringEnabled(true);
             }
             if (cameraController != null) cameraController.SnapTo(playerSpawnPosition.y);
@@ -332,24 +442,55 @@ namespace HellFall
             var save = SaveSystem.Data;
             bool isNewBest = CurrentDepth > save.bestDepth;
             if (isNewBest) save.bestDepth = CurrentDepth;
+            if (PeakStompCombo > save.bestStompCombo) save.bestStompCombo = PeakStompCombo;
+            if (MaxNoHitDepth > save.bestNoHitDepth) save.bestNoHitDepth = MaxNoHitDepth;
 
-            int bonusCoins = Mathf.FloorToInt(CurrentDepth / 100f) * 3;
-            int achBonus = 0;
-            // One-time achievement coin bonuses + automatic milestone skin unlocks (GDD §10)
-            if (CurrentDepth >= 100) { if (save.UnlockAchievement("DEPTH_100")) achBonus += 15; save.UnlockSkin(1); }
-            if (CurrentDepth >= 500) { if (save.UnlockAchievement("DEPTH_500")) achBonus += 30; save.UnlockSkin(2); }
-            if (CurrentDepth >= 1500) { if (save.UnlockAchievement("DEPTH_1500")) achBonus += 50; save.UnlockSkin(3); }
-            if (CurrentDepth >= 3000) { if (save.UnlockAchievement("DEPTH_3000")) achBonus += 100; }
-            if (EnemiesDefeated >= 10) { if (save.UnlockAchievement("SLAYER_10")) achBonus += 20; }
-            if (StompsPerformed >= 5) { if (save.UnlockAchievement("STOMPER_5")) achBonus += 25; }
+            int depthBonus = Mathf.FloorToInt(CurrentDepth / 100f) * 3;
+            int fortuneBonus = Mathf.RoundToInt((RunCoins + depthBonus) * Mathf.Max(0f, ActiveModifiers.CoinYieldMultiplier - 1f));
 
-            LastAchievementBonus = achBonus;
-            int totalRewardBonus = bonusCoins + achBonus;
-            save.totalCoins += RunCoins + totalRewardBonus;
+            // Update lifetime run counters BEFORE evaluating achievements so lifetime milestones trigger accurately
             save.totalRuns += 1;
             save.totalEnemiesDefeated += EnemiesDefeated;
             save.totalStomps += StompsPerformed;
             if ((int)CurrentBiome > save.deepestBiomeIndex) save.deepestBiomeIndex = (int)CurrentBiome;
+
+            // Credit base run + depth + fortune coins so LifetimeCoinsEarned achievements see them
+            int preAchEarned = RunCoins + depthBonus + fortuneBonus;
+            save.totalCoins += preAchEarned;
+            save.totalCoinsEarned += preAchEarned;
+
+            var telemetry = new RunTelemetry
+            {
+                FinalDepth = CurrentDepth,
+                EnemiesDefeated = EnemiesDefeated,
+                StompsPerformed = StompsPerformed,
+                PeakStompCombo = PeakStompCombo,
+                MaxNoHitDepth = MaxNoHitDepth,
+                CoinsCollected = RunCoins,
+                DeepestBiome = CurrentBiome
+            };
+
+            string[] unlockedTitles;
+            int achBonus = 0;
+            if (progressionService != null)
+            {
+                achBonus = progressionService.EvaluateRunAchievements(telemetry, save, out unlockedTitles);
+            }
+            else
+            {
+                unlockedTitles = System.Array.Empty<string>();
+                if (CurrentDepth >= 100 && save.UnlockAchievement("DEPTH_100")) achBonus += 20;
+            }
+
+            if (achBonus > 0)
+            {
+                save.totalCoins += achBonus;
+                save.totalCoinsEarned += achBonus;
+            }
+
+            int totalAchBonus = _midRunAchievementBonus + achBonus;
+            LastAchievementBonus = totalAchBonus;
+            int totalRewardBonus = depthBonus + fortuneBonus + totalAchBonus;
 
             SaveSystem.Save(save);
             AudioManager.Instance?.SetLowHealthTension(false);
@@ -363,7 +504,13 @@ namespace HellFall
                 EnemiesDefeated = EnemiesDefeated,
                 StompsPerformed = StompsPerformed,
                 BonusRewardCoins = totalRewardBonus,
-                DeepestBiome = CurrentBiome
+                DepthBonusCoins = depthBonus,
+                FortuneBonusCoins = fortuneBonus,
+                AchievementBonusCoins = totalAchBonus,
+                PeakStompCombo = PeakStompCombo,
+                MaxNoHitDepth = MaxNoHitDepth,
+                DeepestBiome = CurrentBiome,
+                UnlockedAchievementTitles = unlockedTitles
             };
 
             GameEvents.RaiseSfxRequested(SfxType.GameOver);
@@ -377,14 +524,21 @@ namespace HellFall
             if (amount <= 0) return;
             RunCoins += amount;
             GameEvents.RaiseRunCoinsChanged(RunCoins);
+            CheckLiveAchievements();
         }
 
         public void RecordEnemyDefeated(EnemyType type, bool byStomp, int coinReward)
         {
             EnemiesDefeated++;
-            if (byStomp) StompsPerformed++;
+            if (byStomp)
+            {
+                StompsPerformed++;
+                if (ActiveModifiers.ActivePerk == StartingPerkEffectType.BountyHunter)
+                    coinReward += 1;
+            }
             if (coinReward > 0) AddRunCoins(coinReward);
             GameEvents.RaiseEnemyDefeated(type, byStomp);
+            CheckLiveAchievements();
         }
 
         public void ApplyPickup(PickupType type)
@@ -484,6 +638,11 @@ namespace HellFall
 
         public UpgradeConfig GetUpgradeConfig(UpgradeType type)
         {
+            if (progressionService?.Catalog != null)
+            {
+                var found = progressionService.Catalog.GetUpgrade(type);
+                if (found != null) return found;
+            }
             if (upgrades == null) return null;
             for (int i = 0; i < upgrades.Length; i++)
                 if (upgrades[i] != null && upgrades[i].upgradeType == type) return upgrades[i];
@@ -499,91 +658,73 @@ namespace HellFall
 
         public bool TrySelectOrBuySkin(int skinIndex)
         {
-            if (skinIndex < 0 || skinIndex >= SkinNames.Length) return false;
-            var save = SaveSystem.Data;
-            if (save.IsSkinUnlocked(skinIndex))
+            if (skinIndex < 0 || skinIndex >= HellFallSaveData.LegacySkinIds.Length) return false;
+            if (progressionService != null)
             {
-                save.equippedSkinIndex = skinIndex;
-                SaveSystem.Save(save);
-                if (player != null) player.SetSkinTint(GetSkinTint(skinIndex));
-                GameEvents.RaiseSfxRequested(SfxType.UiClick);
+                var res = progressionService.TryUnlockOrEquipCosmetic(HellFallSaveData.LegacySkinIds[skinIndex]);
+                if (res != PurchaseResult.Success) return false;
+                ActiveModifiers = progressionService.CachedRunModifiers;
+                if (player != null) player.ApplyProgressionModifiers(ActiveModifiers);
                 return true;
             }
-            int cost = SkinCoinCost[skinIndex];
-            if (save.totalCoins < cost) return false;
-            save.totalCoins -= cost;
-            save.UnlockSkin(skinIndex);
-            save.equippedSkinIndex = skinIndex;
-            SaveSystem.Save(save);
-            if (player != null) player.SetSkinTint(GetSkinTint(skinIndex));
-            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+            return false;
+        }
+
+        public bool TryEquipAvatar(string avatarId)
+        {
+            if (progressionService == null) return false;
+            var res = progressionService.TryEquipAvatar(avatarId);
+            if (res != PurchaseResult.Success) return false;
+            ActiveModifiers = progressionService.CachedRunModifiers;
+            if (player != null) player.ApplyProgressionModifiers(ActiveModifiers);
             return true;
         }
 
         public bool TryBuyOrEquipWeapon(WeaponType type)
         {
-            var cfg = GetWeaponConfig(type);
-            if (cfg == null) return false;
-            var save = SaveSystem.Data;
-            if (save.IsWeaponUnlocked(type))
+            if (progressionService != null)
             {
-                save.equippedWeaponIndex = (int)type;
-                SaveSystem.Save(save);
+                var res = progressionService.TryUnlockOrEquipWeapon(type, allowEquipMidRun: true);
+                if (res != PurchaseResult.Success) return false;
+                ActiveModifiers = progressionService.CachedRunModifiers;
                 if (playerCombat != null) playerCombat.EquipWeapon(type, WeaponModTier);
-                GameEvents.RaiseSfxRequested(SfxType.UiClick);
                 return true;
             }
-            if (save.totalCoins < cfg.unlockCost) return false;
-            save.totalCoins -= cfg.unlockCost;
-            save.UnlockWeapon(type);
-            save.equippedWeaponIndex = (int)type;
-            SaveSystem.Save(save);
-            if (playerCombat != null) playerCombat.EquipWeapon(type, WeaponModTier);
-            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
-            return true;
+            return false;
         }
 
         public bool TryPurchaseUpgrade(UpgradeType type)
         {
-            var cfg = GetUpgradeConfig(type);
-            if (cfg == null) return false;
-            var save = SaveSystem.Data;
-            int current = save.GetUpgradeLevel(type);
-            int cost = cfg.GetCostForNextLevel(current);
-            if (cost < 0 || save.totalCoins < cost) return false;
-
-            save.totalCoins -= cost;
-            save.SetUpgradeLevel(type, current + 1);
-            SaveSystem.Save(save);
-            GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
-            return true;
+            if (progressionService != null)
+            {
+                var res = progressionService.TryPurchaseUpgrade(type);
+                if (res != PurchaseResult.Success) return false;
+                var equipped = (WeaponType)Mathf.Clamp(SaveSystem.Data.equippedWeaponIndex, 0, 4);
+                RefreshActiveModifiers(equipped);
+                return true;
+            }
+            return false;
         }
 
-        public float GetCoinMagnetRadius()
-        {
-            return 1.35f + GetUpgradeBonus(UpgradeType.CoinMagnet);
-        }
+        public float GetCoinMagnetRadius() => ActiveModifiers.CoinMagnetRadius;
+        public float GetCoinPullSpeed() => ActiveModifiers.CoinPullSpeed;
 
         public float GetDamageMultiplier()
         {
-            float perm = 1f + GetUpgradeBonus(UpgradeType.WeaponDamage);
-            float buff = DamageBoostRemaining > 0f ? 1.65f : 1f;
-            float mod = 1f + WeaponModTier * 0.20f;
-            return perm * buff * mod;
+            // Additive permanent + in-run mod bonuses prevent multiplicative runaway in 0-500m
+            float core = 1f + ActiveModifiers.GlobalDamageBonus + WeaponModTier * 0.15f;
+            float buff = DamageBoostRemaining > 0f ? 1.50f : 1f;
+            return core * buff;
         }
 
         public float GetFireRateMultiplier()
         {
-            float perm = 1f + GetUpgradeBonus(UpgradeType.FireRate);
-            float buff = FireRateBoostRemaining > 0f ? 1.50f : 1f;
-            float mod = 1f + WeaponModTier * 0.10f;
-            return perm * buff * mod;
+            float core = 1f + ActiveModifiers.GlobalFireRateBonus + WeaponModTier * 0.08f;
+            float buff = FireRateBoostRemaining > 0f ? 1.45f : 1f;
+            return core * buff;
         }
 
-        public int GetStompDamage()
-        {
-            return 4 + Mathf.RoundToInt(GetUpgradeBonus(UpgradeType.StompPower));
-        }
+        public int GetStompDamage() => ActiveModifiers.StompDamage;
 
         public void SetConfigData(
             ArtLibrary art,

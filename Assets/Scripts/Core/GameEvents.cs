@@ -3,7 +3,7 @@ using System;
 namespace HellFall
 {
     /// <summary>
-    /// Lightweight decoupled event bus for gameplay telemetry, HUD updates, and audio cues.
+    /// Lightweight decoupled event bus for gameplay telemetry, HUD updates, progression, and audio cues.
     /// </summary>
     public static class GameEvents
     {
@@ -23,6 +23,11 @@ namespace HellFall
         public static event Action<int> OnPlayerDamaged;
         public static event Action<SfxType> OnSfxRequested;
         public static event Action OnSaveDataChanged;
+        public static event Action<UpgradeType, int> OnUpgradePurchased;
+        public static event Action<WeaponType, int> OnWeaponUpgraded;
+        public static event Action<string, string, int, string> OnAchievementUnlocked; // id, title, coins, itemName
+        public static event Action<PlayerAvatarConfig, AchievementConfig> OnAvatarUnlocked;
+        public static event Action<string> OnAvatarEquipped;
 
         public static void RaiseGameStateChanged(GameState state) => OnGameStateChanged?.Invoke(state);
         public static void RaiseRunStarted() => OnRunStarted?.Invoke();
@@ -40,6 +45,14 @@ namespace HellFall
         public static void RaisePlayerDamaged(int amount) => OnPlayerDamaged?.Invoke(amount);
         public static void RaiseSfxRequested(SfxType sfx) => OnSfxRequested?.Invoke(sfx);
         public static void RaiseSaveDataChanged() => OnSaveDataChanged?.Invoke();
+        public static void RaiseUpgradePurchased(UpgradeType type, int level) => OnUpgradePurchased?.Invoke(type, level);
+        public static void RaiseWeaponUpgraded(WeaponType weapon, int level) => OnWeaponUpgraded?.Invoke(weapon, level);
+        public static void RaiseAchievementUnlocked(string id, string title, int coins, string itemName) =>
+            OnAchievementUnlocked?.Invoke(id, title, coins, itemName);
+        public static void RaiseAvatarUnlocked(PlayerAvatarConfig avatar, AchievementConfig achievement) =>
+            OnAvatarUnlocked?.Invoke(avatar, achievement);
+        public static void RaiseAvatarEquipped(string avatarId) =>
+            OnAvatarEquipped?.Invoke(avatarId);
 
         public static void ClearAll()
         {
@@ -59,6 +72,11 @@ namespace HellFall
             OnPlayerDamaged = null;
             OnSfxRequested = null;
             OnSaveDataChanged = null;
+            OnUpgradePurchased = null;
+            OnWeaponUpgraded = null;
+            OnAchievementUnlocked = null;
+            OnAvatarUnlocked = null;
+            OnAvatarEquipped = null;
         }
     }
 }

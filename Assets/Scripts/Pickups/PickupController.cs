@@ -73,10 +73,11 @@ namespace HellFall
             {
                 Vector3 playerPos = GameManager.Instance.Player.transform.position;
                 float magnetRadius = GameManager.Instance.GetCoinMagnetRadius();
+                float pullSpeed = GameManager.Instance.GetCoinPullSpeed();
                 float dist = Vector2.Distance(pos, playerPos);
                 if (dist <= magnetRadius && dist > 0.05f)
                 {
-                    pos = Vector3.MoveTowards(pos, playerPos, 11f * Time.deltaTime);
+                    pos = Vector3.MoveTowards(pos, playerPos, pullSpeed * Time.deltaTime);
                     _bobOriginY = pos.y;
                 }
             }

@@ -27,13 +27,10 @@ namespace HellFall
         [SerializeField] private Sprite normalSprite;
         [SerializeField] private Sprite pressedSprite;
         [SerializeField] private UnityEngine.UI.Image cooldownOverlay;
-        [SerializeField] private TMPro.TMP_Text cooldownText;
 
         private int _activePointerId = NoPointer;
         private PlayerInputHandler _cachedInput;
         private Vector3 _baseScale = Vector3.one;
-        private bool _isCoolingDown;
-        private int _lastCooldownTenths = -1;
 
         public TouchButtonAction Action => action;
         public bool IsPressed => _activePointerId != NoPointer;
@@ -48,15 +45,13 @@ namespace HellFall
             UnityEngine.UI.Image img,
             Sprite normal = null,
             Sprite pressed = null,
-            UnityEngine.UI.Image cdOverlay = null,
-            TMPro.TMP_Text cdText = null)
+            UnityEngine.UI.Image cdOverlay = null)
         {
             action = btnAction;
             targetImage = img;
             normalSprite = normal;
             pressedSprite = pressed;
             cooldownOverlay = cdOverlay;
-            cooldownText = cdText;
             _baseScale = transform.localScale;
         }
 
@@ -169,29 +164,6 @@ namespace HellFall
                     ? new Color(0.62f, 0.62f, 0.72f, 0.85f)
                     : Color.white;
             }
-
-            if (cooldownText != null)
-            {
-                if (!cooling)
-                {
-                    if (_isCoolingDown)
-                    {
-                        cooldownText.text = string.Empty;
-                        _lastCooldownTenths = -1;
-                    }
-                }
-                else
-                {
-                    int tenths = Mathf.CeilToInt(remaining * 10f);
-                    if (tenths != _lastCooldownTenths)
-                    {
-                        _lastCooldownTenths = tenths;
-                        cooldownText.text = (tenths * 0.1f).ToString("0.0");
-                    }
-                }
-            }
-
-            _isCoolingDown = cooling;
         }
     }
 }

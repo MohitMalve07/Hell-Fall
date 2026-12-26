@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 981de8f75186b3140bf2de9d59534f5c, type: 3}
+  m_Name: WVAR_SPREAD_SOLAR
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.UnlockableConfig
+  id: WVAR_SPREAD_SOLAR
+  kind: 2
+  displayName: Solar Gold
+  milestoneHint: Free at Lv 5 MAX or 400 G
+  targetWeapon: 1
+  primaryTint: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
+  secondaryTint: {r: 1, g: 0.63529414, b: 0.16078432, a: 1}
+  coinCost: 400
+  unlockedByDefault: 0
+  requiredDepth: 0
+  requiredLifetimeStomps: 0
+  requiredPeakStompCombo: 0
+  requiredLifetimeCoins: 0
+  requiredWeaponUpgradeLevel: 4

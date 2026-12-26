@@ -19,6 +19,7 @@ namespace HellFall
         [SerializeField] private float cameraZ = -10f;
 
         public float LookAheadDown => lookAheadDown;
+        public bool IsShaking => _shakeTimer > 0f && _shakeStrength > 0f;
 
         private Camera _cam;
         private PlayerController _playerCtrl;
@@ -69,6 +70,12 @@ namespace HellFall
 
         public void Shake(float strength = 0.2f, float duration = 0.14f)
         {
+            if (!SaveSystem.Data.screenShakeEnabled)
+            {
+                _shakeTimer = 0f;
+                _shakeStrength = 0f;
+                return;
+            }
             _shakeStrength = Mathf.Max(_shakeStrength, strength);
             _shakeDuration = Mathf.Max(0.05f, duration);
             _shakeTimer = _shakeDuration;
@@ -110,7 +117,12 @@ namespace HellFall
 
             float shakeX = 0f;
             float shakeY = 0f;
-            if (_shakeTimer > 0f)
+            if (!SaveSystem.Data.screenShakeEnabled)
+            {
+                _shakeTimer = 0f;
+                _shakeStrength = 0f;
+            }
+            else if (_shakeTimer > 0f)
             {
                 _shakeTimer -= Time.unscaledDeltaTime;
                 float factor = Mathf.Clamp01(_shakeTimer / _shakeDuration);

@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_WeaponDamage
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 1
+  category: 1
   displayName: Weapon Damage
-  effectFormat: 
+  description: Boost all weapon damage
+  effectFormat: +{0}% DMG
   maxLevel: 5
-  baseCost: 25
-  costMultiplier: 1.65
-  valuePerLevel: 0.15
+  baseCost: 65
+  costMultiplier: 2
+  valuePerLevel: 0.08
+  secondaryValuePerLevel: 0
+  roundCostsToFive: 1
+  hiddenFromShop: 0
+  requiredAchievementId: 
+  unlockRequirementHint: 

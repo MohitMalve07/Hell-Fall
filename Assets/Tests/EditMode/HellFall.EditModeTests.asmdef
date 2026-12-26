@@ -3,6 +3,7 @@
     "rootNamespace": "HellFall.Tests",
     "references": [
         "HellFall.Runtime",
+        "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

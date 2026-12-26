@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_ABYSS_WALKER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_ABYSS_WALKER
+  displayName: Abyss Walker
+  tagline: Void rune mystic
+  unlockedByDefault: 0
+  requiredAchievementId: RUNS_25
+  unlockRequirementText: Complete 25 runs
+  accentColor: {r: 0.50980395, g: 0.92941177, b: 0.9098039, a: 1}
+  fallbackTint: {r: 0.84, g: 0.76, b: 1, a: 1}
+  portrait: {fileID: 21300000, guid: ddb6cfbeb283dd54db143abc543def4e, type: 3}
+  idle:
+  - {fileID: 8322298647142441807, guid: 410139b5ec8c75741ac708fc22fe5180, type: 3}
+  - {fileID: 3112932709243013389, guid: 410139b5ec8c75741ac708fc22fe5180, type: 3}
+  fall:
+  - {fileID: -7776305872467483340, guid: 6032292c23fe47044ad2687918c04b17, type: 3}
+  - {fileID: -6231899785901447026, guid: 6032292c23fe47044ad2687918c04b17, type: 3}
+  - {fileID: -627732288634806403, guid: 6032292c23fe47044ad2687918c04b17, type: 3}
+  move:
+  - {fileID: 2163544597524829325, guid: d8a2cb42a98e3f640af0c75e557cb7cd, type: 3}
+  - {fileID: 2700692178837062061, guid: d8a2cb42a98e3f640af0c75e557cb7cd, type: 3}
+  - {fileID: -8467623487210159059, guid: d8a2cb42a98e3f640af0c75e557cb7cd, type: 3}
+  - {fileID: 6482328208102649422, guid: d8a2cb42a98e3f640af0c75e557cb7cd, type: 3}
+  shoot:
+  - {fileID: -1230749503207642349, guid: 20d286acb516f0f4d818ae9f9ef69b96, type: 3}
+  - {fileID: -1145183750821744356, guid: 20d286acb516f0f4d818ae9f9ef69b96, type: 3}
+  stomp:
+  - {fileID: 8048679321165106006, guid: 630be15bdf6835648b05938c566acac4, type: 3}
+  - {fileID: -7728690549595708380, guid: 630be15bdf6835648b05938c566acac4, type: 3}
+  damage:
+  - {fileID: -2993889899319364247, guid: 539383957214f9346ac90c66991edafd, type: 3}
+  - {fileID: -1958832261649373998, guid: 539383957214f9346ac90c66991edafd, type: 3}
+  death:
+  - {fileID: -2279752699126100004, guid: f51f4166c5deccc46995be860a9ebad2, type: 3}
+  - {fileID: 3297696905365099761, guid: f51f4166c5deccc46995be860a9ebad2, type: 3}
+  - {fileID: 8184699465417947624, guid: f51f4166c5deccc46995be860a9ebad2, type: 3}
+  - {fileID: 6006783749409966950, guid: f51f4166c5deccc46995be860a9ebad2, type: 3}
+  landing:
+  - {fileID: 4252065506259761130, guid: d6c535e9697dc064b8f935e8826f7d57, type: 3}
+  - {fileID: 929348342428042034, guid: d6c535e9697dc064b8f935e8826f7d57, type: 3}

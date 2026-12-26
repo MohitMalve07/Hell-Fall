@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_StartingShield
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 5
+  category: 0
   displayName: Start Shield
-  effectFormat: 
+  description: Migrated to Aegis Bubble Perk
+  effectFormat: 1 SHIELD
   maxLevel: 1
-  baseCost: 90
+  baseCost: 120
   costMultiplier: 1
   valuePerLevel: 1
+  secondaryValuePerLevel: 0
+  roundCostsToFive: 1
+  hiddenFromShop: 1
+  requiredAchievementId: 
+  unlockRequirementHint: 

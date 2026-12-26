@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77751130d4ab4a44ab60c7c36a1fc06, type: 3}
+  m_Name: WPN_Track_Laser
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
+  weaponType: 3
+  unlockDepthMeters: 1200
+  milestoneCoinCost: 620
+  earlyBuyCoinCost: 930
+  tacticalRole: Piercing armor melter
+  steps:
+  - title: FOCUSED CORE
+    summary: +10% BEAM DPS
+    coinCost: 200
+    damageBonusPct: 0.1
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: WIDE APERTURE
+    summary: +30% BEAM WIDTH
+    coinCost: 380
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0.3
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: DEEP FOCUS
+    summary: +12% BEAM DPS, +2m RANGE
+    coinCost: 650
+    damageBonusPct: 0.12
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 2
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: PHASE BURN
+    summary: BYPASS 50% ENEMY ARMOR
+    coinCost: 1100
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0.5
+    twinPulseEveryN: 0

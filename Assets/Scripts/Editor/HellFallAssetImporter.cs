@@ -90,6 +90,7 @@ namespace HellFall.Editor
 
             bool isMulti = e.cols * e.rows > 1;
             bool isNineSlice = e.id == "UI_Panel_Dark" || e.id == "UI_Panel_Highlight";
+            bool isSlicedButtonSheet = e.id == "UI_Button_Primary" || e.id == "UI_Button_Secondary";
             bool isRepeat = e.tileable == "vertical" || e.tileable == "horizontal";
             int ppu = e.ppu > 0 ? e.ppu : 16;
 
@@ -145,14 +146,19 @@ namespace HellFall.Editor
                         // Unity texture Y=0 is bottom; manifest row 0 is top!
                         int y = e.height - (r + 1) * e.frameHeight;
                         int x = c * e.frameWidth;
-                        rects.Add(new SpriteRect
+                        var sr = new SpriteRect
                         {
                             name = $"{e.id}_{idx}",
                             rect = new Rect(x, y, e.frameWidth, e.frameHeight),
                             alignment = SpriteAlignment.Center,
                             pivot = new Vector2(0.5f, 0.5f),
                             spriteID = GUID.Generate()
-                        });
+                        };
+                        if (isSlicedButtonSheet && cap.HasCapability(EEditCapability.EditBorder))
+                        {
+                            sr.border = new Vector4(8f, 6f, 8f, 6f);
+                        }
+                        rects.Add(sr);
                         idx++;
                     }
                 }

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 981de8f75186b3140bf2de9d59534f5c, type: 3}
+  m_Name: SKIN_FROST
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.UnlockableConfig
+  id: SKIN_FROST
+  kind: 0
+  displayName: Frost Stalker
+  milestoneHint: Free at 1,500 m or 320 G
+  targetWeapon: 0
+  primaryTint: {r: 0.75, g: 0.91, b: 1, a: 1}
+  secondaryTint: {r: 0.60784316, g: 0.89411765, b: 0.9607843, a: 1}
+  coinCost: 320
+  unlockedByDefault: 0
+  requiredDepth: 1500
+  requiredLifetimeStomps: 0
+  requiredPeakStompCombo: 0
+  requiredLifetimeCoins: 0
+  requiredWeaponUpgradeLevel: 0

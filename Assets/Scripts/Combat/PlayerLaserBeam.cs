@@ -3,7 +3,8 @@ using UnityEngine;
 namespace HellFall
 {
     /// <summary>
-    /// Continuous piercing downward Laser beam driven by Physics2D.RaycastAll.
+    /// Continuous piercing downward Laser beam driven by Physics2D.RaycastAll,
+    /// supporting Laser mastery beam width, range bonus, armor bypass (Phase Burn), and cosmetic tint.
     /// </summary>
     public class PlayerLaserBeam : MonoBehaviour
     {
@@ -28,19 +29,29 @@ namespace HellFall
         public void UpdateBeam(Vector3 origin, WeaponConfig config, float damagePerSecond)
         {
             if (config == null) return;
-            float range = config.beamRange;
+            UpdateBeam(origin, config.beamRange, config.beamWidth, damagePerSecond, 0f, Color.white);
+        }
 
-            // Stretch vertically tiled sprite downward from origin
+        public void UpdateBeam(
+            Vector3 origin,
+            float range,
+            float width,
+            float damagePerSecond,
+            float armorBypassFraction,
+            Color beamTint)
+        {
             transform.position = origin + new Vector3(0f, -range * 0.5f, 0f);
             if (beamRenderer != null)
             {
                 beamRenderer.drawMode = SpriteDrawMode.Tiled;
-                beamRenderer.size = new Vector2(0.5f, range);
+                beamRenderer.size = new Vector2(Mathf.Max(0.35f, width), range);
+                beamRenderer.color = beamTint;
             }
 
             if (impactRenderer != null)
             {
                 impactRenderer.transform.position = origin + new Vector3(0f, -range, 0f);
+                impactRenderer.color = beamTint;
                 impactRenderer.enabled = false;
             }
 
@@ -50,7 +61,10 @@ namespace HellFall
             _tickTimer = 0f;
 
             var filter = new ContactFilter2D { useTriggers = true };
-            int count = Physics2D.Raycast(origin, Vector2.down, filter, _hits, range);
+            int count = width > 0.55f
+                ? Physics2D.CircleCast(origin, width * 0.35f, Vector2.down, filter, _hits, range)
+                : Physics2D.Raycast(origin, Vector2.down, filter, _hits, range);
+
             float nearestEnemyY = origin.y - range;
             bool hitAny = false;
 
@@ -58,7 +72,7 @@ namespace HellFall
             {
                 var enemy = _hits[i].collider != null ? _hits[i].collider.GetComponent<EnemyController>() : null;
                 if (enemy == null || enemy.IsDead) continue;
-                enemy.TakeDamage(tickDamage, false, _hits[i].point);
+                enemy.TakeDamage(tickDamage, false, _hits[i].point, armorBypassFraction);
                 hitAny = true;
                 if (_hits[i].point.y > nearestEnemyY) nearestEnemyY = _hits[i].point.y;
             }
@@ -71,7 +85,8 @@ namespace HellFall
                     impactRenderer.enabled = true;
                     impactRenderer.transform.position = impactPos;
                 }
-                BiomeAtmosphereController.Instance?.EmitBurst(impactPos, BiomeAtmosphereController.Hex(0x62D8E8), 3, 2.4f, 0.06f, 0.12f);
+                Color burstCol = beamTint != Color.white ? beamTint : BiomeAtmosphereController.Hex(0x62D8E8);
+                BiomeAtmosphereController.Instance?.EmitBurst(impactPos, burstCol, 3, 2.4f, 0.06f, 0.12f);
                 GameEvents.RaiseSfxRequested(SfxType.ProjectileImpact);
             }
         }

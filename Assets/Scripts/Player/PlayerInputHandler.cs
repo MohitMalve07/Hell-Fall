@@ -442,7 +442,11 @@ namespace HellFall
             switch (gm.CurrentState)
             {
                 case GameState.Playing:
+                    gm.TogglePause();
+                    break;
                 case GameState.Paused:
+                    var pauseUi = FindAnyObjectByType<UIManager>();
+                    if (pauseUi != null && pauseUi.TryCloseActiveSubPanel()) return;
                     gm.TogglePause();
                     break;
                 case GameState.GameOver:

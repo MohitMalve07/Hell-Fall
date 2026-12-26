@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_StompPower
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 3
+  category: 3
   displayName: Stomp Power
-  effectFormat: 
+  description: Heavier slam & splash area
+  effectFormat: +{0} STOMP
   maxLevel: 4
-  baseCost: 30
-  costMultiplier: 1.7
+  baseCost: 65
+  costMultiplier: 1.95
   valuePerLevel: 1
+  secondaryValuePerLevel: 0.15
+  roundCostsToFive: 1
+  hiddenFromShop: 0
+  requiredAchievementId: STOMPER_5
+  unlockRequirementHint: 'GOAL: HEAVY BOOTS'

@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77751130d4ab4a44ab60c7c36a1fc06, type: 3}
+  m_Name: WPN_Track_RicochetGun
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
+  weaponType: 4
+  unlockDepthMeters: 750
+  milestoneCoinCost: 420
+  earlyBuyCoinCost: 630
+  tacticalRole: Bank shots off walls
+  steps:
+  - title: CHARGED ORBS
+    summary: +10% ORB DMG
+    coinCost: 170
+    damageBonusPct: 0.1
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: KINETIC WALL
+    summary: +1 EXTRA BOUNCE (3)
+    coinCost: 335
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 1
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: LONG ECHO
+    summary: +15% ORB SPEED & LIFETIME
+    coinCost: 580
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0.15
+    lifetimeBonusPct: 0.15
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: ECHO SURGE
+    summary: +25% DMG AFTER 1ST BOUNCE
+    coinCost: 960
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0.25
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0

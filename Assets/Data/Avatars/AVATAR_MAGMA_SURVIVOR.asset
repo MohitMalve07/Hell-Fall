@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_MAGMA_SURVIVOR
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_MAGMA_SURVIVOR
+  displayName: Magma Survivor
+  tagline: Volcanic blast diver
+  unlockedByDefault: 0
+  requiredAchievementId: DEPTH_1500
+  unlockRequirementText: Reach 1,500 m depth
+  accentColor: {r: 1, g: 0.63529414, b: 0.16078432, a: 1}
+  fallbackTint: {r: 1, g: 0.78, b: 0.52, a: 1}
+  portrait: {fileID: 21300000, guid: cb347fc64b08a124483c017339213080, type: 3}
+  idle:
+  - {fileID: -7583345825561304386, guid: 4cfb67726fc5227488c6ff99a7a12efb, type: 3}
+  - {fileID: 4740166560379426963, guid: 4cfb67726fc5227488c6ff99a7a12efb, type: 3}
+  fall:
+  - {fileID: 3696421730438718602, guid: d5ef7d3c196f44d419964f8092bc740d, type: 3}
+  - {fileID: 1668217684815430282, guid: d5ef7d3c196f44d419964f8092bc740d, type: 3}
+  - {fileID: -3964036868194100649, guid: d5ef7d3c196f44d419964f8092bc740d, type: 3}
+  move:
+  - {fileID: 975843403740840964, guid: 5e62db6d9475dd44b9f3749c3cfb883d, type: 3}
+  - {fileID: 9175917362700870883, guid: 5e62db6d9475dd44b9f3749c3cfb883d, type: 3}
+  - {fileID: 2759089024802149498, guid: 5e62db6d9475dd44b9f3749c3cfb883d, type: 3}
+  - {fileID: 8591142698023276971, guid: 5e62db6d9475dd44b9f3749c3cfb883d, type: 3}
+  shoot:
+  - {fileID: 4560818240224390855, guid: 625f9675046f93a4da7675d131987cd9, type: 3}
+  - {fileID: 8137619914030671365, guid: 625f9675046f93a4da7675d131987cd9, type: 3}
+  stomp:
+  - {fileID: -592501347726441110, guid: bc04212ee361fd94cb02dc6475acc3a1, type: 3}
+  - {fileID: -316660620879742630, guid: bc04212ee361fd94cb02dc6475acc3a1, type: 3}
+  damage:
+  - {fileID: -8212025093119071400, guid: 8b6d8d143a0ca3d4a924a770a0a1f2d3, type: 3}
+  - {fileID: 1367547049815338539, guid: 8b6d8d143a0ca3d4a924a770a0a1f2d3, type: 3}
+  death:
+  - {fileID: -5752923235895394296, guid: 1d382085a193b064b8841d894540ad6c, type: 3}
+  - {fileID: -8490123621306023332, guid: 1d382085a193b064b8841d894540ad6c, type: 3}
+  - {fileID: -6286086905595415915, guid: 1d382085a193b064b8841d894540ad6c, type: 3}
+  - {fileID: -1533610499379725934, guid: 1d382085a193b064b8841d894540ad6c, type: 3}
+  landing:
+  - {fileID: 1561965448214397702, guid: 92fc255eecfdcdc40a5202360cc23c24, type: 3}
+  - {fileID: 5112001842079862522, guid: 92fc255eecfdcdc40a5202360cc23c24, type: 3}

@@ -22,9 +22,14 @@ namespace HellFall.Editor
         private static readonly Color ColCyan       = Hex(0x62D8E8);
         private static readonly Color ColScarfRed   = Hex(0xEF5967);
         private static readonly Color ColGold       = Hex(0xFFC857);
+        private static readonly Color ColEmber      = Hex(0xFFA229);
         private static readonly Color ColHazardRed  = Hex(0xFF465F);
         private static readonly Color ColUiLight    = Hex(0xF0E9FF);
-        private static readonly Color ColOverlayDim = new Color(0.03f, 0.04f, 0.09f, 0.80f);
+        private static readonly Color ColMuted      = Hex(0xA9A4CC);
+        private static readonly Color ColRowBg      = new Color(0.075f, 0.100f, 0.200f, 0.90f);
+        private static readonly Color ColOverlayDim = new Color(0.03f, 0.04f, 0.09f, 0.86f);
+
+        private static TMPro.TMP_FontAsset _cachedPixelFont;
 
         private static Color Hex(int rgb)
         {
@@ -49,6 +54,9 @@ namespace HellFall.Editor
             // 2c. Build SpriteAtlas V2 atlases for mobile draw-call batching
             HellFallSpriteAtlasPrebuild.GenerateAllAtlases();
 
+            // 2d. Ensure crisp custom retro pixel TMP FontAsset exists & is baked for mobile builds
+            _cachedPixelFont = EnsurePixelFontAsset();
+
             // 3. Configure project settings (Portrait, Mobile PlayerSettings, Physics2D, URP 2D TBDR)
             ConfigureProjectSettings();
 
@@ -65,7 +73,7 @@ namespace HellFall.Editor
             var biomes     = CreateBiomeConfigs();
             var weapons    = CreateWeaponConfigs();
             var enemies    = CreateEnemyConfigs();
-            var upgrades   = CreateUpgradeConfigs();
+            var catalog    = HellFallProgressionCatalogBuilder.BuildCatalog(weapons, out var upgrades, art);
             var segments   = CreateLevelSegments();
 
             AssetDatabase.SaveAssets();
@@ -75,7 +83,7 @@ namespace HellFall.Editor
             AssetDatabase.SaveAssets();
 
             // 6. Build complete playable scene Assets/Scenes/HellFall.unity
-            BuildMainScene(art, audioLib, diffConfig, biomes, weapons, enemies, upgrades, segments, prefabs);
+            BuildMainScene(art, audioLib, diffConfig, biomes, weapons, enemies, upgrades, catalog, segments, prefabs);
 
             // 7. Register scene in Build Settings (index 0)
             EditorBuildSettings.scenes = new[]
@@ -332,29 +340,6 @@ namespace HellFall.Editor
             imp.colliderSize = new Vector2(0.8f, 0.8f);
 
             return new[] { slime, bat, drone, spinner, bug, hunter, imp };
-        }
-
-        private static UpgradeConfig[] CreateUpgradeConfigs()
-        {
-            var u0 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_MaxHealth.asset");
-            u0.upgradeType = UpgradeType.MaxHealth; u0.displayName = "Max Health"; u0.maxLevel = 3; u0.baseCost = 40; u0.costMultiplier = 2.0f; u0.valuePerLevel = 1f;
-
-            var u1 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_WeaponDamage.asset");
-            u1.upgradeType = UpgradeType.WeaponDamage; u1.displayName = "Weapon Damage"; u1.maxLevel = 5; u1.baseCost = 25; u1.costMultiplier = 1.65f; u1.valuePerLevel = 0.15f;
-
-            var u2 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_FireRate.asset");
-            u2.upgradeType = UpgradeType.FireRate; u2.displayName = "Fire Rate"; u2.maxLevel = 5; u2.baseCost = 25; u2.costMultiplier = 1.65f; u2.valuePerLevel = 0.10f;
-
-            var u3 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_StompPower.asset");
-            u3.upgradeType = UpgradeType.StompPower; u3.displayName = "Stomp Power"; u3.maxLevel = 4; u3.baseCost = 30; u3.costMultiplier = 1.7f; u3.valuePerLevel = 1f;
-
-            var u4 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_CoinMagnet.asset");
-            u4.upgradeType = UpgradeType.CoinMagnet; u4.displayName = "Coin Magnet"; u4.maxLevel = 4; u4.baseCost = 20; u4.costMultiplier = 1.6f; u4.valuePerLevel = 0.65f;
-
-            var u5 = LoadOrCreate<UpgradeConfig>("Assets/Data/Upgrades/UPG_StartingShield.asset");
-            u5.upgradeType = UpgradeType.StartingShield; u5.displayName = "Start Shield"; u5.maxLevel = 1; u5.baseCost = 90; u5.costMultiplier = 1f; u5.valuePerLevel = 1f;
-
-            return new[] { u0, u1, u2, u3, u4, u5 };
         }
 
         private static LevelSegmentConfig[] CreateLevelSegments()
@@ -911,9 +896,13 @@ namespace HellFall.Editor
         private static void BuildMainScene(
             ArtLibrary art, AudioLibrary audioLib, DifficultyConfig diffConfig, BiomeConfig[] biomes,
             WeaponConfig[] weapons, EnemyConfig[] enemies, UpgradeConfig[] upgrades,
-            LevelSegmentConfig[] segments, PrefabBundle prefabs)
+            ProgressionCatalog catalog, LevelSegmentConfig[] segments, PrefabBundle prefabs)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Re-resolve catalog after NewScene (Unity may unload freshly saved SOs during NewScene cleanup)
+            if (catalog == null)
+                catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>(HellFallProgressionCatalogBuilder.CatalogPath);
 
             // 1. Pixel-Perfect Portrait Camera (180x320 @ 16 PPU, PixelSnapping, Pillarbox)
             var camGo = new GameObject("Main Camera");
@@ -1055,9 +1044,13 @@ namespace HellFall.Editor
             var procGen = systemsRoot.AddComponent<ProceduralGenerationManager>();
             procGen.Configure(segments, segMgr, diffMgr);
 
+            var progSvc = systemsRoot.AddComponent<ProgressionService>();
+            progSvc.SetCatalog(catalog);
+
             var gm = systemsRoot.AddComponent<GameManager>();
             gm.SetConfigData(art, biomes, weapons, enemies, upgrades, diffConfig);
             var gmSo = new SerializedObject(gm);
+            gmSo.FindProperty("progressionService").objectReferenceValue = progSvc;
             gmSo.FindProperty("player").objectReferenceValue = pCtrl;
             gmSo.FindProperty("playerHealth").objectReferenceValue = pHealth;
             gmSo.FindProperty("playerCombat").objectReferenceValue = pCombat;
@@ -1073,7 +1066,7 @@ namespace HellFall.Editor
             esGo.AddComponent<InputSystemUIInputModule>();
 
             // 6. Responsive Portrait uGUI Canvas (360x640 Reference Resolution)
-            BuildUI(art, weapons, upgrades, systemsRoot.transform);
+            BuildUI(art, weapons, upgrades, catalog, systemsRoot.transform);
 
             // Persist pool registration metadata on a tiny runtime bootstrapper
             var boot = systemsRoot.AddComponent<RuntimePoolBootstrap>();
@@ -1106,10 +1099,103 @@ namespace HellFall.Editor
             return arr;
         }
 
+        // ---- Pixel TMP Font Asset Builder ------------------------------------------------------
+
+        private static TMPro.TMP_FontAsset EnsurePixelFontAsset()
+        {
+            const string ttfPath = "Assets/Fonts/HellFallPixel.ttf";
+            const string sdfPath = "Assets/Fonts/HellFallPixel SDF.asset";
+
+            var existing = AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(sdfPath);
+            if (existing != null && existing.atlasTexture != null && existing.material != null &&
+                existing.characterTable != null && existing.characterTable.Count >= 90 &&
+                existing.atlasPopulationMode == TMPro.AtlasPopulationMode.Static)
+            {
+                return existing;
+            }
+
+            var ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            if (ttf == null)
+            {
+                AssetDatabase.ImportAsset(ttfPath, ImportAssetOptions.ForceSynchronousImport);
+                ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+            }
+            if (ttf == null)
+            {
+                Debug.LogWarning($"[HellFallProjectBuilder] Missing {ttfPath}; falling back to default TMP font.");
+                return TMPro.TMP_Settings.defaultFontAsset;
+            }
+
+            if (existing != null && existing.atlasTexture != null && existing.material != null)
+            {
+                // Repopulate in place to preserve the existing GUID across all scene TMP references
+                existing.atlasPopulationMode = TMPro.AtlasPopulationMode.Dynamic;
+                var sbExist = new System.Text.StringBuilder(100);
+                for (int c = 32; c <= 126; c++) sbExist.Append((char)c);
+                existing.TryAddCharacters(sbExist.ToString(), out _);
+                existing.atlasPopulationMode = TMPro.AtlasPopulationMode.Static;
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssets();
+                return existing;
+            }
+
+            if (existing != null)
+            {
+                AssetDatabase.DeleteAsset(sdfPath);
+            }
+
+            var fontAsset = TMPro.TMP_FontAsset.CreateFontAsset(
+                ttf,
+                48,
+                6,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                512,
+                512,
+                TMPro.AtlasPopulationMode.Dynamic,
+                false);
+
+            if (fontAsset == null)
+            {
+                Debug.LogWarning("[HellFallProjectBuilder] Failed to create TMP_FontAsset; falling back to default TMP font.");
+                return TMPro.TMP_Settings.defaultFontAsset;
+            }
+
+            fontAsset.name = "HellFallPixel SDF";
+            AssetDatabase.CreateAsset(fontAsset, sdfPath);
+
+            // Pre-populate full printable ASCII (32..126) then lock to Static so Android builds never clear the atlas
+            var sb = new System.Text.StringBuilder(100);
+            for (int c = 32; c <= 126; c++) sb.Append((char)c);
+            fontAsset.TryAddCharacters(sb.ToString(), out _);
+            fontAsset.atlasPopulationMode = TMPro.AtlasPopulationMode.Static;
+
+            if (fontAsset.atlasTexture != null)
+            {
+                fontAsset.atlasTexture.name = "HellFallPixel SDF Atlas";
+                AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, fontAsset);
+            }
+            if (fontAsset.material != null)
+            {
+                fontAsset.material.name = "HellFallPixel SDF Material";
+                AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+            }
+
+            EditorUtility.SetDirty(fontAsset);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.ImportAsset(sdfPath, ImportAssetOptions.ForceSynchronousImport);
+            return AssetDatabase.LoadAssetAtPath<TMPro.TMP_FontAsset>(sdfPath);
+        }
+
         // ---- UI Hierarchy Builder --------------------------------------------------------------
 
-        private static void BuildUI(ArtLibrary art, WeaponConfig[] weapons, UpgradeConfig[] upgrades, Transform systemsRoot)
+        private static void BuildUI(
+            ArtLibrary art, WeaponConfig[] weapons, UpgradeConfig[] upgrades,
+            ProgressionCatalog catalog, Transform systemsRoot)
         {
+            if (_cachedPixelFont == null) _cachedPixelFont = EnsurePixelFontAsset();
+            if (catalog == null)
+                catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>(HellFallProgressionCatalogBuilder.CatalogPath);
+
             var canvasGo = new GameObject("Canvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -1131,104 +1217,153 @@ namespace HellFall.Editor
             // ===== MAIN MENU PANEL =====
             var menuPanel = CreateRect("MainMenuPanel", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var menuDim = menuPanel.AddComponent<UnityEngine.UI.Image>();
-            menuDim.color = new Color(0.04f, 0.05f, 0.11f, 0.52f);
+            menuDim.color = new Color(0.04f, 0.05f, 0.11f, 0.42f);
             menuDim.raycastTarget = false;
 
-            var logo = CreateImage("Logo", menuPanel.transform, art.uiLogoHellFall, new Vector2(0.5f, 0.855f), new Vector2(268f, 88f));
+            var logo = CreateImage("Logo", menuPanel.transform, art.uiLogoHellFall, new Vector2(0.5f, 0.855f), new Vector2(284f, 94f));
             logo.preserveAspect = true;
 
-            var howToBtn = CreateButton("TutorialOpenBtn", menuPanel.transform, art.uiButtonSecondary[0], "?", 14, ColCyan, new Vector2(0.90f, 0.94f), new Vector2(36f, 36f));
+            var loadoutBtn = CreateButton("LoadoutButton", menuPanel.transform, art.uiButtonSecondary, "AVATARS", 10.5f, ColCyan, new Vector2(0.175f, 0.945f), new Vector2(108f, 36f));
+            var loadoutNotifyDot = CreateNotifyDot(loadoutBtn.transform);
 
-            var portraitFrame = CreateNineSlice("PortraitFrame", menuPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.67f), new Vector2(78f, 78f));
-            var portraitImg = CreateImage("Portrait", portraitFrame.transform, art.uiPortraitPlayer, new Vector2(0.5f, 0.5f), new Vector2(56f, 56f));
+            var howToBtn = CreateButton("TutorialOpenBtn", menuPanel.transform, art.uiButtonSecondary, "?", 16, ColCyan, new Vector2(0.905f, 0.945f), new Vector2(38f, 38f));
+
+            var portraitFrame = CreateNineSlice("PortraitFrame", menuPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.678f), new Vector2(84f, 84f));
+            var portraitFrameImg = portraitFrame.GetComponent<UnityEngine.UI.Image>();
+            portraitFrameImg.raycastTarget = true;
+            var portraitOpenBtn = portraitFrame.AddComponent<UnityEngine.UI.Button>();
+            portraitOpenBtn.targetGraphic = portraitFrameImg;
+            portraitFrame.AddComponent<UIButtonFeedback>();
+            var portraitImg = CreateImage("Portrait", portraitFrame.transform, art.uiPortraitPlayer, new Vector2(0.5f, 0.5f), new Vector2(58f, 58f));
             portraitImg.preserveAspect = true;
+            var portraitLock = CreateImage("PortraitLockBadge", portraitFrame.transform, art.uiIconLock, new Vector2(0.84f, 0.18f), new Vector2(18f, 18f));
+            portraitLock.preserveAspect = true;
+            portraitLock.gameObject.SetActive(false);
 
-            // Compact Explorer Skin selector right under PortraitFrame
-            var skinRow = CreateRect("SkinSelectorRow", menuPanel.transform, new Vector2(0.5f, 0.575f), new Vector2(0.5f, 0.575f), Vector2.zero, Vector2.zero);
-            ((RectTransform)skinRow.transform).sizeDelta = new Vector2(210f, 26f);
-            var skinPrevBtn = CreateButton("SkinPrevBtn", skinRow.transform, art.uiButtonSecondary[0], "<", 11, ColUiLight, new Vector2(0.10f, 0.5f), new Vector2(28f, 24f));
-            var skinActBtn = CreateButton("SkinActionBtn", skinRow.transform, art.uiButtonSecondary[0], "CLASSIC *", 9, ColCyan, new Vector2(0.50f, 0.5f), new Vector2(132f, 24f));
-            var skinNextBtn = CreateButton("SkinNextBtn", skinRow.transform, art.uiButtonSecondary[0], ">", 11, ColUiLight, new Vector2(0.90f, 0.5f), new Vector2(28f, 24f));
+            // Compact Avatar quick-switcher right under PortraitFrame
+            var skinRow = CreateRect("SkinSelectorRow", menuPanel.transform, new Vector2(0.5f, 0.580f), new Vector2(0.5f, 0.580f), Vector2.zero, Vector2.zero);
+            ((RectTransform)skinRow.transform).sizeDelta = new Vector2(276f, 30f);
+            var skinPrevBtn = CreateButton("SkinPrevBtn", skinRow.transform, art.uiButtonSecondary, "<", 13, ColUiLight, new Vector2(0.068f, 0.5f), new Vector2(32f, 28f));
+            var skinActBtn = CreateButton("SkinActionBtn", skinRow.transform, art.uiButtonSecondary, "DEFAULT EXPLORER *", 9.5f, ColCyan, new Vector2(0.50f, 0.5f), new Vector2(196f, 28f));
+            var skinNextBtn = CreateButton("SkinNextBtn", skinRow.transform, art.uiButtonSecondary, ">", 13, ColUiLight, new Vector2(0.932f, 0.5f), new Vector2(32f, 28f));
 
-            var bestTxt = CreateText("MenuBestDepth", menuPanel.transform, "BEST: 0 m", 13, ColCyan, new Vector2(0.5f, 0.515f), new Vector2(260f, 22f));
-            var coinRow = CreateRect("MenuCoinsRow", menuPanel.transform, new Vector2(0.5f, 0.468f), new Vector2(0.5f, 0.468f), Vector2.zero, Vector2.zero);
-            ((RectTransform)coinRow.transform).sizeDelta = new Vector2(120f, 24f);
-            CreateImage("CoinIcon", coinRow.transform, art.uiIconCoin, new Vector2(0.28f, 0.5f), new Vector2(18f, 18f));
-            var menuCoinsTxt = CreateText("MenuCoinsText", coinRow.transform, "0", 14, ColGold, new Vector2(0.64f, 0.5f), new Vector2(68f, 22f), TMPro.TextAlignmentOptions.Left);
+            // Carved dark-stone Menu Stats Plaque (Best Depth + Bank Coins)
+            var menuStatsPill = CreateNineSlice("MenuStatsPill", menuPanel.transform, art.uiPanelDark, new Vector2(0.5f, 0.495f), new Vector2(296f, 38f));
+            var bestIcon = CreateImage("BestIcon", menuStatsPill.transform, art.uiIconTrophy, new Vector2(0.08f, 0.5f), new Vector2(15f, 15f));
+            bestIcon.preserveAspect = true;
+            var bestTxt = CreateText("MenuBestDepth", menuStatsPill.transform, "BEST 0 m", 12f, ColCyan, new Vector2(0.38f, 0.5f), new Vector2(148f, 24f), TMPro.TextAlignmentOptions.Left);
+            var coinIcon = CreateImage("CoinIcon", menuStatsPill.transform, art.uiIconCoin, new Vector2(0.70f, 0.5f), new Vector2(15f, 15f));
+            coinIcon.preserveAspect = true;
+            var menuCoinsTxt = CreateText("MenuCoinsText", menuStatsPill.transform, "0", 13f, ColGold, new Vector2(0.86f, 0.5f), new Vector2(72f, 24f), TMPro.TextAlignmentOptions.Left);
 
-            var playBtn = CreateButton("PlayButton", menuPanel.transform, art.uiButtonPrimary[0], "PLAY", 18, ColUiLight, new Vector2(0.5f, 0.365f), new Vector2(196f, 52f));
-            var weaponsBtn = CreateButton("WeaponsButton", menuPanel.transform, art.uiButtonSecondary[0], "WEAPONS", 12, ColUiLight, new Vector2(0.29f, 0.25f), new Vector2(132f, 38f));
-            var upgradesBtn = CreateButton("UpgradesButton", menuPanel.transform, art.uiButtonSecondary[0], "UPGRADES", 12, ColUiLight, new Vector2(0.71f, 0.25f), new Vector2(132f, 38f));
-            var statsBtn = CreateButton("StatsButton", menuPanel.transform, art.uiButtonSecondary[0], "STATS", 12, ColUiLight, new Vector2(0.29f, 0.16f), new Vector2(132f, 38f));
-            var settingsBtn = CreateButton("SettingsButton", menuPanel.transform, art.uiButtonSecondary[0], "SETTINGS", 12, ColUiLight, new Vector2(0.71f, 0.16f), new Vector2(132f, 38f));
+            var playBtn = CreateButton("PlayButton", menuPanel.transform, art.uiButtonPrimary, "PLAY", 20, ColUiLight, new Vector2(0.5f, 0.375f), new Vector2(226f, 56f), art.uiIconPlay, 20f);
+            var playFeedback = playBtn.GetComponent<UIButtonFeedback>();
+            if (playFeedback != null) playFeedback.SetDriveTransformScale(false);
+
+            var weaponsBtn = CreateButton("WeaponsButton", menuPanel.transform, art.uiButtonSecondary, "WEAPONS", 12f, ColUiLight, new Vector2(0.275f, 0.252f), new Vector2(154f, 44f), art.iconBasicBlaster, 16f);
+            var weaponsBtnIcon = weaponsBtn.transform.Find("Icon")?.GetComponent<UnityEngine.UI.Image>();
+            var weaponsNotifyDot = CreateNotifyDot(weaponsBtn.transform);
+            var upgradesBtn = CreateButton("UpgradesButton", menuPanel.transform, art.uiButtonSecondary, "UPGRADES", 12f, ColGold, new Vector2(0.725f, 0.252f), new Vector2(154f, 44f), art.uiIconUpgrade, 15f);
+            var upgradesNotifyDot = CreateNotifyDot(upgradesBtn.transform);
+            var statsBtn = CreateButton("StatsButton", menuPanel.transform, art.uiButtonSecondary, "STATS", 12f, ColUiLight, new Vector2(0.275f, 0.160f), new Vector2(154f, 44f), art.uiIconTrophy, 15f);
+            var settingsBtn = CreateButton("SettingsButton", menuPanel.transform, art.uiButtonSecondary, "SETTINGS", 12f, ColCyan, new Vector2(0.725f, 0.160f), new Vector2(154f, 44f), art.uiIconSettings, 15f);
+
+            var controlHintPill = CreateRect("MenuControlHintPill", menuPanel.transform, new Vector2(0.5f, 0.065f), new Vector2(0.5f, 0.065f), Vector2.zero, Vector2.zero);
+            ((RectTransform)controlHintPill.transform).sizeDelta = new Vector2(328f, 26f);
+            var controlHintBg = controlHintPill.AddComponent<UnityEngine.UI.Image>();
+            controlHintBg.color = new Color(0.063f, 0.075f, 0.149f, 0.80f);
+            controlHintBg.raycastTarget = false;
+            var controlHintTxt = CreateText("MenuControlHint", controlHintPill.transform, "DRAG TO STEER  -  AUTO-FIRE ON", 9.5f, ColMuted, new Vector2(0.5f, 0.5f), new Vector2(318f, 20f));
 
             // ===== GAMEPLAY HUD PANEL =====
             var hudPanel = CreateRect("GameplayHudPanel", safeGo.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             hudPanel.SetActive(false);
 
-            // Dark translucent backing pills so HUD stays razor-sharp against bright Magma/Frozen biomes
-            var tlPill = CreateRect("HudTopLeftPill", hudPanel.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
-            var tlRt = (RectTransform)tlPill.transform; tlRt.pivot = new Vector2(0f, 1f); tlRt.anchoredPosition = new Vector2(6f, -6f); tlRt.sizeDelta = new Vector2(114f, 58f);
-            var tlImg = tlPill.AddComponent<UnityEngine.UI.Image>(); tlImg.color = new Color(0.063f, 0.075f, 0.149f, 0.68f); tlImg.raycastTarget = false;
+            // Carved dark-stone HUD backing pills so HUD stays razor-sharp across all 4 biomes
+            var tlPill = CreateNineSlice("HudTopLeftPill", hudPanel.transform, art.uiPanelDark, new Vector2(0f, 1f), new Vector2(124f, 62f));
+            var tlRt = (RectTransform)tlPill.transform;
+            tlRt.pivot = new Vector2(0f, 1f);
+            tlRt.anchoredPosition = new Vector2(6f, -6f);
+            var tlImg = tlPill.GetComponent<UnityEngine.UI.Image>();
+            tlImg.color = new Color(1f, 1f, 1f, 0.92f);
 
-            var trPill = CreateRect("HudTopRightPill", hudPanel.transform, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
-            var trRt = (RectTransform)trPill.transform; trRt.pivot = new Vector2(1f, 1f); trRt.anchoredPosition = new Vector2(-6f, -6f); trRt.sizeDelta = new Vector2(158f, 50f);
-            var trImg = trPill.AddComponent<UnityEngine.UI.Image>(); trImg.color = new Color(0.063f, 0.075f, 0.149f, 0.68f); trImg.raycastTarget = false;
+            var trPill = CreateNineSlice("HudTopRightPill", hudPanel.transform, art.uiPanelDark, new Vector2(1f, 1f), new Vector2(178f, 58f));
+            var trRt = (RectTransform)trPill.transform;
+            trRt.pivot = new Vector2(1f, 1f);
+            trRt.anchoredPosition = new Vector2(-6f, -6f);
+            var trImg = trPill.GetComponent<UnityEngine.UI.Image>();
+            trImg.color = new Color(1f, 1f, 1f, 0.92f);
 
             // Top Left: Hearts (up to 6 slots for MaxHealth upgrades) + Coins
             var hearts = new UnityEngine.UI.Image[6];
             for (int i = 0; i < 6; i++)
             {
-                var hImg = CreateImage($"Heart_{i}", hudPanel.transform, art.uiHealthFull, new Vector2(0f, 1f), new Vector2(22f, 22f));
+                var hImg = CreateImage($"Heart_{i}", hudPanel.transform, art.uiHealthFull, new Vector2(0f, 1f), new Vector2(20f, 20f));
+                hImg.preserveAspect = true;
                 var hr = hImg.rectTransform;
                 hr.pivot = new Vector2(0f, 1f);
-                hr.anchoredPosition = new Vector2(12f + i * 24f, -12f);
+                hr.anchoredPosition = new Vector2(15f + i * 21f, -14f);
                 if (i >= 3) hImg.gameObject.SetActive(false);
                 hearts[i] = hImg;
             }
-            var hudCoinIcon = CreateImage("HudCoinIcon", hudPanel.transform, art.uiIconCoin, new Vector2(0f, 1f), new Vector2(18f, 18f));
+            var hudCoinIcon = CreateImage("HudCoinIcon", hudPanel.transform, art.uiIconCoin, new Vector2(0f, 1f), new Vector2(15f, 15f));
+            hudCoinIcon.preserveAspect = true;
             hudCoinIcon.rectTransform.pivot = new Vector2(0f, 1f);
-            hudCoinIcon.rectTransform.anchoredPosition = new Vector2(14f, -40f);
-            var hudCoinsTxt = CreateText("HudCoinsText", hudPanel.transform, "0", 14, ColGold, new Vector2(0f, 1f), new Vector2(80f, 22f), TMPro.TextAlignmentOptions.Left);
+            hudCoinIcon.rectTransform.anchoredPosition = new Vector2(16f, -43f);
+            var hudCoinsTxt = CreateText("HudCoinsText", hudPanel.transform, "0", 14, ColGold, new Vector2(0f, 1f), new Vector2(88f, 22f), TMPro.TextAlignmentOptions.Left);
             hudCoinsTxt.rectTransform.pivot = new Vector2(0f, 1f);
-            hudCoinsTxt.rectTransform.anchoredPosition = new Vector2(36f, -38f);
+            hudCoinsTxt.rectTransform.anchoredPosition = new Vector2(36f, -40f);
 
-            // Top Center-Right: Depth + Ergonomic 44x44 Pause button
-            var hudDepthTxt = CreateText("HudDepthText", hudPanel.transform, "0 m", 18, ColUiLight, new Vector2(1f, 1f), new Vector2(110f, 28f), TMPro.TextAlignmentOptions.Right);
+            // Top Right: Depth Icon + Depth Counter + Stone-Framed Ergonomic Pause Button
+            var hudDepthIcon = CreateImage("HudDepthIcon", hudPanel.transform, art.uiIconDepth, new Vector2(1f, 1f), new Vector2(16f, 16f));
+            hudDepthIcon.preserveAspect = true;
+            hudDepthIcon.rectTransform.pivot = new Vector2(1f, 1f);
+            hudDepthIcon.rectTransform.anchoredPosition = new Vector2(-150f, -27f);
+
+            var hudDepthTxt = CreateText("HudDepthText", hudPanel.transform, "0 m", 16, ColUiLight, new Vector2(1f, 1f), new Vector2(94f, 28f), TMPro.TextAlignmentOptions.Right);
             hudDepthTxt.rectTransform.pivot = new Vector2(1f, 1f);
-            hudDepthTxt.rectTransform.anchoredPosition = new Vector2(-62f, -14f);
+            hudDepthTxt.rectTransform.anchoredPosition = new Vector2(-58f, -21f);
 
-            var pauseBtn = CreateIconButton("PauseButton", hudPanel.transform, art.uiIconPause, new Vector2(1f, 1f), new Vector2(44f, 44f));
+            var pauseBtn = CreateButton("PauseButton", hudPanel.transform, art.uiButtonSecondary, "", 12, ColUiLight, new Vector2(1f, 1f), new Vector2(40f, 40f));
             ((RectTransform)pauseBtn.transform).pivot = new Vector2(1f, 1f);
-            ((RectTransform)pauseBtn.transform).anchoredPosition = new Vector2(-10f, -8f);
+            ((RectTransform)pauseBtn.transform).anchoredPosition = new Vector2(-13f, -15f);
+            var pauseGlyph = CreateImage("PauseIcon", pauseBtn.transform, art.uiIconPause, new Vector2(0.5f, 0.5f), new Vector2(18f, 18f));
+            pauseGlyph.preserveAspect = true;
 
-            // Active buffs strip
-            var buffTxt = CreateText("HudBuffText", hudPanel.transform, "", 11, ColCyan, new Vector2(0.5f, 1f), new Vector2(220f, 20f));
-            buffTxt.rectTransform.anchoredPosition = new Vector2(0f, -68f);
+            // Collapsible Active Buffs carved stone pill
+            var buffPill = CreateNineSlice("HudBuffPill", hudPanel.transform, art.uiPanelDark, new Vector2(0.5f, 1f), new Vector2(256f, 28f));
+            ((RectTransform)buffPill.transform).anchoredPosition = new Vector2(0f, -76f);
+            buffPill.GetComponent<UnityEngine.UI.Image>().color = new Color(1f, 1f, 1f, 0.88f);
+            var buffTxt = CreateText("HudBuffText", buffPill.transform, "", 11f, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(240f, 20f));
+            buffPill.SetActive(false);
 
             // Biome transition banner
-            var banner = CreateNineSlice("BiomeBanner", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.78f), new Vector2(236f, 36f));
-            var bannerTxt = CreateText("BiomeBannerText", banner.transform, "FORGOTTEN CAVERNS", 13, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(220f, 28f));
+            var banner = CreateNineSlice("BiomeBanner", hudPanel.transform, art.uiPanelHighlight, new Vector2(0.5f, 0.78f), new Vector2(288f, 44f));
+            var bannerTxt = CreateText("BiomeBannerText", banner.transform, "FORGOTTEN CAVERNS", 14, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(270f, 28f));
             banner.SetActive(false);
 
             // Bottom Weapon Slot (tappable to cycle unlocked weapons on mobile) & Stomp Cooldown Indicator
-            var wpnSlot = CreateImage("WeaponSlot", hudPanel.transform, art.uiWeaponSlot, new Vector2(0f, 0f), new Vector2(48f, 48f));
+            var wpnSlot = CreateImage("WeaponSlot", hudPanel.transform, art.uiWeaponSlot, new Vector2(0f, 0f), new Vector2(52f, 52f));
             wpnSlot.raycastTarget = true;
             wpnSlot.rectTransform.pivot = new Vector2(0f, 0f);
             wpnSlot.rectTransform.anchoredPosition = new Vector2(12f, 114f);
             var wpnSlotBtn = wpnSlot.gameObject.AddComponent<UnityEngine.UI.Button>();
             wpnSlotBtn.targetGraphic = wpnSlot;
+            wpnSlot.gameObject.AddComponent<UIButtonFeedback>();
             var wpnIcon = CreateImage("WeaponIcon", wpnSlot.transform, art.iconBasicBlaster, new Vector2(0.5f, 0.5f), new Vector2(32f, 32f));
-            var wpnTier = CreateText("WeaponTier", wpnSlot.transform, "", 11, ColGold, new Vector2(1f, 0f), new Vector2(24f, 16f), TMPro.TextAlignmentOptions.Right);
-            wpnTier.rectTransform.anchoredPosition = new Vector2(-2f, 6f);
+            wpnIcon.preserveAspect = true;
+            var wpnTier = CreateText("WeaponTier", wpnSlot.transform, "", 11f, ColGold, new Vector2(1f, 0f), new Vector2(30f, 16f), TMPro.TextAlignmentOptions.Right);
+            wpnTier.rectTransform.pivot = new Vector2(1f, 0f);
+            wpnTier.rectTransform.anchoredPosition = new Vector2(-4f, 4f);
 
-            var stompIcon = CreateImage("StompIcon", hudPanel.transform, art.uiStompReady, new Vector2(1f, 0f), new Vector2(36f, 36f));
+            var stompIcon = CreateImage("StompIcon", hudPanel.transform, art.uiStompReady, new Vector2(1f, 0f), new Vector2(34f, 34f));
+            stompIcon.preserveAspect = true;
             stompIcon.rectTransform.pivot = new Vector2(1f, 0f);
-            stompIcon.rectTransform.anchoredPosition = new Vector2(-18f, 124f);
-            var stompFillFrame = CreateImage("StompBarFrame", hudPanel.transform, art.uiBarFrame, new Vector2(1f, 0f), new Vector2(44f, 8f));
+            stompIcon.rectTransform.anchoredPosition = new Vector2(-19f, 124f);
+            var stompFillFrame = CreateImage("StompBarFrame", hudPanel.transform, art.uiBarFrame, new Vector2(1f, 0f), new Vector2(46f, 8f));
             stompFillFrame.rectTransform.pivot = new Vector2(1f, 0f);
-            stompFillFrame.rectTransform.anchoredPosition = new Vector2(-14f, 112f);
-            var stompFill = CreateImage("StompFill", stompFillFrame.transform, art.uiStompFillBar, new Vector2(0.5f, 0.5f), new Vector2(40f, 4f));
+            stompFillFrame.rectTransform.anchoredPosition = new Vector2(-13f, 112f);
+            var stompFill = CreateImage("StompFill", stompFillFrame.transform, art.uiStompFillBar, new Vector2(0.5f, 0.5f), new Vector2(42f, 4f));
             stompFill.type = UnityEngine.UI.Image.Type.Filled;
             stompFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
 
@@ -1254,128 +1389,457 @@ namespace HellFall.Editor
             stompCdOverlay.fillMethod = UnityEngine.UI.Image.FillMethod.Radial360;
             stompCdOverlay.fillAmount = 0f;
             stompCdOverlay.enabled = false;
-            var stompCdTxt = CreateText("CooldownText", stompBtnImg.transform, "", 16, ColUiLight, new Vector2(0.5f, 0.5f), new Vector2(56f, 28f));
             var touchStompComp = stompBtnImg.gameObject.AddComponent<TouchInputButton>();
-            touchStompComp.Configure(TouchButtonAction.Stomp, stompBtnImg, art.uiTouchStomp[0], art.uiTouchStomp[1], stompCdOverlay, stompCdTxt);
+            touchStompComp.Configure(TouchButtonAction.Stomp, stompBtnImg, art.uiTouchStomp[0], art.uiTouchStomp[1], stompCdOverlay);
 
             // ===== PAUSE PANEL =====
-            var pausePanel = CreateOverlayPanel("PausePanel", safeGo.transform, art.uiPanelDark, new Vector2(260f, 260f));
-            CreateText("PauseTitle", pausePanel.transform.GetChild(0), "PAUSED", 20, ColUiLight, new Vector2(0.5f, 0.80f), new Vector2(200f, 32f));
-            var resumeBtn = CreateButton("ResumeButton", pausePanel.transform.GetChild(0), art.uiButtonPrimary[0], "RESUME", 14, ColUiLight, new Vector2(0.5f, 0.56f), new Vector2(180f, 42f));
-            var pauseRestartBtn = CreateButton("RestartButton", pausePanel.transform.GetChild(0), art.uiButtonSecondary[0], "RESTART", 13, ColUiLight, new Vector2(0.5f, 0.36f), new Vector2(180f, 38f));
-            var pauseMenuBtn = CreateButton("MainMenuButton", pausePanel.transform.GetChild(0), art.uiButtonSecondary[0], "MAIN MENU", 13, ColUiLight, new Vector2(0.5f, 0.17f), new Vector2(180f, 38f));
+            var pausePanel = CreateOverlayPanel("PausePanel", safeGo.transform, art.uiPanelDark, new Vector2(306f, 386f));
+            var pCard = pausePanel.transform.GetChild(0);
+            CreateText("PauseTitle", pCard, "PAUSED", 21, ColUiLight, new Vector2(0.5f, 0.892f), new Vector2(240f, 32f));
+
+            // Live Run Peek bar inside Pause
+            var pausePeek = CreateNineSlice("PauseRunPeek", pCard, art.uiPanelHighlight, new Vector2(0.5f, 0.728f), new Vector2(268f, 64f));
+            var pauseBiomeTxt = CreateText("PauseBiomeText", pausePeek.transform, "FORGOTTEN CAVERNS", 11.5f, ColCyan, new Vector2(0.5f, 0.675f), new Vector2(248f, 20f));
+            var pDepthIcon = CreateImage("PauseDepthIcon", pausePeek.transform, art.uiIconDepth, new Vector2(0.13f, 0.32f), new Vector2(14f, 14f));
+            pDepthIcon.preserveAspect = true;
+            var pauseDepthTxt = CreateText("PauseDepthText", pausePeek.transform, "0 m", 12.5f, ColUiLight, new Vector2(0.37f, 0.32f), new Vector2(100f, 20f), TMPro.TextAlignmentOptions.Left);
+            var pCoinIcon = CreateImage("PauseCoinIcon", pausePeek.transform, art.uiIconCoin, new Vector2(0.65f, 0.32f), new Vector2(14f, 14f));
+            pCoinIcon.preserveAspect = true;
+            var pauseCoinsTxt = CreateText("PauseCoinsText", pausePeek.transform, "0", 12.5f, ColGold, new Vector2(0.84f, 0.32f), new Vector2(72f, 20f), TMPro.TextAlignmentOptions.Left);
+
+            var resumeBtn = CreateButton("ResumeButton", pCard, art.uiButtonPrimary, "RESUME", 15, ColUiLight, new Vector2(0.5f, 0.528f), new Vector2(228f, 46f), art.uiIconPlay, 17f);
+            var pauseSettingsBtn = CreateButton("PauseSettingsButton", pCard, art.uiButtonSecondary, "SETTINGS", 13.5f, ColCyan, new Vector2(0.5f, 0.382f), new Vector2(228f, 42f), art.uiIconSettings, 16f);
+            var pauseRestartBtn = CreateButton("RestartButton", pCard, art.uiButtonSecondary, "RESTART", 13.5f, ColEmber, new Vector2(0.5f, 0.242f), new Vector2(228f, 42f), art.uiIconRetry, 16f);
+            var pauseMenuBtn = CreateButton("MainMenuButton", pCard, art.uiButtonSecondary, "MAIN MENU", 13.5f, ColUiLight, new Vector2(0.5f, 0.105f), new Vector2(228f, 42f));
             pausePanel.SetActive(false);
 
+            // ===== CONFIRM RESTART MODAL =====
+            var confirmRestartPanel = CreateOverlayPanel("ConfirmRestartPanel", safeGo.transform, art.uiPanelDark, new Vector2(306f, 224f));
+            var crCard = confirmRestartPanel.transform.GetChild(0);
+            CreateText("ConfirmTitle", crCard, "RESTART RUN?", 17.5f, ColEmber, new Vector2(0.5f, 0.785f), new Vector2(268f, 30f));
+            var crSub = CreateText("ConfirmSubtext", crCard, "CURRENT RUN PROGRESS\nWILL BE LOST", 11.5f, ColMuted, new Vector2(0.5f, 0.51f), new Vector2(276f, 52f), TMPro.TextAlignmentOptions.Center, true);
+            crSub.lineSpacing = 16f;
+            var confirmCancelBtn = CreateButton("ConfirmCancelButton", crCard, art.uiButtonSecondary, "CANCEL", 12.5f, ColUiLight, new Vector2(0.27f, 0.20f), new Vector2(120f, 40f));
+            var confirmYesBtn = CreateButton("ConfirmRestartButton", crCard, art.uiButtonPrimary, "RESTART", 12f, ColUiLight, new Vector2(0.73f, 0.20f), new Vector2(140f, 40f), art.uiIconRetry, 14f);
+            confirmRestartPanel.SetActive(false);
+
             // ===== GAME OVER PANEL =====
-            var goPanel = CreateOverlayPanel("GameOverPanel", safeGo.transform, art.uiPanelDark, new Vector2(290f, 370f));
+            var goPanel = CreateOverlayPanel("GameOverPanel", safeGo.transform, art.uiPanelDark, new Vector2(334f, 526f));
             var goCard = goPanel.transform.GetChild(0);
-            CreateText("GoTitle", goCard, "GAME OVER", 22, ColHazardRed, new Vector2(0.5f, 0.89f), new Vector2(250f, 36f));
-            var goNewBest = CreateText("GoNewBest", goCard, "NEW BEST!", 12, ColGold, new Vector2(0.5f, 0.80f), new Vector2(160f, 20f));
-            goNewBest.gameObject.SetActive(false);
+            CreateText("GoTitle", goCard, "GAME OVER", 23, ColHazardRed, new Vector2(0.5f, 0.925f), new Vector2(284f, 34f));
 
-            Color lblCol = Hex(0x9A95BD);
-            CreateText("LblDepth", goCard, "DEPTH", 12, lblCol, new Vector2(0.28f, 0.69f), new Vector2(120f, 20f), TMPro.TextAlignmentOptions.Left);
-            var goDepth = CreateText("GoDepthVal", goCard, "0 m", 16, ColUiLight, new Vector2(0.72f, 0.69f), new Vector2(120f, 24f), TMPro.TextAlignmentOptions.Right);
+            var goNewBestRoot = CreateRect("GoNewBest", goCard, new Vector2(0.5f, 0.852f), new Vector2(0.5f, 0.852f), Vector2.zero, Vector2.zero);
+            ((RectTransform)goNewBestRoot.transform).sizeDelta = new Vector2(224f, 24f);
+            var nbIconL = CreateImage("NbIconL", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.11f, 0.5f), new Vector2(16f, 16f));
+            nbIconL.preserveAspect = true;
+            CreateText("NbText", goNewBestRoot.transform, "NEW BEST!", 13.5f, ColGold, new Vector2(0.5f, 0.5f), new Vector2(150f, 22f));
+            var nbIconR = CreateImage("NbIconR", goNewBestRoot.transform, art.uiIconTrophy, new Vector2(0.89f, 0.5f), new Vector2(16f, 16f));
+            nbIconR.preserveAspect = true;
+            goNewBestRoot.SetActive(false);
 
-            CreateText("LblBest", goCard, "BEST", 12, lblCol, new Vector2(0.28f, 0.60f), new Vector2(120f, 20f), TMPro.TextAlignmentOptions.Left);
-            var goBest = CreateText("GoBestVal", goCard, "0 m", 14, ColCyan, new Vector2(0.72f, 0.60f), new Vector2(120f, 22f), TMPro.TextAlignmentOptions.Right);
+            var goStatRowRects = new RectTransform[6];
+            var goDepth = CreateStatRow(goCard, "RowDepth", 0.764f, art.uiIconDepth, "FINAL DEPTH", "0 m", 15.5f, ColUiLight, out goStatRowRects[0], out _);
+            var goBest = CreateStatRow(goCard, "RowBest", 0.688f, art.uiIconTrophy, "BEST DEPTH", "0 m", 13.5f, ColCyan, out goStatRowRects[1], out _);
 
-            CreateText("LblCoins", goCard, "COINS", 12, lblCol, new Vector2(0.28f, 0.51f), new Vector2(120f, 20f), TMPro.TextAlignmentOptions.Left);
-            var goCoins = CreateText("GoCoinsVal", goCard, "0", 14, ColGold, new Vector2(0.72f, 0.51f), new Vector2(120f, 22f), TMPro.TextAlignmentOptions.Right);
+            // Coins row with compact reward bonus beside collected coins
+            var goCoinsRow = CreateRect("RowCoins", goCard, new Vector2(0.5f, 0.612f), new Vector2(0.5f, 0.612f), Vector2.zero, Vector2.zero);
+            goStatRowRects[2] = (RectTransform)goCoinsRow.transform;
+            goStatRowRects[2].sizeDelta = new Vector2(296f, 34f);
+            var goCoinsBg = goCoinsRow.AddComponent<UnityEngine.UI.Image>();
+            goCoinsBg.color = ColRowBg;
+            goCoinsBg.raycastTarget = false;
+            var goCoinsIcon = CreateImage("Icon", goCoinsRow.transform, art.uiIconCoin, new Vector2(0.055f, 0.5f), new Vector2(16f, 16f));
+            goCoinsIcon.preserveAspect = true;
+            CreateText("Label", goCoinsRow.transform, "COINS", 10.5f, ColMuted, new Vector2(0.25f, 0.5f), new Vector2(92f, 22f), TMPro.TextAlignmentOptions.Left);
+            var goCoins = CreateText("GoCoinsVal", goCoinsRow.transform, "0", 13.5f, ColGold, new Vector2(0.54f, 0.5f), new Vector2(64f, 24f), TMPro.TextAlignmentOptions.Right);
+            var goBonus = CreateText("GoBonusVal", goCoinsRow.transform, "+0", 10.5f, ColEmber, new Vector2(0.815f, 0.5f), new Vector2(96f, 22f), TMPro.TextAlignmentOptions.Right);
 
-            CreateText("LblBonus", goCard, "REWARD", 12, lblCol, new Vector2(0.28f, 0.42f), new Vector2(120f, 20f), TMPro.TextAlignmentOptions.Left);
-            var goBonus = CreateText("GoBonusVal", goCard, "+0", 14, ColGold, new Vector2(0.72f, 0.42f), new Vector2(120f, 22f), TMPro.TextAlignmentOptions.Right);
+            var goEnemies = CreateStatRow(goCard, "RowEnemies", 0.536f, art.uiIconSkull, "ENEMIES", "0", 13.5f, ColScarfRed, out goStatRowRects[3], out _);
+            var goStomps = CreateStatRow(goCard, "RowStomps", 0.460f, art.uiStompReady, "STOMP KILLS", "0", 13.5f, ColCyan, out goStatRowRects[4], out _);
+            var goBiome = CreateStatRow(goCard, "RowBiome", 0.384f, art.uiIconDepth, "BIOME", "FORGOTTEN CAVERNS", 10.5f, ColCyan, out goStatRowRects[5], out var goBiomeIcon);
 
-            CreateText("LblEnemies", goCard, "DEFEATED", 12, lblCol, new Vector2(0.28f, 0.33f), new Vector2(120f, 20f), TMPro.TextAlignmentOptions.Left);
-            var goEnemies = CreateText("GoEnemiesVal", goCard, "0", 14, ColScarfRed, new Vector2(0.72f, 0.33f), new Vector2(120f, 22f), TMPro.TextAlignmentOptions.Right);
+            var goRewardBreakdown = CreateText("GoRewardBreakdown", goCard, "", 8.5f, ColGold, new Vector2(0.5f, 0.312f), new Vector2(304f, 24f), TMPro.TextAlignmentOptions.Center, true);
+            goRewardBreakdown.gameObject.SetActive(false);
 
-            var retryBtn = CreateButton("RetryButton", goCard, art.uiButtonPrimary[0], "RETRY", 16, ColUiLight, new Vector2(0.5f, 0.20f), new Vector2(190f, 44f));
-            var goMenuBtn = CreateButton("GoMenuButton", goCard, art.uiButtonSecondary[0], "MAIN MENU", 12, ColUiLight, new Vector2(0.5f, 0.09f), new Vector2(170f, 34f));
+            var retryBtn = CreateButton("RetryButton", goCard, art.uiButtonPrimary, "RETRY", 16, ColUiLight, new Vector2(0.5f, 0.205f), new Vector2(228f, 48f), art.uiIconRetry, 18f);
+            var goMenuBtn = CreateButton("GoMenuButton", goCard, art.uiButtonSecondary, "MAIN MENU", 13.5f, ColUiLight, new Vector2(0.5f, 0.092f), new Vector2(204f, 40f));
             goPanel.SetActive(false);
 
-            // ===== WEAPONS PANEL =====
-            var weaponsPanel = CreateOverlayPanel("WeaponsPanel", safeGo.transform, art.uiPanelDark, new Vector2(316f, 440f));
+            // ===== WEAPONS MASTERY PANEL =====
+            var weaponsPanel = CreateOverlayPanel("WeaponsPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 542f));
             var wCardRoot = weaponsPanel.transform.GetChild(0);
-            CreateText("WeaponsTitle", wCardRoot, "WEAPONS", 18, ColCyan, new Vector2(0.5f, 0.92f), new Vector2(240f, 28f));
+            CreateText("WeaponsTitle", wCardRoot, "WEAPONS", 18, ColCyan, new Vector2(0.32f, 0.942f), new Vector2(180f, 28f), TMPro.TextAlignmentOptions.Left);
+            var wpnCoinIcon = CreateImage("WpnCoinIcon", wCardRoot, art.uiIconCoin, new Vector2(0.610f, 0.942f), new Vector2(14f, 14f));
+            wpnCoinIcon.preserveAspect = true;
+            var weaponsCoinsTxt = CreateText("WeaponsCoins", wCardRoot, "COINS: 0", 10.5f, ColGold, new Vector2(0.815f, 0.942f), new Vector2(114f, 20f), TMPro.TextAlignmentOptions.Left);
+
+            // 5 horizontal carved-stone weapon selector slots
             var wpnCardRefs = new WeaponCardRefs[weapons.Length];
             for (int i = 0; i < weapons.Length; i++)
             {
-                float py = 0.78f - i * 0.145f;
-                var row = CreateNineSlice($"WpnRow_{i}", wCardRoot, art.uiPanelHighlight, new Vector2(0.5f, py), new Vector2(276f, 52f));
-                var icon = CreateImage("Icon", row.transform, art.GetWeaponIcon(weapons[i].weaponType), new Vector2(0.11f, 0.5f), new Vector2(32f, 32f));
-                var nameTxt = CreateText("Name", row.transform, weapons[i].displayName, 12, ColUiLight, new Vector2(0.42f, 0.5f), new Vector2(115f, 24f), TMPro.TextAlignmentOptions.Left);
-                var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonPrimary[0], "EQUIP", 10, ColUiLight, new Vector2(0.80f, 0.5f), new Vector2(88f, 32f));
+                float px = 0.125f + i * 0.1875f;
+                var slot = CreateNineSlice($"WpnSlot_{i}", wCardRoot, i == 0 ? art.uiPanelHighlight : art.uiPanelDark, new Vector2(px, 0.822f), new Vector2(58f, 64f));
+                var slotImg = slot.GetComponent<UnityEngine.UI.Image>();
+                slotImg.raycastTarget = true;
+                var slotBtn = slot.AddComponent<UnityEngine.UI.Button>();
+                slotBtn.targetGraphic = slotImg;
+                slot.AddComponent<UIButtonFeedback>();
+
+                var icon = CreateImage("Icon", slot.transform, art.GetWeaponIcon(weapons[i].weaponType), new Vector2(0.5f, 0.65f), new Vector2(30f, 30f));
+                icon.preserveAspect = true;
+                var lockImg = CreateImage("LockBadge", slot.transform, art.uiIconLock, new Vector2(0.79f, 0.78f), new Vector2(14f, 14f));
+                lockImg.preserveAspect = true;
+                lockImg.gameObject.SetActive(i > 0);
+                var statusLbl = CreateText("StatusLbl", slot.transform, i == 0 ? "E LV1" : "LOCK", 8.5f, ColCyan, new Vector2(0.5f, 0.21f), new Vector2(52f, 16f));
+
                 wpnCardRefs[i] = new WeaponCardRefs
                 {
                     weaponType = weapons[i].weaponType,
-                    actionButton = actBtn,
-                    nameText = nameTxt,
-                    buttonLabel = actBtn.GetComponentInChildren<TMPro.TMP_Text>(),
+                    actionButton = slotBtn,
+                    cardFrame = slotImg,
+                    lockIcon = lockImg,
+                    nameText = null,
+                    buttonLabel = statusLbl,
                     iconImage = icon
                 };
             }
-            var wCloseBtn = CreateButton("CloseButton", wCardRoot, art.uiButtonSecondary[0], "BACK", 12, ColUiLight, new Vector2(0.5f, 0.08f), new Vector2(130f, 34f));
+
+            // Focused Weapon Mastery Inspector card
+            var wpnInspector = CreateNineSlice("WpnInspector", wCardRoot, art.uiPanelHighlight, new Vector2(0.5f, 0.448f), new Vector2(314f, 294f));
+            var wpnInspectorName = CreateText("WpnInspectorName", wpnInspector.transform, "BASIC BLASTER", 14.5f, ColUiLight, new Vector2(0.375f, 0.895f), new Vector2(186f, 24f), TMPro.TextAlignmentOptions.Left);
+            var wpnInspectorLevel = CreateText("WpnInspectorLevel", wpnInspector.transform, "LV 1/5", 12f, ColCyan, new Vector2(0.795f, 0.895f), new Vector2(92f, 22f), TMPro.TextAlignmentOptions.Right);
+            var wpnInspectorDesc = CreateText("WpnInspectorDesc", wpnInspector.transform, "Reliable straight downward bolts.", 9.5f, ColMuted, new Vector2(0.5f, 0.775f), new Vector2(272f, 32f), TMPro.TextAlignmentOptions.Left, true);
+            var wpnInspectorStats = CreateText("WpnInspectorStats", wpnInspector.transform, "DMG 1.0  ROF 4.2/s", 9.2f, ColCyan, new Vector2(0.5f, 0.655f), new Vector2(272f, 20f), TMPro.TextAlignmentOptions.Left);
+
+            var nextBox = CreateRect("WpnNextStepBox", wpnInspector.transform, new Vector2(0.5f, 0.480f), new Vector2(0.5f, 0.480f), Vector2.zero, Vector2.zero);
+            ((RectTransform)nextBox.transform).sizeDelta = new Vector2(278f, 64f);
+            var nextBoxBg = nextBox.AddComponent<UnityEngine.UI.Image>();
+            nextBoxBg.color = ColRowBg;
+            nextBoxBg.raycastTarget = false;
+            var wpnInspectorNextTitle = CreateText("WpnNextTitle", nextBox.transform, "NEXT LV 2: CALIBRATED BARREL", 9.5f, ColGold, new Vector2(0.5f, 0.72f), new Vector2(262f, 18f), TMPro.TextAlignmentOptions.Left);
+            var wpnInspectorNextSummary = CreateText("WpnNextSummary", nextBox.transform, "+15% DMG, +8% ROF", 9f, ColUiLight, new Vector2(0.5f, 0.30f), new Vector2(262f, 32f), TMPro.TextAlignmentOptions.Left, true);
+
+            var wpnEquipOrUnlockBtn = CreateButton("WpnEquipOrUnlockBtn", wpnInspector.transform, art.uiButtonPrimary, "EQUIPPED", 11f, ColCyan, new Vector2(0.275f, 0.255f), new Vector2(132f, 38f));
+            var wpnUpgradeBtn = CreateButton("WpnUpgradeBtn", wpnInspector.transform, art.uiButtonSecondary, "UPG 40G", 11f, ColGold, new Vector2(0.725f, 0.255f), new Vector2(132f, 38f));
+            var wpnVariantBtn = CreateButton("WpnVariantBtn", wpnInspector.transform, art.uiButtonSecondary, "STYLE: GOLD BOLTS", 9f, ColGold, new Vector2(0.5f, 0.095f), new Vector2(276f, 32f));
+
+            var wCloseBtn = CreateButton("CloseButton", wCardRoot, art.uiButtonSecondary, "BACK", 13.5f, ColUiLight, new Vector2(0.5f, 0.072f), new Vector2(156f, 38f));
             weaponsPanel.SetActive(false);
 
-            // ===== UPGRADES PANEL =====
-            var upgradesPanel = CreateOverlayPanel("UpgradesPanel", safeGo.transform, art.uiPanelDark, new Vector2(316f, 470f));
+            // ===== UPGRADES PANEL (Scrollable 8-Upgrade Shop) =====
+            var upgradesPanel = CreateOverlayPanel("UpgradesPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 542f));
             var uCardRoot = upgradesPanel.transform.GetChild(0);
-            CreateText("UpgradesTitle", uCardRoot, "UPGRADES", 18, ColGold, new Vector2(0.5f, 0.93f), new Vector2(240f, 28f));
-            var shopCoinsTxt = CreateText("ShopCoins", uCardRoot, "COINS: 0", 12, ColGold, new Vector2(0.5f, 0.87f), new Vector2(240f, 20f));
-            var upgCardRefs = new UpgradeCardRefs[upgrades.Length];
-            for (int i = 0; i < upgrades.Length; i++)
+            var upgTitleIcon = CreateImage("UpgHeaderIcon", uCardRoot, art.uiIconUpgrade, new Vector2(0.24f, 0.938f), new Vector2(18f, 18f));
+            upgTitleIcon.preserveAspect = true;
+            CreateText("UpgradesTitle", uCardRoot, "UPGRADES", 18.5f, ColGold, new Vector2(0.54f, 0.938f), new Vector2(180f, 28f));
+            var shopCoinIcon = CreateImage("ShopCoinIcon", uCardRoot, art.uiIconCoin, new Vector2(0.29f, 0.878f), new Vector2(15f, 15f));
+            shopCoinIcon.preserveAspect = true;
+            var shopCoinsTxt = CreateText("ShopCoins", uCardRoot, "COINS: 0", 12.5f, ColGold, new Vector2(0.60f, 0.878f), new Vector2(176f, 22f), TMPro.TextAlignmentOptions.Left);
+
+            CreateScrollView("UpgradesScrollView", uCardRoot, new Vector2(0.5f, 0.492f), new Vector2(318f, 360f), out var upgContent, 8f);
+            var shopUpgrades = new List<UpgradeConfig>();
+            if (upgrades != null)
             {
-                float py = 0.76f - i * 0.115f;
-                var row = CreateNineSlice($"UpgRow_{i}", uCardRoot, art.uiPanelHighlight, new Vector2(0.5f, py), new Vector2(276f, 46f));
-                var nTxt = CreateText("Name", row.transform, upgrades[i].displayName, 11, ColUiLight, new Vector2(0.30f, 0.5f), new Vector2(130f, 22f), TMPro.TextAlignmentOptions.Left);
-                var lTxt = CreateText("Level", row.transform, "LV 0/5", 10, ColCyan, new Vector2(0.60f, 0.5f), new Vector2(54f, 22f));
-                var bBtn = CreateButton("BuyBtn", row.transform, art.uiButtonPrimary[0], "25 G", 10, ColUiLight, new Vector2(0.84f, 0.5f), new Vector2(68f, 30f));
+                for (int i = 0; i < upgrades.Length; i++)
+                    if (upgrades[i] != null && !upgrades[i].hiddenFromShop)
+                        shopUpgrades.Add(upgrades[i]);
+            }
+
+            var upgCardRefs = new UpgradeCardRefs[shopUpgrades.Count];
+            for (int i = 0; i < shopUpgrades.Count; i++)
+            {
+                var uCfg = shopUpgrades[i];
+                var row = CreateScrollRow($"UpgRow_{i}", upgContent, art.uiPanelHighlight, 64f);
+                var rowFrame = row.GetComponent<UnityEngine.UI.Image>();
+                var nTxt = CreateText("Name", row.transform, uCfg.displayName, 11f, ColUiLight, new Vector2(0.390f, 0.69f), new Vector2(196f, 20f), TMPro.TextAlignmentOptions.Left);
+                var lTxt = CreateText("Level", row.transform, $"LV 0/{uCfg.maxLevel}", 9.5f, ColCyan, new Vector2(0.165f, 0.28f), new Vector2(62f, 18f), TMPro.TextAlignmentOptions.Left);
+                var pTxt = CreateText("Preview", row.transform, uCfg.FormatPreview(0), 8.2f, ColMuted, new Vector2(0.505f, 0.28f), new Vector2(142f, 18f), TMPro.TextAlignmentOptions.Left);
+                var bBtn = CreateButton("BuyBtn", row.transform, art.uiButtonPrimary, $"{uCfg.GetCostForNextLevel(0)} G", 10.5f, ColGold, new Vector2(0.835f, 0.50f), new Vector2(80f, 38f));
+                var lockBadge = CreateImage("LockBadge", bBtn.transform, art.uiIconLock, new Vector2(0.92f, 0.85f), new Vector2(14f, 14f));
+                lockBadge.preserveAspect = true;
+                lockBadge.gameObject.SetActive(!string.IsNullOrEmpty(uCfg.requiredAchievementId));
                 upgCardRefs[i] = new UpgradeCardRefs
                 {
-                    upgradeType = upgrades[i].upgradeType,
+                    upgradeType = uCfg.upgradeType,
+                    cardFrame = rowFrame,
+                    lockIcon = lockBadge,
                     buyButton = bBtn,
                     nameText = nTxt,
                     levelText = lTxt,
+                    previewText = pTxt,
                     costText = bBtn.GetComponentInChildren<TMPro.TMP_Text>()
                 };
             }
-            var uCloseBtn = CreateButton("CloseButton", uCardRoot, art.uiButtonSecondary[0], "BACK", 12, ColUiLight, new Vector2(0.5f, 0.07f), new Vector2(130f, 34f));
+            var uCloseBtn = CreateButton("CloseButton", uCardRoot, art.uiButtonSecondary, "BACK", 13.5f, ColUiLight, new Vector2(0.5f, 0.068f), new Vector2(156f, 38f));
             upgradesPanel.SetActive(false);
 
+            // ===== LOADOUT LOCKER & AVATAR COLLECTION PANEL (3 Tabs: Avatars | Trails | Perks) =====
+            var loadoutPanel = CreateOverlayPanel("LoadoutPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 542f));
+            var lCardRoot = loadoutPanel.transform.GetChild(0);
+            var loadoutTitleTxt = CreateText("LoadoutTitle", lCardRoot, "AVATARS", 18, ColCyan, new Vector2(0.30f, 0.942f), new Vector2(164f, 28f), TMPro.TextAlignmentOptions.Left);
+            var loadoutCoinsTxt = CreateText("LoadoutCoins", lCardRoot, "1/7 OWNED", 10.5f, ColCyan, new Vector2(0.755f, 0.942f), new Vector2(138f, 20f), TMPro.TextAlignmentOptions.Right);
+
+            var loadoutTabSkinsBtn = CreateButton("LoadoutTabSkins", lCardRoot, art.uiButtonPrimary, "AVATARS", 10.5f, ColGold, new Vector2(0.185f, 0.868f), new Vector2(98f, 32f));
+            var loadoutTabTrailsBtn = CreateButton("LoadoutTabTrails", lCardRoot, art.uiButtonSecondary, "TRAILS", 10.5f, ColMuted, new Vector2(0.500f, 0.868f), new Vector2(98f, 32f));
+            var loadoutTabPerksBtn = CreateButton("LoadoutTabPerks", lCardRoot, art.uiButtonSecondary, "PERKS", 10.5f, ColMuted, new Vector2(0.815f, 0.868f), new Vector2(98f, 32f));
+
+            var ldBannerStrip = CreateRect("LoadoutBannerStrip", lCardRoot, new Vector2(0.5f, 0.798f), new Vector2(0.5f, 0.798f), Vector2.zero, Vector2.zero);
+            ((RectTransform)ldBannerStrip.transform).sizeDelta = new Vector2(314f, 24f);
+            var ldBannerBg = ldBannerStrip.AddComponent<UnityEngine.UI.Image>();
+            ldBannerBg.color = ColRowBg;
+            ldBannerBg.raycastTarget = false;
+            var loadoutCategoryBanner = CreateText("LoadoutCategoryBanner", ldBannerStrip.transform, "COSMETIC ONLY  -  UNLOCK VIA ACHIEVEMENTS", 8.2f, ColCyan, new Vector2(0.5f, 0.5f), new Vector2(304f, 18f));
+
+            CreateScrollView("LoadoutScrollView", lCardRoot, new Vector2(0.5f, 0.448f), new Vector2(318f, 328f), out var loadoutContent, 8f);
+            var loadoutRowList = new List<LoadoutRowRefs>();
+
+            // Tab 0: 7 Playable Character Avatars (portrait, lock badge, requirement, progress bar & counter, select indicator)
+            if (catalog != null && catalog.avatars != null)
+            {
+                for (int i = 0; i < catalog.avatars.Length; i++)
+                {
+                    var av = catalog.avatars[i];
+                    if (av == null) continue;
+                    var row = CreateScrollRow($"LoadoutAvatar_{av.id}", loadoutContent, i == 0 ? art.uiPanelHighlight : art.uiPanelDark, 92f);
+                    var frameImg = row.GetComponent<UnityEngine.UI.Image>();
+
+                    // Framed 56x56 character preview box + lock badge overlay
+                    var swatchBorder = CreateRect("PortraitBorder", row.transform, new Vector2(0.114f, 0.50f), new Vector2(0.114f, 0.50f), Vector2.zero, Vector2.zero);
+                    ((RectTransform)swatchBorder.transform).sizeDelta = new Vector2(56f, 56f);
+                    var sbBg = swatchBorder.AddComponent<UnityEngine.UI.Image>();
+                    sbBg.color = i == 0 ? ColCyan : ColRowBg;
+                    sbBg.raycastTarget = false;
+
+                    var swatchInner = CreateRect("PortraitInner", swatchBorder.transform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
+                    var sbInnerBg = swatchInner.AddComponent<UnityEngine.UI.Image>();
+                    sbInnerBg.color = ColDeepBg;
+                    sbInnerBg.raycastTarget = false;
+
+                    var swatch = CreateImage("Portrait", swatchInner.transform, av.GetPortrait(art), new Vector2(0.5f, 0.5f), new Vector2(48f, 48f));
+                    swatch.preserveAspect = true;
+
+                    var lockOv = CreateImage("LockOverlay", swatchBorder.transform, art.uiIconLock, new Vector2(0.84f, 0.18f), new Vector2(18f, 18f));
+                    lockOv.preserveAspect = true;
+                    lockOv.gameObject.SetActive(!av.unlockedByDefault);
+
+                    // Name + Achievement Requirement + Progress Bar & Counter
+                    var nameTxt = CreateText("Name", row.transform, av.displayName.ToUpperInvariant(), 10.2f, ColUiLight, new Vector2(0.474f, 0.77f), new Vector2(148f, 18f), TMPro.TextAlignmentOptions.Left);
+                    var subTxt = CreateText("Requirement", row.transform, av.unlockRequirementText.ToUpperInvariant(), 7.8f, ColUiLight, new Vector2(0.474f, 0.50f), new Vector2(148f, 22f), TMPro.TextAlignmentOptions.Left, true);
+
+                    var barFrame = CreateImage("ProgressFrame", row.transform, art.uiBarFrame, new Vector2(0.354f, 0.21f), new Vector2(76f, 10f));
+                    var barFill = CreateImage("ProgressFill", barFrame.transform, av.unlockedByDefault ? art.uiBarFillCyan : art.uiBarFillGold, new Vector2(0.5f, 0.5f), new Vector2(72f, 6f));
+                    barFill.type = UnityEngine.UI.Image.Type.Filled;
+                    barFill.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
+                    barFill.fillAmount = av.unlockedByDefault ? 1f : 0f;
+
+                    var progTxt = CreateText("ProgressText", row.transform, av.unlockedByDefault ? "STARTER" : "0/1", 7.8f, ColMuted, new Vector2(0.600f, 0.21f), new Vector2(68f, 16f), TMPro.TextAlignmentOptions.Left);
+
+                    var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonSecondary, av.unlockedByDefault ? "EQUIPPED" : "LOCKED", 8.8f, ColCyan, new Vector2(0.845f, 0.50f), new Vector2(76f, 38f));
+
+                    loadoutRowList.Add(new LoadoutRowRefs
+                    {
+                        itemId = av.id,
+                        isPerk = false,
+                        isAvatar = true,
+                        cosmeticKind = UnlockableKind.Skin,
+                        rowRoot = row,
+                        cardFrame = frameImg,
+                        swatchBorder = sbBg,
+                        swatchImage = swatch,
+                        lockOverlay = lockOv,
+                        progressFill = barFill,
+                        progressText = progTxt,
+                        nameText = nameTxt,
+                        subtitleText = subTxt,
+                        actionButton = actBtn,
+                        actionLabel = actBtn.GetComponentInChildren<TMPro.TMP_Text>()
+                    });
+                }
+            }
+
+            // Tab 1: Stomp & Dive Trails
+            if (catalog != null && catalog.unlockables != null)
+            {
+                for (int i = 0; i < catalog.unlockables.Length; i++)
+                {
+                    var u = catalog.unlockables[i];
+                    if (u == null || u.kind != UnlockableKind.Trail) continue;
+                    var row = CreateScrollRow($"LoadoutCosmetic_{u.id}", loadoutContent, art.uiPanelDark, 68f);
+                    var frameImg = row.GetComponent<UnityEngine.UI.Image>();
+                    var swatchBorder = CreateRect("SwatchBorder", row.transform, new Vector2(0.095f, 0.5f), new Vector2(0.095f, 0.5f), Vector2.zero, Vector2.zero);
+                    ((RectTransform)swatchBorder.transform).sizeDelta = new Vector2(28f, 28f);
+                    var sbBg = swatchBorder.AddComponent<UnityEngine.UI.Image>();
+                    sbBg.color = ColRowBg;
+                    sbBg.raycastTarget = false;
+                    var swatch = CreateImage("Swatch", swatchBorder.transform, art.uiStompReady, new Vector2(0.5f, 0.5f), new Vector2(22f, 22f));
+                    swatch.preserveAspect = true;
+                    swatch.color = u.primaryTint;
+
+                    var nameTxt = CreateText("Name", row.transform, u.displayName, 10.5f, ColUiLight, new Vector2(0.445f, 0.72f), new Vector2(158f, 20f), TMPro.TextAlignmentOptions.Left);
+                    var subTxt = CreateText("Subtitle", row.transform, u.milestoneHint, 8.2f, ColMuted, new Vector2(0.445f, 0.30f), new Vector2(158f, 32f), TMPro.TextAlignmentOptions.Left, true);
+                    var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonSecondary, "EQUIP", 9.5f, ColUiLight, new Vector2(0.835f, 0.50f), new Vector2(78f, 36f));
+                    row.SetActive(false);
+
+                    loadoutRowList.Add(new LoadoutRowRefs
+                    {
+                        itemId = u.id,
+                        isPerk = false,
+                        isAvatar = false,
+                        cosmeticKind = u.kind,
+                        rowRoot = row,
+                        cardFrame = frameImg,
+                        swatchBorder = sbBg,
+                        swatchImage = swatch,
+                        nameText = nameTxt,
+                        subtitleText = subTxt,
+                        actionButton = actBtn,
+                        actionLabel = actBtn.GetComponentInChildren<TMPro.TMP_Text>()
+                    });
+                }
+            }
+            if (catalog != null && catalog.startingPerks != null)
+            {
+                for (int i = 0; i < catalog.startingPerks.Length; i++)
+                {
+                    var p = catalog.startingPerks[i];
+                    if (p == null) continue;
+                    var row = CreateScrollRow($"LoadoutPerk_{p.id}", loadoutContent, art.uiPanelDark, 72f);
+                    var frameImg = row.GetComponent<UnityEngine.UI.Image>();
+                    var swatchBorder = CreateRect("IconBorder", row.transform, new Vector2(0.095f, 0.5f), new Vector2(0.095f, 0.5f), Vector2.zero, Vector2.zero);
+                    ((RectTransform)swatchBorder.transform).sizeDelta = new Vector2(28f, 28f);
+                    var sbBg = swatchBorder.AddComponent<UnityEngine.UI.Image>();
+                    sbBg.color = ColRowBg;
+                    sbBg.raycastTarget = false;
+                    Sprite perkIcon = p.effectType == StartingPerkEffectType.BountyHunter ? art.uiIconCoin
+                        : p.effectType == StartingPerkEffectType.AdrenalineDrop ? art.uiStompReady
+                        : p.effectType == StartingPerkEffectType.SecondWind ? art.uiHealthFull
+                        : art.uiIconUpgrade;
+                    var swatch = CreateImage("Icon", swatchBorder.transform, perkIcon, new Vector2(0.5f, 0.5f), new Vector2(20f, 20f));
+                    swatch.preserveAspect = true;
+                    swatch.color = p.effectType == StartingPerkEffectType.None ? ColMuted : ColGold;
+
+                    var nameTxt = CreateText("Name", row.transform, p.displayName, 10.5f, ColGold, new Vector2(0.445f, 0.74f), new Vector2(158f, 20f), TMPro.TextAlignmentOptions.Left);
+                    var subTxt = CreateText("Subtitle", row.transform, p.description, 8.0f, ColMuted, new Vector2(0.445f, 0.30f), new Vector2(158f, 36f), TMPro.TextAlignmentOptions.Left, true);
+                    var actBtn = CreateButton("ActionBtn", row.transform, art.uiButtonSecondary, "EQUIP", 9.5f, ColUiLight, new Vector2(0.835f, 0.50f), new Vector2(78f, 36f));
+                    row.SetActive(false);
+
+                    loadoutRowList.Add(new LoadoutRowRefs
+                    {
+                        itemId = p.id,
+                        isPerk = true,
+                        cosmeticKind = UnlockableKind.Skin,
+                        rowRoot = row,
+                        cardFrame = frameImg,
+                        swatchImage = swatch,
+                        nameText = nameTxt,
+                        subtitleText = subTxt,
+                        actionButton = actBtn,
+                        actionLabel = actBtn.GetComponentInChildren<TMPro.TMP_Text>()
+                    });
+                }
+            }
+            var loadoutCloseBtn = CreateButton("CloseButton", lCardRoot, art.uiButtonSecondary, "BACK", 13.5f, ColUiLight, new Vector2(0.5f, 0.068f), new Vector2(156f, 38f));
+            loadoutPanel.SetActive(false);
+
             // ===== SETTINGS PANEL =====
-            var settingsPanel = CreateOverlayPanel("SettingsPanel", safeGo.transform, art.uiPanelDark, new Vector2(290f, 438f));
+            var settingsPanel = CreateOverlayPanel("SettingsPanel", safeGo.transform, art.uiPanelDark, new Vector2(332f, 530f));
             var sCard = settingsPanel.transform.GetChild(0);
-            CreateText("SettingsTitle", sCard, "SETTINGS", 18, ColUiLight, new Vector2(0.5f, 0.91f), new Vector2(220f, 28f));
-            CreateText("MasterLbl", sCard, "MASTER", 11, ColUiLight, new Vector2(0.5f, 0.81f), new Vector2(220f, 18f));
-            var masterSlider = CreateSlider("MasterSlider", sCard, art.uiBarFrame, art.uiBarFillCyan, new Vector2(0.5f, 0.745f), new Vector2(210f, 18f));
-            CreateText("MusicLbl", sCard, "MUSIC", 11, ColCyan, new Vector2(0.5f, 0.665f), new Vector2(220f, 18f));
-            var musicSlider = CreateSlider("MusicSlider", sCard, art.uiBarFrame, art.uiBarFillCyan, new Vector2(0.5f, 0.60f), new Vector2(210f, 18f));
-            CreateText("AmbienceLbl", sCard, "AMBIENCE", 11, ColCyan, new Vector2(0.5f, 0.52f), new Vector2(220f, 18f));
-            var ambienceSlider = CreateSlider("AmbienceSlider", sCard, art.uiBarFrame, art.uiBarFillCyan, new Vector2(0.5f, 0.455f), new Vector2(210f, 18f));
-            CreateText("SfxLbl", sCard, "SFX", 11, ColGold, new Vector2(0.5f, 0.375f), new Vector2(220f, 18f));
-            var sfxSlider = CreateSlider("SfxSlider", sCard, art.uiBarFrame, art.uiBarFillGold, new Vector2(0.5f, 0.31f), new Vector2(210f, 18f));
-            var touchToggleBtn = CreateButton("TouchModeBtn", sCard, art.uiButtonSecondary[0], "TOUCH: DRAG / SWIPE", 10, ColUiLight, new Vector2(0.5f, 0.215f), new Vector2(210f, 28f));
-            var hapticsToggleBtn = CreateButton("HapticsBtn", sCard, art.uiButtonSecondary[0], "HAPTICS: ON", 10, ColUiLight, new Vector2(0.5f, 0.14f), new Vector2(210f, 28f));
-            var sCloseBtn = CreateButton("CloseButton", sCard, art.uiButtonPrimary[0], "BACK", 12, ColUiLight, new Vector2(0.5f, 0.06f), new Vector2(130f, 30f));
+            var setTitleIcon = CreateImage("SettingsHeaderIcon", sCard, art.uiIconSettings, new Vector2(0.24f, 0.928f), new Vector2(18f, 18f));
+            setTitleIcon.preserveAspect = true;
+            CreateText("SettingsTitle", sCard, "SETTINGS", 19, ColUiLight, new Vector2(0.54f, 0.928f), new Vector2(180f, 30f));
+
+            var masterSlider = CreateLabeledSlider(sCard, "Master", "MASTER", ColUiLight, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.850f, 0.790f, out var masterValTxt);
+            var musicSlider = CreateLabeledSlider(sCard, "Music", "MUSIC", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.725f, 0.665f, out var musicValTxt);
+            var ambienceSlider = CreateLabeledSlider(sCard, "Ambience", "AMBIENCE", ColCyan, art.uiBarFrame, art.uiBarFillCyan, art.uiButtonSecondary[0], 0.600f, 0.540f, out var ambienceValTxt);
+            var sfxSlider = CreateLabeledSlider(sCard, "Sfx", "SFX", ColGold, art.uiBarFrame, art.uiBarFillGold, art.uiButtonSecondary[0], 0.475f, 0.415f, out var sfxValTxt);
+
+            var shakeToggleBtn = CreateButton("ScreenShakeBtn", sCard, art.uiButtonSecondary, "SCREEN SHAKE: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.315f), new Vector2(268f, 36f));
+            var hapticsToggleBtn = CreateButton("HapticsBtn", sCard, art.uiButtonSecondary, "VIBRATION: ON", 11.5f, ColCyan, new Vector2(0.5f, 0.235f), new Vector2(268f, 36f));
+            var touchToggleBtn = CreateButton("TouchModeBtn", sCard, art.uiButtonSecondary, "TOUCH: DRAG / SWIPE", 11.5f, ColGold, new Vector2(0.5f, 0.155f), new Vector2(268f, 36f));
+            var sCloseBtn = CreateButton("CloseButton", sCard, art.uiButtonPrimary, "BACK", 14, ColUiLight, new Vector2(0.5f, 0.065f), new Vector2(164f, 38f));
             settingsPanel.SetActive(false);
 
-            // ===== STATS PANEL =====
-            var statsPanel = CreateOverlayPanel("StatsPanel", safeGo.transform, art.uiPanelDark, new Vector2(290f, 310f));
+            // ===== RECORDS & ACHIEVEMENTS PANEL =====
+            var statsPanel = CreateOverlayPanel("StatsPanel", safeGo.transform, art.uiPanelDark, new Vector2(342f, 542f));
             var stCard = statsPanel.transform.GetChild(0);
-            CreateText("StatsTitle", stCard, "STATISTICS", 18, ColGold, new Vector2(0.5f, 0.86f), new Vector2(220f, 28f));
-            var statsBody = CreateText("StatsBody", stCard, "", 12, ColUiLight, new Vector2(0.5f, 0.50f), new Vector2(250f, 170f), TMPro.TextAlignmentOptions.Center);
-            var stCloseBtn = CreateButton("CloseButton", stCard, art.uiButtonSecondary[0], "BACK", 12, ColUiLight, new Vector2(0.5f, 0.11f), new Vector2(130f, 34f));
+            var statsIcon = CreateImage("StatsHeaderIcon", stCard, art.uiIconTrophy, new Vector2(0.16f, 0.942f), new Vector2(18f, 18f));
+            statsIcon.preserveAspect = true;
+            CreateText("StatsTitle", stCard, "RECORDS & GOALS", 16.5f, ColGold, new Vector2(0.55f, 0.942f), new Vector2(236f, 28f));
+
+            var statsTabRecordsBtn = CreateButton("StatsTabRecords", stCard, art.uiButtonPrimary, "RECORDS", 11f, ColGold, new Vector2(0.275f, 0.865f), new Vector2(146f, 32f));
+            var statsTabAchievementsBtn = CreateButton("StatsTabAchievements", stCard, art.uiButtonSecondary, "GOALS", 11f, ColMuted, new Vector2(0.725f, 0.865f), new Vector2(146f, 32f));
+
+            var statsRecordsView = CreateRect("StatsRecordsView", stCard, new Vector2(0.5f, 0.478f), new Vector2(0.5f, 0.478f), Vector2.zero, Vector2.zero);
+            ((RectTransform)statsRecordsView.transform).sizeDelta = new Vector2(310f, 346f);
+            var statsInsetBg = statsRecordsView.AddComponent<UnityEngine.UI.Image>();
+            statsInsetBg.color = ColRowBg;
+            statsInsetBg.raycastTarget = false;
+            var statsBody = CreateText("StatsBody", statsRecordsView.transform, "", 11f, ColUiLight, new Vector2(0.5f, 0.5f), new Vector2(296f, 330f), TMPro.TextAlignmentOptions.Center, true);
+            statsBody.lineSpacing = 18f;
+
+            var statsAchievementsView = CreateScrollView("StatsAchievementsView", stCard, new Vector2(0.5f, 0.478f), new Vector2(318f, 350f), out var achContent, 8f);
+            var achRowList = new List<AchievementRowRefs>();
+            if (catalog != null && catalog.achievements != null)
+            {
+                for (int i = 0; i < catalog.achievements.Length; i++)
+                {
+                    var ach = catalog.achievements[i];
+                    if (ach == null) continue;
+                    var row = CreateScrollRow($"AchRow_{ach.id}", achContent, art.uiPanelDark, 64f);
+                    var frameImg = row.GetComponent<UnityEngine.UI.Image>();
+                    var titleTxt = CreateText("Title", row.transform, ach.title, 10.2f, ColUiLight, new Vector2(0.385f, 0.72f), new Vector2(192f, 20f), TMPro.TextAlignmentOptions.Left);
+                    var descTxt = CreateText("Desc", row.transform, ach.description, 8.0f, ColMuted, new Vector2(0.385f, 0.29f), new Vector2(192f, 28f), TMPro.TextAlignmentOptions.Left, true);
+                    var progTxt = CreateText("Progress", row.transform, $"0/{ach.targetValue}", 9.5f, ColMuted, new Vector2(0.825f, 0.72f), new Vector2(82f, 18f), TMPro.TextAlignmentOptions.Right);
+                    var rewTxt = CreateText("Reward", row.transform, $"+{ach.coinReward}G", 9.0f, ColGold, new Vector2(0.825f, 0.29f), new Vector2(82f, 18f), TMPro.TextAlignmentOptions.Right);
+
+                    achRowList.Add(new AchievementRowRefs
+                    {
+                        achievementId = ach.id,
+                        cardFrame = frameImg,
+                        titleText = titleTxt,
+                        descText = descTxt,
+                        progressText = progTxt,
+                        rewardText = rewTxt
+                    });
+                }
+            }
+            statsAchievementsView.SetActive(false);
+
+            var stCloseBtn = CreateButton("CloseButton", stCard, art.uiButtonSecondary, "BACK", 13.5f, ColUiLight, new Vector2(0.5f, 0.068f), new Vector2(156f, 38f));
             statsPanel.SetActive(false);
 
             // ===== TUTORIAL PANEL (First-Run & Replayable How To Play) =====
-            var tutorialPanel = CreateOverlayPanel("TutorialPanel", safeGo.transform, art.uiPanelDark, new Vector2(292f, 326f));
+            var tutorialPanel = CreateOverlayPanel("TutorialPanel", safeGo.transform, art.uiPanelDark, new Vector2(332f, 392f));
             var tCard = tutorialPanel.transform.GetChild(0);
-            CreateText("TutTitle", tCard, "HOW TO PLAY", 18, ColCyan, new Vector2(0.5f, 0.87f), new Vector2(240f, 28f));
-            var tutMoveTxt = CreateText("TutMoveLine", tCard, "DRAG LEFT / RIGHT TO STEER\n(FLICK UP TO HOP)", 11, ColUiLight, new Vector2(0.5f, 0.65f), new Vector2(256f, 44f));
-            CreateText("TutShootLine", tCard, "AUTO-FIRE IS ALWAYS ON\nCOLLECT COINS & BUFFS", 11, ColGold, new Vector2(0.5f, 0.45f), new Vector2(256f, 44f));
-            CreateText("TutStompLine", tCard, "TAP STOMP TO SLAM ENEMIES\nCHAIN STOMPS FOR BONUS COINS!", 11, ColScarfRed, new Vector2(0.5f, 0.27f), new Vector2(256f, 44f));
-            var tutStartBtn = CreateButton("TutStartBtn", tCard, art.uiButtonPrimary[0], "DROP IN!", 14, ColUiLight, new Vector2(0.5f, 0.10f), new Vector2(170f, 38f));
+            CreateText("TutTitle", tCard, "HOW TO PLAY", 19, ColCyan, new Vector2(0.5f, 0.885f), new Vector2(260f, 30f));
+            var tutMoveTxt = CreateText("TutMoveLine", tCard, "DRAG LEFT / RIGHT TO STEER\nFLICK UP TO HOP", 11.5f, ColUiLight, new Vector2(0.5f, 0.665f), new Vector2(298f, 52f), TMPro.TextAlignmentOptions.Center, true);
+            tutMoveTxt.lineSpacing = 14f;
+            var tutShootTxt = CreateText("TutShootLine", tCard, "AUTO-FIRE IS ALWAYS ON\nCOLLECT COINS & BUFFS", 11.5f, ColGold, new Vector2(0.5f, 0.465f), new Vector2(298f, 52f), TMPro.TextAlignmentOptions.Center, true);
+            tutShootTxt.lineSpacing = 14f;
+            var tutStompTxt = CreateText("TutStompLine", tCard, "TAP STOMP TO SLAM ENEMIES\nCHAIN STOMPS FOR BONUS COINS!", 11.5f, ColScarfRed, new Vector2(0.5f, 0.275f), new Vector2(298f, 52f), TMPro.TextAlignmentOptions.Center, true);
+            tutStompTxt.lineSpacing = 14f;
+            var tutStartBtn = CreateButton("TutStartBtn", tCard, art.uiButtonPrimary, "DROP IN!", 15, ColUiLight, new Vector2(0.5f, 0.10f), new Vector2(204f, 44f), art.uiIconPlay, 17f);
             tutorialPanel.SetActive(false);
+
+            // ===== ACHIEVEMENT & AVATAR UNLOCK TOAST BANNER (Top-Center inside SafeAreaRoot) =====
+            var toastGo = CreateNineSlice("AchievementToast", safeGo.transform, art.uiPanelHighlight, new Vector2(0.5f, 1f), new Vector2(328f, 64f));
+            var toastRt = (RectTransform)toastGo.transform;
+            toastRt.pivot = new Vector2(0.5f, 1f);
+            toastRt.anchoredPosition = new Vector2(0f, 72f);
+            var toastIconFrame = CreateRect("ToastIconFrame", toastGo.transform, new Vector2(0.105f, 0.5f), new Vector2(0.105f, 0.5f), Vector2.zero, Vector2.zero);
+            ((RectTransform)toastIconFrame.transform).sizeDelta = new Vector2(46f, 46f);
+            var toastIconFrameBg = toastIconFrame.AddComponent<UnityEngine.UI.Image>();
+            toastIconFrameBg.color = ColGold;
+            toastIconFrameBg.raycastTarget = false;
+            var toastIconInner = CreateRect("ToastIconInner", toastIconFrame.transform, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f));
+            var toastIconInnerBg = toastIconInner.AddComponent<UnityEngine.UI.Image>();
+            toastIconInnerBg.color = ColDeepBg;
+            toastIconInnerBg.raycastTarget = false;
+            var toastIcon = CreateImage("ToastIcon", toastIconInner.transform, art.uiIconTrophy, new Vector2(0.5f, 0.5f), new Vector2(38f, 38f));
+            toastIcon.preserveAspect = true;
+            var toastTitle = CreateText("ToastTitle", toastGo.transform, "AVATAR UNLOCKED!", 9.2f, ColGold, new Vector2(0.588f, 0.68f), new Vector2(244f, 20f), TMPro.TextAlignmentOptions.Left);
+            var toastSub = CreateText("ToastSub", toastGo.transform, "+45 G REWARD", 8.6f, ColUiLight, new Vector2(0.588f, 0.30f), new Vector2(244f, 18f), TMPro.TextAlignmentOptions.Left);
+            toastGo.SetActive(false);
 
             // ===== FULLSCREEN FEEDBACK OVERLAYS (Fade / Damage / Milestone / Low HP) =====
             var lowHpImg = CreateFullOverlay("LowHealthVignette", canvasGo.transform, new Color(1f, 0.27f, 0.37f, 0f));
@@ -1387,9 +1851,11 @@ namespace HellFall.Editor
             uiSo.FindProperty("mainMenuPanel").objectReferenceValue = menuPanel;
             uiSo.FindProperty("gameplayHudPanel").objectReferenceValue = hudPanel;
             uiSo.FindProperty("pausePanel").objectReferenceValue = pausePanel;
+            uiSo.FindProperty("confirmRestartPanel").objectReferenceValue = confirmRestartPanel;
             uiSo.FindProperty("gameOverPanel").objectReferenceValue = goPanel;
             uiSo.FindProperty("weaponsPanel").objectReferenceValue = weaponsPanel;
             uiSo.FindProperty("upgradesPanel").objectReferenceValue = upgradesPanel;
+            uiSo.FindProperty("loadoutPanel").objectReferenceValue = loadoutPanel;
             uiSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
             uiSo.FindProperty("statsPanel").objectReferenceValue = statsPanel;
             uiSo.FindProperty("tutorialPanel").objectReferenceValue = tutorialPanel;
@@ -1398,26 +1864,41 @@ namespace HellFall.Editor
             uiSo.FindProperty("damageFlashOverlay").objectReferenceValue = dmgFlashImg;
             uiSo.FindProperty("milestoneFlashOverlay").objectReferenceValue = mileFlashImg;
             uiSo.FindProperty("lowHealthVignette").objectReferenceValue = lowHpImg;
+            uiSo.FindProperty("achievementToastRoot").objectReferenceValue = toastRt;
+            uiSo.FindProperty("achievementToastIconFrame").objectReferenceValue = toastIconFrameBg;
+            uiSo.FindProperty("achievementToastIcon").objectReferenceValue = toastIcon;
+            uiSo.FindProperty("achievementToastTitle").objectReferenceValue = toastTitle;
+            uiSo.FindProperty("achievementToastSub").objectReferenceValue = toastSub;
 
             uiSo.FindProperty("logoRect").objectReferenceValue = logo.rectTransform;
             uiSo.FindProperty("playButtonRect").objectReferenceValue = playBtn.GetComponent<RectTransform>();
+            uiSo.FindProperty("playButtonFeedback").objectReferenceValue = playFeedback;
+            uiSo.FindProperty("portraitOpenButton").objectReferenceValue = portraitOpenBtn;
             uiSo.FindProperty("portraitPreviewImage").objectReferenceValue = portraitImg;
+            uiSo.FindProperty("portraitLockBadge").objectReferenceValue = portraitLock;
             uiSo.FindProperty("skinPrevButton").objectReferenceValue = skinPrevBtn;
             uiSo.FindProperty("skinNextButton").objectReferenceValue = skinNextBtn;
             uiSo.FindProperty("skinActionButton").objectReferenceValue = skinActBtn;
             uiSo.FindProperty("skinNameLabel").objectReferenceValue = skinActBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("tutorialOpenButton").objectReferenceValue = howToBtn;
+            uiSo.FindProperty("loadoutMenuButton").objectReferenceValue = loadoutBtn;
+            uiSo.FindProperty("loadoutNotifyDot").objectReferenceValue = loadoutNotifyDot;
             uiSo.FindProperty("tutorialMoveLine").objectReferenceValue = tutMoveTxt;
             uiSo.FindProperty("tutorialStartButton").objectReferenceValue = tutStartBtn;
 
             uiSo.FindProperty("playButton").objectReferenceValue = playBtn;
             uiSo.FindProperty("weaponsMenuButton").objectReferenceValue = weaponsBtn;
+            uiSo.FindProperty("weaponsMenuIcon").objectReferenceValue = weaponsBtnIcon;
+            uiSo.FindProperty("weaponsNotifyDot").objectReferenceValue = weaponsNotifyDot;
             uiSo.FindProperty("upgradesMenuButton").objectReferenceValue = upgradesBtn;
+            uiSo.FindProperty("upgradesNotifyDot").objectReferenceValue = upgradesNotifyDot;
             uiSo.FindProperty("settingsMenuButton").objectReferenceValue = settingsBtn;
             uiSo.FindProperty("statsMenuButton").objectReferenceValue = statsBtn;
             uiSo.FindProperty("menuCoinsText").objectReferenceValue = menuCoinsTxt;
             uiSo.FindProperty("menuBestDepthText").objectReferenceValue = bestTxt;
+            uiSo.FindProperty("menuControlHintText").objectReferenceValue = controlHintTxt;
 
+            uiSo.FindProperty("hudTopLeftPill").objectReferenceValue = tlRt;
             var heartsProp = uiSo.FindProperty("heartImages");
             heartsProp.arraySize = hearts.Length;
             for (int i = 0; i < hearts.Length; i++) heartsProp.GetArrayElementAtIndex(i).objectReferenceValue = hearts[i];
@@ -1430,6 +1911,7 @@ namespace HellFall.Editor
             uiSo.FindProperty("hudWeaponTierText").objectReferenceValue = wpnTier;
             uiSo.FindProperty("hudStompIcon").objectReferenceValue = stompIcon;
             uiSo.FindProperty("hudStompFill").objectReferenceValue = stompFill;
+            uiSo.FindProperty("hudBuffPill").objectReferenceValue = buffPill;
             uiSo.FindProperty("hudBuffText").objectReferenceValue = buffTxt;
             uiSo.FindProperty("pauseButton").objectReferenceValue = pauseBtn;
             uiSo.FindProperty("touchControlsRoot").objectReferenceValue = touchRoot;
@@ -1439,32 +1921,79 @@ namespace HellFall.Editor
             uiSo.FindProperty("biomeBanner").objectReferenceValue = banner;
             uiSo.FindProperty("biomeBannerText").objectReferenceValue = bannerTxt;
 
+            uiSo.FindProperty("pauseBiomeText").objectReferenceValue = pauseBiomeTxt;
+            uiSo.FindProperty("pauseDepthText").objectReferenceValue = pauseDepthTxt;
+            uiSo.FindProperty("pauseCoinsText").objectReferenceValue = pauseCoinsTxt;
             uiSo.FindProperty("resumeButton").objectReferenceValue = resumeBtn;
+            uiSo.FindProperty("pauseSettingsButton").objectReferenceValue = pauseSettingsBtn;
             uiSo.FindProperty("pauseRestartButton").objectReferenceValue = pauseRestartBtn;
             uiSo.FindProperty("pauseMenuButton").objectReferenceValue = pauseMenuBtn;
+            uiSo.FindProperty("confirmRestartYesButton").objectReferenceValue = confirmYesBtn;
+            uiSo.FindProperty("confirmRestartCancelButton").objectReferenceValue = confirmCancelBtn;
 
+            var goRowsProp = uiSo.FindProperty("goStatRows");
+            goRowsProp.arraySize = goStatRowRects.Length;
+            for (int i = 0; i < goStatRowRects.Length; i++) goRowsProp.GetArrayElementAtIndex(i).objectReferenceValue = goStatRowRects[i];
             uiSo.FindProperty("goDepthText").objectReferenceValue = goDepth;
             uiSo.FindProperty("goBestDepthText").objectReferenceValue = goBest;
-            uiSo.FindProperty("goNewBestBadge").objectReferenceValue = goNewBest;
+            uiSo.FindProperty("goNewBestBadge").objectReferenceValue = goNewBestRoot;
             uiSo.FindProperty("goCoinsText").objectReferenceValue = goCoins;
             uiSo.FindProperty("goBonusCoinsText").objectReferenceValue = goBonus;
+            uiSo.FindProperty("goRewardBreakdownText").objectReferenceValue = goRewardBreakdown;
             uiSo.FindProperty("goEnemiesText").objectReferenceValue = goEnemies;
+            uiSo.FindProperty("goStompsText").objectReferenceValue = goStomps;
+            uiSo.FindProperty("goBiomeText").objectReferenceValue = goBiome;
+            uiSo.FindProperty("goBiomeIcon").objectReferenceValue = goBiomeIcon;
             uiSo.FindProperty("retryButton").objectReferenceValue = retryBtn;
             uiSo.FindProperty("goMenuButton").objectReferenceValue = goMenuBtn;
 
             uiSo.FindProperty("weaponsCloseButton").objectReferenceValue = wCloseBtn;
+            uiSo.FindProperty("weaponsCoinsText").objectReferenceValue = weaponsCoinsTxt;
+            uiSo.FindProperty("wpnInspectorName").objectReferenceValue = wpnInspectorName;
+            uiSo.FindProperty("wpnInspectorLevel").objectReferenceValue = wpnInspectorLevel;
+            uiSo.FindProperty("wpnInspectorDesc").objectReferenceValue = wpnInspectorDesc;
+            uiSo.FindProperty("wpnInspectorStats").objectReferenceValue = wpnInspectorStats;
+            uiSo.FindProperty("wpnInspectorNextTitle").objectReferenceValue = wpnInspectorNextTitle;
+            uiSo.FindProperty("wpnInspectorNextSummary").objectReferenceValue = wpnInspectorNextSummary;
+            uiSo.FindProperty("wpnEquipOrUnlockBtn").objectReferenceValue = wpnEquipOrUnlockBtn;
+            uiSo.FindProperty("wpnEquipOrUnlockLabel").objectReferenceValue = wpnEquipOrUnlockBtn.GetComponentInChildren<TMPro.TMP_Text>();
+            uiSo.FindProperty("wpnUpgradeBtn").objectReferenceValue = wpnUpgradeBtn;
+            uiSo.FindProperty("wpnUpgradeLabel").objectReferenceValue = wpnUpgradeBtn.GetComponentInChildren<TMPro.TMP_Text>();
+            uiSo.FindProperty("wpnVariantBtn").objectReferenceValue = wpnVariantBtn;
+            uiSo.FindProperty("wpnVariantLabel").objectReferenceValue = wpnVariantBtn.GetComponentInChildren<TMPro.TMP_Text>();
+
             uiSo.FindProperty("upgradesCloseButton").objectReferenceValue = uCloseBtn;
             uiSo.FindProperty("shopCoinsText").objectReferenceValue = shopCoinsTxt;
+
+            uiSo.FindProperty("loadoutCloseButton").objectReferenceValue = loadoutCloseBtn;
+            uiSo.FindProperty("loadoutTitleText").objectReferenceValue = loadoutTitleTxt;
+            uiSo.FindProperty("loadoutCoinsText").objectReferenceValue = loadoutCoinsTxt;
+            uiSo.FindProperty("loadoutTabSkinsBtn").objectReferenceValue = loadoutTabSkinsBtn;
+            uiSo.FindProperty("loadoutTabTrailsBtn").objectReferenceValue = loadoutTabTrailsBtn;
+            uiSo.FindProperty("loadoutTabPerksBtn").objectReferenceValue = loadoutTabPerksBtn;
+            uiSo.FindProperty("loadoutCategoryBanner").objectReferenceValue = loadoutCategoryBanner;
+
             uiSo.FindProperty("settingsCloseButton").objectReferenceValue = sCloseBtn;
             uiSo.FindProperty("masterSlider").objectReferenceValue = masterSlider;
+            uiSo.FindProperty("masterValueText").objectReferenceValue = masterValTxt;
             uiSo.FindProperty("musicSlider").objectReferenceValue = musicSlider;
+            uiSo.FindProperty("musicValueText").objectReferenceValue = musicValTxt;
             uiSo.FindProperty("ambienceSlider").objectReferenceValue = ambienceSlider;
+            uiSo.FindProperty("ambienceValueText").objectReferenceValue = ambienceValTxt;
             uiSo.FindProperty("sfxSlider").objectReferenceValue = sfxSlider;
+            uiSo.FindProperty("sfxValueText").objectReferenceValue = sfxValTxt;
+            uiSo.FindProperty("screenShakeToggleButton").objectReferenceValue = shakeToggleBtn;
+            uiSo.FindProperty("screenShakeLabel").objectReferenceValue = shakeToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("touchModeToggleButton").objectReferenceValue = touchToggleBtn;
             uiSo.FindProperty("touchModeLabel").objectReferenceValue = touchToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
             uiSo.FindProperty("hapticsToggleButton").objectReferenceValue = hapticsToggleBtn;
             uiSo.FindProperty("hapticsLabel").objectReferenceValue = hapticsToggleBtn.GetComponentInChildren<TMPro.TMP_Text>();
+
             uiSo.FindProperty("statsCloseButton").objectReferenceValue = stCloseBtn;
+            uiSo.FindProperty("statsTabRecordsBtn").objectReferenceValue = statsTabRecordsBtn;
+            uiSo.FindProperty("statsTabAchievementsBtn").objectReferenceValue = statsTabAchievementsBtn;
+            uiSo.FindProperty("statsRecordsView").objectReferenceValue = statsRecordsView;
+            uiSo.FindProperty("statsAchievementsView").objectReferenceValue = statsAchievementsView;
             uiSo.FindProperty("statsBodyText").objectReferenceValue = statsBody;
 
             var wcProp = uiSo.FindProperty("weaponCards");
@@ -1474,6 +2003,8 @@ namespace HellFall.Editor
                 var el = wcProp.GetArrayElementAtIndex(i);
                 el.FindPropertyRelative("weaponType").enumValueIndex = (int)wpnCardRefs[i].weaponType;
                 el.FindPropertyRelative("actionButton").objectReferenceValue = wpnCardRefs[i].actionButton;
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = wpnCardRefs[i].cardFrame;
+                el.FindPropertyRelative("lockIcon").objectReferenceValue = wpnCardRefs[i].lockIcon;
                 el.FindPropertyRelative("nameText").objectReferenceValue = wpnCardRefs[i].nameText;
                 el.FindPropertyRelative("buttonLabel").objectReferenceValue = wpnCardRefs[i].buttonLabel;
                 el.FindPropertyRelative("iconImage").objectReferenceValue = wpnCardRefs[i].iconImage;
@@ -1485,13 +2016,152 @@ namespace HellFall.Editor
             {
                 var el = ucProp.GetArrayElementAtIndex(i);
                 el.FindPropertyRelative("upgradeType").enumValueIndex = (int)upgCardRefs[i].upgradeType;
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = upgCardRefs[i].cardFrame;
+                el.FindPropertyRelative("lockIcon").objectReferenceValue = upgCardRefs[i].lockIcon;
                 el.FindPropertyRelative("buyButton").objectReferenceValue = upgCardRefs[i].buyButton;
                 el.FindPropertyRelative("nameText").objectReferenceValue = upgCardRefs[i].nameText;
                 el.FindPropertyRelative("levelText").objectReferenceValue = upgCardRefs[i].levelText;
+                el.FindPropertyRelative("previewText").objectReferenceValue = upgCardRefs[i].previewText;
                 el.FindPropertyRelative("costText").objectReferenceValue = upgCardRefs[i].costText;
             }
 
+            var lrProp = uiSo.FindProperty("loadoutRows");
+            lrProp.arraySize = loadoutRowList.Count;
+            for (int i = 0; i < loadoutRowList.Count; i++)
+            {
+                var el = lrProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("itemId").stringValue = loadoutRowList[i].itemId;
+                el.FindPropertyRelative("isPerk").boolValue = loadoutRowList[i].isPerk;
+                el.FindPropertyRelative("isAvatar").boolValue = loadoutRowList[i].isAvatar;
+                el.FindPropertyRelative("cosmeticKind").enumValueIndex = (int)loadoutRowList[i].cosmeticKind;
+                el.FindPropertyRelative("rowRoot").objectReferenceValue = loadoutRowList[i].rowRoot;
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = loadoutRowList[i].cardFrame;
+                el.FindPropertyRelative("swatchBorder").objectReferenceValue = loadoutRowList[i].swatchBorder;
+                el.FindPropertyRelative("swatchImage").objectReferenceValue = loadoutRowList[i].swatchImage;
+                el.FindPropertyRelative("lockOverlay").objectReferenceValue = loadoutRowList[i].lockOverlay;
+                el.FindPropertyRelative("progressFill").objectReferenceValue = loadoutRowList[i].progressFill;
+                el.FindPropertyRelative("progressText").objectReferenceValue = loadoutRowList[i].progressText;
+                el.FindPropertyRelative("nameText").objectReferenceValue = loadoutRowList[i].nameText;
+                el.FindPropertyRelative("subtitleText").objectReferenceValue = loadoutRowList[i].subtitleText;
+                el.FindPropertyRelative("actionButton").objectReferenceValue = loadoutRowList[i].actionButton;
+                el.FindPropertyRelative("actionLabel").objectReferenceValue = loadoutRowList[i].actionLabel;
+            }
+
+            var arProp = uiSo.FindProperty("achievementRows");
+            arProp.arraySize = achRowList.Count;
+            for (int i = 0; i < achRowList.Count; i++)
+            {
+                var el = arProp.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("achievementId").stringValue = achRowList[i].achievementId;
+                el.FindPropertyRelative("cardFrame").objectReferenceValue = achRowList[i].cardFrame;
+                el.FindPropertyRelative("titleText").objectReferenceValue = achRowList[i].titleText;
+                el.FindPropertyRelative("descText").objectReferenceValue = achRowList[i].descText;
+                el.FindPropertyRelative("progressText").objectReferenceValue = achRowList[i].progressText;
+                el.FindPropertyRelative("rewardText").objectReferenceValue = achRowList[i].rewardText;
+            }
+
             uiSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static GameObject CreateNotifyDot(Transform parent)
+        {
+            var outer = CreateRect("NotifyDot", parent, new Vector2(1f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+            var rt = (RectTransform)outer.transform;
+            rt.sizeDelta = new Vector2(10f, 10f);
+            rt.anchoredPosition = new Vector2(-5f, -5f);
+            var borderImg = outer.AddComponent<UnityEngine.UI.Image>();
+            borderImg.color = new Color(0.063f, 0.075f, 0.149f, 1f);
+            borderImg.raycastTarget = false;
+
+            var inner = CreateRect("DotCore", outer.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            ((RectTransform)inner.transform).sizeDelta = new Vector2(6f, 6f);
+            var dotImg = inner.AddComponent<UnityEngine.UI.Image>();
+            dotImg.color = ColGold;
+            dotImg.raycastTarget = false;
+            outer.SetActive(false);
+            return outer;
+        }
+
+        private static GameObject CreateScrollView(
+            string name, Transform parent, Vector2 anchor, Vector2 size,
+            out RectTransform content, float spacing = 8f)
+        {
+            var root = CreateRect(name, parent, anchor, anchor, Vector2.zero, Vector2.zero);
+            ((RectTransform)root.transform).sizeDelta = size;
+            var scroll = root.AddComponent<UnityEngine.UI.ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = UnityEngine.UI.ScrollRect.MovementType.Elastic;
+            scroll.elasticity = 0.08f;
+            scroll.scrollSensitivity = 24f;
+
+            // Viewport with transparent raycast-receiving Image + RectMask2D (per ugui-scrollview-setup.md)
+            var viewport = CreateRect("Viewport", root.transform, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var vpImg = viewport.AddComponent<UnityEngine.UI.Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0f);
+            vpImg.raycastTarget = true;
+            viewport.AddComponent<UnityEngine.UI.RectMask2D>();
+            var vpRt = (RectTransform)viewport.transform;
+
+            // Content anchored top-stretch with pivot y=1 + VerticalLayoutGroup + ContentSizeFitter
+            var contentGo = CreateRect("Content", viewport.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero);
+            content = (RectTransform)contentGo.transform;
+            content.pivot = new Vector2(0.5f, 1f);
+            content.anchoredPosition = Vector2.zero;
+            content.sizeDelta = Vector2.zero;
+
+            var vlg = contentGo.AddComponent<UnityEngine.UI.VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(3, 3, 4, 6);
+            vlg.spacing = spacing;
+            vlg.childAlignment = TextAnchor.UpperCenter;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var csf = contentGo.AddComponent<UnityEngine.UI.ContentSizeFitter>();
+            csf.horizontalFit = UnityEngine.UI.ContentSizeFitter.FitMode.Unconstrained;
+            csf.verticalFit = UnityEngine.UI.ContentSizeFitter.FitMode.PreferredSize;
+
+            scroll.viewport = vpRt;
+            scroll.content = content;
+            return root;
+        }
+
+        private static GameObject CreateScrollRow(string name, RectTransform contentParent, Sprite frameSprite, float preferredHeight)
+        {
+            var go = CreateNineSlice(name, contentParent, frameSprite, new Vector2(0.5f, 0.5f), new Vector2(304f, preferredHeight));
+            var le = go.AddComponent<UnityEngine.UI.LayoutElement>();
+            le.minHeight = preferredHeight;
+            le.preferredHeight = preferredHeight;
+            le.flexibleWidth = 1f;
+            return go;
+        }
+
+        private static TMPro.TMP_Text CreateStatRow(
+            Transform parent, string name, float anchorY, Sprite icon, string label, string initialValue,
+            float valueFontSize, Color valueColor, out RectTransform rowRect, out UnityEngine.UI.Image iconImg)
+        {
+            var row = CreateRect(name, parent, new Vector2(0.5f, anchorY), new Vector2(0.5f, anchorY), Vector2.zero, Vector2.zero);
+            rowRect = (RectTransform)row.transform;
+            rowRect.sizeDelta = new Vector2(296f, 34f);
+            var bg = row.AddComponent<UnityEngine.UI.Image>();
+            bg.color = ColRowBg;
+            bg.raycastTarget = false;
+
+            iconImg = CreateImage("Icon", row.transform, icon, new Vector2(0.055f, 0.5f), new Vector2(16f, 16f));
+            iconImg.preserveAspect = true;
+            CreateText("Label", row.transform, label, 10.5f, ColMuted, new Vector2(0.31f, 0.5f), new Vector2(126f, 22f), TMPro.TextAlignmentOptions.Left);
+            return CreateText("Value", row.transform, initialValue, valueFontSize, valueColor, new Vector2(0.685f, 0.5f), new Vector2(174f, 24f), TMPro.TextAlignmentOptions.Right);
+        }
+
+        private static UnityEngine.UI.Slider CreateLabeledSlider(
+            Transform parent, string idPrefix, string label, Color labelColor,
+            Sprite barBg, Sprite barFill, Sprite knobSprite, float labelY, float sliderY, out TMPro.TMP_Text valueText)
+        {
+            CreateText($"{idPrefix}Lbl", parent, label, 12f, labelColor, new Vector2(0.33f, labelY), new Vector2(158f, 22f), TMPro.TextAlignmentOptions.Left);
+            valueText = CreateText($"{idPrefix}Val", parent, "100%", 12f, ColUiLight, new Vector2(0.77f, labelY), new Vector2(88f, 22f), TMPro.TextAlignmentOptions.Right);
+            return CreateSlider($"{idPrefix}Slider", parent, barBg, barFill, knobSprite, new Vector2(0.5f, sliderY), new Vector2(268f, 16f));
         }
 
         private static GameObject CreateRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
@@ -1509,6 +2179,7 @@ namespace HellFall.Editor
         private static GameObject CreateOverlayPanel(string name, Transform parent, Sprite frameSprite, Vector2 cardSize)
         {
             var overlay = CreateRect(name, parent, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            overlay.AddComponent<CanvasGroup>();
             var dim = overlay.AddComponent<UnityEngine.UI.Image>();
             dim.color = ColOverlayDim;
             CreateNineSlice("Card", overlay.transform, frameSprite, new Vector2(0.5f, 0.5f), cardSize);
@@ -1533,7 +2204,7 @@ namespace HellFall.Editor
             var img = go.AddComponent<UnityEngine.UI.Image>();
             img.sprite = sprite;
             img.type = sprite != null && sprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
-            img.pixelsPerUnitMultiplier = 2.5f;
+            img.pixelsPerUnitMultiplier = 2.0f;
             img.raycastTarget = false;
             return go;
         }
@@ -1548,7 +2219,10 @@ namespace HellFall.Editor
             return img;
         }
 
-        private static TMPro.TMP_Text CreateText(string name, Transform parent, string content, float fontSize, Color color, Vector2 anchor, Vector2 size, TMPro.TextAlignmentOptions align = TMPro.TextAlignmentOptions.Center)
+        private static TMPro.TMP_Text CreateText(
+            string name, Transform parent, string content, float fontSize, Color color,
+            Vector2 anchor, Vector2 size, TMPro.TextAlignmentOptions align = TMPro.TextAlignmentOptions.Center,
+            bool wrap = false)
         {
             var go = CreateRect(name, parent, anchor, anchor, Vector2.zero, Vector2.zero);
             ((RectTransform)go.transform).sizeDelta = size;
@@ -1557,57 +2231,86 @@ namespace HellFall.Editor
             txt.fontSize = fontSize;
             txt.color = color;
             txt.alignment = align;
-            txt.fontStyle = TMPro.FontStyles.Bold;
-            if (txt.font == null && TMPro.TMP_Settings.defaultFontAsset != null)
+            txt.textWrappingMode = wrap ? TMPro.TextWrappingModes.Normal : TMPro.TextWrappingModes.NoWrap;
+            txt.fontStyle = TMPro.FontStyles.Normal;
+            if (_cachedPixelFont != null)
+                txt.font = _cachedPixelFont;
+            else if (txt.font == null && TMPro.TMP_Settings.defaultFontAsset != null)
                 txt.font = TMPro.TMP_Settings.defaultFontAsset;
             // Crisp dark-navy arcade drop shadow (#101326) with zero TMP material instancing overhead
             var shadow = go.AddComponent<UnityEngine.UI.Shadow>();
-            shadow.effectColor = new Color(0.063f, 0.075f, 0.149f, 0.92f);
+            shadow.effectColor = new Color(0.063f, 0.075f, 0.149f, 0.94f);
             shadow.effectDistance = new Vector2(1.2f, -1.2f);
             txt.raycastTarget = false;
             return txt;
         }
 
-        private static UnityEngine.UI.Button CreateButton(string name, Transform parent, Sprite sprite, string label, float fontSize, Color textColor, Vector2 anchor, Vector2 size)
+        private static UnityEngine.UI.Button CreateButton(
+            string name, Transform parent, Sprite[] stateSprites, string label, float fontSize,
+            Color textColor, Vector2 anchor, Vector2 size, Sprite iconSprite = null, float iconSize = 14f)
         {
             var go = CreateRect(name, parent, anchor, anchor, Vector2.zero, Vector2.zero);
             ((RectTransform)go.transform).sizeDelta = size;
             var img = go.AddComponent<UnityEngine.UI.Image>();
-            img.sprite = sprite;
+            Sprite normal = stateSprites != null && stateSprites.Length > 0 ? stateSprites[0] : null;
+            img.sprite = normal;
+            img.type = normal != null && normal.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            img.pixelsPerUnitMultiplier = 2.0f;
             img.raycastTarget = true;
+
             var btn = go.AddComponent<UnityEngine.UI.Button>();
             btn.targetGraphic = img;
-            CreateText("Label", go.transform, label, fontSize, textColor, new Vector2(0.5f, 0.5f), size);
+            if (stateSprites != null && stateSprites.Length >= 3)
+            {
+                btn.transition = UnityEngine.UI.Selectable.Transition.SpriteSwap;
+                btn.spriteState = new UnityEngine.UI.SpriteState
+                {
+                    highlightedSprite = stateSprites[0],
+                    selectedSprite = stateSprites[0],
+                    pressedSprite = stateSprites[1],
+                    disabledSprite = stateSprites[2]
+                };
+            }
+            go.AddComponent<UIButtonFeedback>();
+
+            if (!string.IsNullOrEmpty(label))
+            {
+                if (iconSprite != null)
+                {
+                    float insetX = size.x >= 180f ? Mathf.Round(size.x * 0.21f) : (18f + iconSize * 0.5f);
+                    var ic = CreateImage("Icon", go.transform, iconSprite, new Vector2(0f, 0.5f), new Vector2(iconSize, iconSize));
+                    ic.preserveAspect = true;
+                    ic.rectTransform.anchoredPosition = new Vector2(insetX, 1f);
+                    var lbl = CreateText("Label", go.transform, label, fontSize, textColor, new Vector2(0.5f, 0.5f), new Vector2(size.x - iconSize - 26f, size.y - 4f));
+                    lbl.rectTransform.anchoredPosition = new Vector2(size.x >= 180f ? iconSize * 0.35f : iconSize * 0.52f, 1f);
+                }
+                else
+                {
+                    var lbl = CreateText("Label", go.transform, label, fontSize, textColor, new Vector2(0.5f, 0.5f), new Vector2(size.x - 10f, size.y - 4f));
+                    lbl.rectTransform.anchoredPosition = new Vector2(0f, 1f);
+                }
+            }
             return btn;
         }
 
-        private static UnityEngine.UI.Button CreateIconButton(string name, Transform parent, Sprite icon, Vector2 anchor, Vector2 size)
-        {
-            var go = CreateRect(name, parent, anchor, anchor, Vector2.zero, Vector2.zero);
-            ((RectTransform)go.transform).sizeDelta = size;
-            var img = go.AddComponent<UnityEngine.UI.Image>();
-            img.sprite = icon;
-            img.raycastTarget = true;
-            var btn = go.AddComponent<UnityEngine.UI.Button>();
-            btn.targetGraphic = img;
-            return btn;
-        }
-
-        private static UnityEngine.UI.Slider CreateSlider(string name, Transform parent, Sprite bgSprite, Sprite fillSprite, Vector2 anchor, Vector2 size)
+        private static UnityEngine.UI.Slider CreateSlider(string name, Transform parent, Sprite bgSprite, Sprite fillSprite, Sprite knobSprite, Vector2 anchor, Vector2 size)
         {
             var go = CreateRect(name, parent, anchor, anchor, Vector2.zero, Vector2.zero);
             ((RectTransform)go.transform).sizeDelta = size;
 
             var bg = CreateImage("Background", go.transform, bgSprite, new Vector2(0.5f, 0.5f), size);
-            var fillArea = CreateRect("FillArea", go.transform, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            var fillArea = CreateRect("FillArea", go.transform, Vector2.zero, Vector2.one, new Vector2(4f, 3f), new Vector2(-4f, -3f));
             var fill = CreateImage("Fill", fillArea.transform, fillSprite, new Vector2(0.5f, 0.5f), Vector2.zero);
             fill.rectTransform.anchorMin = Vector2.zero; fill.rectTransform.anchorMax = Vector2.one;
             fill.rectTransform.offsetMin = Vector2.zero; fill.rectTransform.offsetMax = Vector2.zero;
 
-            var handleArea = CreateRect("HandleArea", go.transform, Vector2.zero, Vector2.one, new Vector2(6f, 0f), new Vector2(-6f, 0f));
+            var handleArea = CreateRect("HandleArea", go.transform, Vector2.zero, Vector2.one, new Vector2(8f, 0f), new Vector2(-8f, 0f));
             var handleGo = CreateRect("Handle", handleArea.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            ((RectTransform)handleGo.transform).sizeDelta = new Vector2(14f, size.y + 4f);
+            ((RectTransform)handleGo.transform).sizeDelta = new Vector2(16f, size.y + 4f);
             var hImg = handleGo.AddComponent<UnityEngine.UI.Image>();
+            hImg.sprite = knobSprite;
+            hImg.type = knobSprite != null && knobSprite.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
+            hImg.pixelsPerUnitMultiplier = 2.0f;
             hImg.color = ColUiLight;
             hImg.raycastTarget = true;
 

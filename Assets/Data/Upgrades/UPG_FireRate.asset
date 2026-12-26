@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_FireRate
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 2
+  category: 1
   displayName: Fire Rate
-  effectFormat: 
+  description: Faster shots & Laser DPS
+  effectFormat: +{0}% ROF
   maxLevel: 5
-  baseCost: 25
-  costMultiplier: 1.65
-  valuePerLevel: 0.1
+  baseCost: 75
+  costMultiplier: 2
+  valuePerLevel: 0.06
+  secondaryValuePerLevel: 0
+  roundCostsToFive: 1
+  hiddenFromShop: 0
+  requiredAchievementId: SLAYER_10
+  unlockRequirementHint: 'GOAL: CAVERN HUNTER'

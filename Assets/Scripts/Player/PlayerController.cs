@@ -55,7 +55,11 @@ namespace HellFall
         public bool IsStomping { get; private set; }
         public bool ControlEnabled { get; private set; }
         public float StompCooldownRemaining => _stompCooldownTimer;
-        public float StompCooldownDuration => stompCooldown;
+        public float StompCooldownDuration => _effectiveStompCooldown;
+        public float EffectiveHorizontalSpeed => _effectiveHorizontalSpeed;
+        public float EffectiveAirAccel => _effectiveAirAccel;
+        public float EffectiveStompSplashRadius => _effectiveStompSplashRadius;
+        public Color ActiveTrailColor => _trailColor;
         public int StompComboCount => _stompCombo;
         public float CoyoteTimeRemaining => _coyoteTimer;
         public float FacingDirection => _facing;
@@ -84,7 +88,17 @@ namespace HellFall
         private Vector3 _targetScale = Vector3.one;
         private Vector3 _currentScale = Vector3.one;
         private float _currentLeanDeg;
+        private PlayerAvatarConfig _activeAvatar;
         private Color _skinTint = Color.white;
+        private Color _trailColor = new Color(0.384f, 0.847f, 0.910f, 1f);
+
+        public PlayerAvatarConfig ActiveAvatar => _activeAvatar;
+
+        // Cached progression-scaled movement & stomp stats (set on StartNewRun)
+        private float _effectiveHorizontalSpeed = 6.4f;
+        private float _effectiveAirAccel = 32f;
+        private float _effectiveStompCooldown = 1.5f;
+        private float _effectiveStompSplashRadius = 1.55f;
 
         // Pre-allocated physics buffers (zero GC per FixedUpdate)
         private readonly ContactPoint2D[] _contactBuffer = new ContactPoint2D[12];
@@ -98,6 +112,10 @@ namespace HellFall
 
         private void Awake()
         {
+            _effectiveHorizontalSpeed = horizontalSpeed;
+            _effectiveAirAccel = airAccel;
+            _effectiveStompCooldown = stompCooldown;
+            _effectiveStompSplashRadius = stompSplashRadius;
             if (rb == null) rb = GetComponent<Rigidbody2D>();
             if (rb != null) rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             if (bodyCollider == null) bodyCollider = GetComponent<BoxCollider2D>();
@@ -159,6 +177,36 @@ namespace HellFall
                 if (ph == null || !ph.IsInvulnerable)
                     animator.Renderer.color = _skinTint;
             }
+        }
+
+        public void SetAvatar(PlayerAvatarConfig avatar)
+        {
+            _activeAvatar = avatar;
+            Color tint = avatar != null ? avatar.GetEffectiveRendererTint() : Color.white;
+            SetSkinTint(tint);
+
+            var art = GameManager.Instance?.Art;
+            if (art != null && animator != null)
+            {
+                if (_isDead)
+                    animator.Play(GetAnimDeath(art), 9f, false, false);
+                else
+                    UpdateAnimation();
+            }
+        }
+
+        public void ApplyProgressionModifiers(RunProgressionModifiers mods)
+        {
+            _effectiveHorizontalSpeed = horizontalSpeed * Mathf.Clamp(mods.MoveSpeedMultiplier, 0.8f, 1.35f);
+            _effectiveAirAccel = airAccel * Mathf.Clamp(mods.AirAccelMultiplier, 0.8f, 1.5f);
+            _effectiveStompCooldown = Mathf.Clamp(mods.StompCooldown > 0f ? mods.StompCooldown : stompCooldown, 0.8f, 2.5f);
+            _effectiveStompSplashRadius = Mathf.Clamp(mods.StompSplashRadius > 0f ? mods.StompSplashRadius : stompSplashRadius, 1.0f, 3.0f);
+            _trailColor = mods.TrailColor.a > 0.01f ? mods.TrailColor : BiomeAtmosphereController.Hex(0x62D8E8);
+            _activeAvatar = mods.ActiveAvatar;
+            Color tint = _activeAvatar != null
+                ? _activeAvatar.GetEffectiveRendererTint()
+                : (mods.SkinTint.a > 0.01f ? mods.SkinTint : Color.white);
+            SetSkinTint(tint);
         }
 
         public Color SkinTint => _skinTint;
@@ -233,9 +281,9 @@ namespace HellFall
                 animator.Renderer.flipX = false;
                 animator.Renderer.color = _skinTint;
                 var art = GameManager.Instance?.Art;
-                if (art != null) animator.Play(art.playerFall, 9f, true, true);
+                if (art != null) animator.Play(GetAnimFall(art), 9f, true, true);
             }
-            GameEvents.RaiseStompCooldownChanged(0f, stompCooldown);
+            GameEvents.RaiseStompCooldownChanged(0f, _effectiveStompCooldown);
         }
 
         public void NotifyShotFired()
@@ -255,7 +303,7 @@ namespace HellFall
             {
                 ClearIgnoredPlatforms();
                 var art = GameManager.Instance?.Art;
-                if (art != null && animator != null) animator.Play(art.playerDeath, 9f, false, true);
+                if (art != null && animator != null) animator.Play(GetAnimDeath(art), 9f, false, true);
                 if (rb != null) rb.linearVelocity = Vector2.zero;
                 BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xEF5967), 18, 4.4f);
             }
@@ -279,6 +327,7 @@ namespace HellFall
             IsStomping = false;
             _stompTimer = 0f;
             _stompCombo++;
+            GameManager.Instance?.NotifyStompCombo(_stompCombo);
             _currentScale = new Vector3(1.28f, 0.76f, 1f);
 
             if (rb != null) rb.linearVelocity = new Vector2(rb.linearVelocity.x, stompBounceVelocity);
@@ -286,7 +335,7 @@ namespace HellFall
 
             if (VfxManager.Instance != null)
                 VfxManager.Instance.Spawn(VfxType.StompImpact, impactPos);
-            BiomeAtmosphereController.Instance?.EmitBurst(impactPos, BiomeAtmosphereController.Hex(0x62D8E8), 10, 3.8f);
+            BiomeAtmosphereController.Instance?.EmitBurst(impactPos, _trailColor, 10, 3.8f);
 
             float pitchMult = Mathf.Min(1.40f, 1.0f + (_stompCombo - 1) * 0.09f);
             if (AudioManager.Instance != null)
@@ -316,7 +365,7 @@ namespace HellFall
         {
             float splashDmg = (GameManager.Instance != null ? GameManager.Instance.GetStompDamage() : 4) * 0.5f;
             var filter = new ContactFilter2D { useTriggers = true };
-            int hits = Physics2D.OverlapCircle(center, stompSplashRadius, filter, _splashHits);
+            int hits = Physics2D.OverlapCircle(center, _effectiveStompSplashRadius, filter, _splashHits);
             for (int i = 0; i < hits; i++)
             {
                 var col = _splashHits[i];
@@ -354,7 +403,7 @@ namespace HellFall
 
             IsStomping = true;
             _stompTimer = stompMaxDuration;
-            _stompCooldownTimer = stompCooldown;
+            _stompCooldownTimer = _effectiveStompCooldown;
             _afterimageTimer = 0f;
             _landAnimTimer = 0f;
             _currentScale = new Vector3(0.76f, 1.30f, 1f);
@@ -365,7 +414,7 @@ namespace HellFall
                 rb.linearVelocity = new Vector2(rb.linearVelocity.x * 0.45f, -stompSpeed);
             }
 
-            GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, stompCooldown);
+            GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, _effectiveStompCooldown);
             GameEvents.RaiseSfxRequested(SfxType.Stomp);
             return true;
         }
@@ -388,7 +437,7 @@ namespace HellFall
 
             if (VfxManager.Instance != null)
                 VfxManager.Instance.Spawn(VfxType.StompImpact, footPos);
-            BiomeAtmosphereController.Instance?.EmitBurst(footPos, BiomeAtmosphereController.Hex(0x62D8E8), 10, 3.6f);
+            BiomeAtmosphereController.Instance?.EmitBurst(footPos, _trailColor, 10, 3.6f);
             TriggerStompSplash(footPos);
             GameEvents.RaiseSfxRequested(SfxType.StompImpact);
             GameManager.Instance?.CameraController?.Shake(0.22f, 0.15f);
@@ -474,7 +523,7 @@ namespace HellFall
             if (_stompCooldownTimer > 0f)
             {
                 _stompCooldownTimer = Mathf.Max(0f, _stompCooldownTimer - dt);
-                GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, stompCooldown);
+                GameEvents.RaiseStompCooldownChanged(_stompCooldownTimer, _effectiveStompCooldown);
             }
             if (_shootAnimTimer > 0f) _shootAnimTimer -= dt;
             if (_hurtAnimTimer > 0f) _hurtAnimTimer -= dt;
@@ -517,7 +566,7 @@ namespace HellFall
                         visualTransform != null ? visualTransform.localRotation : Quaternion.identity,
                         visualTransform != null ? visualTransform.localScale : Vector3.one,
                         animator.Renderer.flipX,
-                        new Color(0.38f, 0.85f, 0.91f, 0.55f),
+                        new Color(_trailColor.r, _trailColor.g, _trailColor.b, 0.58f),
                         0.18f);
                 }
             }
@@ -694,8 +743,8 @@ namespace HellFall
             float moveX = inputHandler != null ? inputHandler.HorizontalAxis : 0f;
             if (Mathf.Abs(moveX) > 0.05f) _facing = Mathf.Sign(moveX);
 
-            float targetVx = moveX * horizontalSpeed;
-            float accel = IsGrounded ? (IsOnIce ? iceAccel : groundAccel) : airAccel;
+            float targetVx = moveX * _effectiveHorizontalSpeed;
+            float accel = IsGrounded ? (IsOnIce ? iceAccel : groundAccel) : _effectiveAirAccel;
             float vx = Mathf.MoveTowards(rb.linearVelocity.x, targetVx, accel * dt);
 
             float depthFallBonus = 0f;
@@ -798,6 +847,15 @@ namespace HellFall
             }
         }
 
+        private Sprite[] GetAnimIdle(ArtLibrary art)    => _activeAvatar != null ? _activeAvatar.GetIdle(art)    : art?.playerIdle;
+        private Sprite[] GetAnimFall(ArtLibrary art)    => _activeAvatar != null ? _activeAvatar.GetFall(art)    : art?.playerFall;
+        private Sprite[] GetAnimMove(ArtLibrary art)    => _activeAvatar != null ? _activeAvatar.GetMove(art)    : art?.playerMove;
+        private Sprite[] GetAnimShoot(ArtLibrary art)   => _activeAvatar != null ? _activeAvatar.GetShoot(art)   : art?.playerShoot;
+        private Sprite[] GetAnimStomp(ArtLibrary art)   => _activeAvatar != null ? _activeAvatar.GetStomp(art)   : art?.playerStomp;
+        private Sprite[] GetAnimDamage(ArtLibrary art)  => _activeAvatar != null ? _activeAvatar.GetDamage(art)  : art?.playerDamage;
+        private Sprite[] GetAnimDeath(ArtLibrary art)   => _activeAvatar != null ? _activeAvatar.GetDeath(art)   : art?.playerDeath;
+        private Sprite[] GetAnimLanding(ArtLibrary art) => _activeAvatar != null ? _activeAvatar.GetLanding(art) : art?.playerLanding;
+
         private void UpdateAnimation()
         {
             var art = GameManager.Instance?.Art;
@@ -806,22 +864,22 @@ namespace HellFall
             animator.Renderer.flipX = _facing < 0f;
 
             if (_hurtAnimTimer > 0f)
-                animator.Play(art.playerDamage, 10f, true);
+                animator.Play(GetAnimDamage(art), 10f, true);
             else if (IsStomping)
-                animator.Play(art.playerStomp, 12f, true);
+                animator.Play(GetAnimStomp(art), 12f, true);
             else if (_landAnimTimer > 0f && IsGrounded)
-                animator.Play(art.playerLanding, 12f, false);
+                animator.Play(GetAnimLanding(art), 12f, false);
             else if (_shootAnimTimer > 0f && !IsGrounded)
-                animator.Play(art.playerShoot, 12f, false);
+                animator.Play(GetAnimShoot(art), 12f, false);
             else if (IsGrounded)
             {
                 float moveMag = Mathf.Abs(rb != null ? rb.linearVelocity.x : 0f);
-                if (moveMag > 0.35f) animator.Play(art.playerMove, 10f, true);
-                else animator.Play(art.playerIdle, 5f, true);
+                if (moveMag > 0.35f) animator.Play(GetAnimMove(art), 10f, true);
+                else animator.Play(GetAnimIdle(art), 5f, true);
             }
             else
             {
-                animator.Play(art.playerFall, 9f, true);
+                animator.Play(GetAnimFall(art), 9f, true);
             }
         }
     }

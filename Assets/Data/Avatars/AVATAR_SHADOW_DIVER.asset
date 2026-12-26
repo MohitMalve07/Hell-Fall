@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_SHADOW_DIVER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_SHADOW_DIVER
+  displayName: Shadow Diver
+  tagline: Silent cavern phantom
+  unlockedByDefault: 0
+  requiredAchievementId: DEPTH_500
+  unlockRequirementText: Reach 500 m depth
+  accentColor: {r: 0.38431373, g: 0.84705883, b: 0.9098039, a: 1}
+  fallbackTint: {r: 0.66, g: 0.72, b: 0.96, a: 1}
+  portrait: {fileID: 21300000, guid: fe15a5d0ad57eb34584fcc43727a8037, type: 3}
+  idle:
+  - {fileID: -6759785514585242322, guid: 06c8c8798cd57d24e96a8005981d3312, type: 3}
+  - {fileID: 1682821957701392768, guid: 06c8c8798cd57d24e96a8005981d3312, type: 3}
+  fall:
+  - {fileID: -2619079158647107016, guid: 98b8a29fa56dcc240bd28042cb3425dc, type: 3}
+  - {fileID: -4501128148415721303, guid: 98b8a29fa56dcc240bd28042cb3425dc, type: 3}
+  - {fileID: 1240577789283025727, guid: 98b8a29fa56dcc240bd28042cb3425dc, type: 3}
+  move:
+  - {fileID: -2000847515493948432, guid: 6257ac0b7d6ab0540a0e6f21ec119ea9, type: 3}
+  - {fileID: 3208374529877941178, guid: 6257ac0b7d6ab0540a0e6f21ec119ea9, type: 3}
+  - {fileID: 4840372344120575959, guid: 6257ac0b7d6ab0540a0e6f21ec119ea9, type: 3}
+  - {fileID: -1115014050753007901, guid: 6257ac0b7d6ab0540a0e6f21ec119ea9, type: 3}
+  shoot:
+  - {fileID: -8298169609415220274, guid: 405e72bb25f908742860037598de618f, type: 3}
+  - {fileID: 6741576169405230704, guid: 405e72bb25f908742860037598de618f, type: 3}
+  stomp:
+  - {fileID: 5714983700141426308, guid: df984e3d54679d54fa2f45553f80b73e, type: 3}
+  - {fileID: 7127175882143303678, guid: df984e3d54679d54fa2f45553f80b73e, type: 3}
+  damage:
+  - {fileID: 3650271621562442768, guid: ed02890c9b52bbd43a54f9175e17047d, type: 3}
+  - {fileID: -3547844570643746152, guid: ed02890c9b52bbd43a54f9175e17047d, type: 3}
+  death:
+  - {fileID: -5937358838150514294, guid: 24a25babdd1af4643ba24465b2d647e1, type: 3}
+  - {fileID: 3479921082231239245, guid: 24a25babdd1af4643ba24465b2d647e1, type: 3}
+  - {fileID: 4728774308689688635, guid: 24a25babdd1af4643ba24465b2d647e1, type: 3}
+  - {fileID: -7468831864532284718, guid: 24a25babdd1af4643ba24465b2d647e1, type: 3}
+  landing:
+  - {fileID: -5005985520053728467, guid: 7b307ce25c87e454d92973feb51129a3, type: 3}
+  - {fileID: 7357118593121887389, guid: 7b307ce25c87e454d92973feb51129a3, type: 3}

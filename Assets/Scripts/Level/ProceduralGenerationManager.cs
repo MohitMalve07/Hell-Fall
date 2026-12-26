@@ -16,11 +16,23 @@ namespace HellFall
         [SerializeField] private float spawnAheadDistance = 30f;
         [SerializeField] private float cullBehindDistance = 18f;
 
+        private struct SegmentChoice
+        {
+            public LevelSegmentConfig Config;
+            public bool MirrorX;
+        }
+
         private float _nextSegmentTopY;
         private LaneType _lastExitLane = LaneType.Any;
         private LevelSegmentConfig _lastSegment;
-        private readonly List<LevelSegmentConfig> _candidates = new List<LevelSegmentConfig>(12);
+        private bool _lastMirrorX;
+        private int _mirrorStreak;
+        private readonly List<SegmentChoice> _candidates = new List<SegmentChoice>(24);
         private Camera _mainCam;
+
+        public bool LastSpawnedMirrored => _lastMirrorX;
+        public int CurrentMirrorStreak => _mirrorStreak;
+        public LevelSegmentConfig[] SegmentLibrary => segmentLibrary;
 
         public void Configure(LevelSegmentConfig[] segments, LevelSegmentManager segMgr, DifficultyManager diffMgr)
         {
@@ -42,6 +54,8 @@ namespace HellFall
             _nextSegmentTopY = startY - 3f;
             _lastExitLane = LaneType.Center;
             _lastSegment = null;
+            _lastMirrorX = false;
+            _mirrorStreak = 0;
 
             // Pre-build starting safe descent segments immediately visible on frame 0
             for (int i = 0; i < 3; i++)
@@ -70,7 +84,18 @@ namespace HellFall
             }
         }
 
-        private void SpawnNextSegment(bool forceEasyOpening)
+        public static LaneType MirrorLane(LaneType lane, bool mirrorX)
+        {
+            if (!mirrorX) return lane;
+            return lane switch
+            {
+                LaneType.Left => LaneType.Right,
+                LaneType.Right => LaneType.Left,
+                _ => lane
+            };
+        }
+
+        public void SpawnNextSegment(bool forceEasyOpening)
         {
             if (segmentLibrary == null || segmentLibrary.Length == 0 || segmentManager == null) return;
 
@@ -87,43 +112,75 @@ namespace HellFall
                 {
                     if (segmentLibrary[i] != null && segmentLibrary[i].segmentId == "SEG_01_Easy_Drop")
                     {
-                        _candidates.Add(segmentLibrary[i]);
+                        _candidates.Add(new SegmentChoice { Config = segmentLibrary[i], MirrorX = false });
                         break;
                     }
                 }
             }
             if (_candidates.Count == 0)
             {
-                for (int i = 0; i < segmentLibrary.Length; i++)
+                // Avoid > 2 consecutive segments sharing the exact same left/right orientation
+                bool forceOppositeMirror = _mirrorStreak >= 2;
+                bool preferredMirror = !_lastMirrorX;
+
+                for (int pass = 0; pass < 2 && _candidates.Count == 0; pass++)
                 {
-                    var seg = segmentLibrary[i];
-                    if (seg == null) continue;
-                    if ((int)seg.difficultyTier > (int)maxTier) continue;
-                    if (!seg.allowAnyBiome && seg.specificBiome != biomeType) continue;
-                    if (_lastExitLane != LaneType.Any && seg.entranceLane != LaneType.Any && seg.entranceLane != _lastExitLane)
-                        continue;
-                    if (seg == _lastSegment && segmentLibrary.Length > 1) continue;
-                    _candidates.Add(seg);
+                    bool enforceOpposite = forceOppositeMirror && pass == 0;
+                    for (int i = 0; i < segmentLibrary.Length; i++)
+                    {
+                        var seg = segmentLibrary[i];
+                        if (seg == null) continue;
+                        if ((int)seg.difficultyTier > (int)maxTier) continue;
+                        if (!seg.allowAnyBiome && seg.specificBiome != biomeType) continue;
+                        if (seg == _lastSegment && segmentLibrary.Length > 1) continue;
+
+                        for (int m = 0; m < 2; m++)
+                        {
+                            bool mirror = m == 1;
+                            if (enforceOpposite && mirror != preferredMirror) continue;
+                            LaneType entry = MirrorLane(seg.entranceLane, mirror);
+                            if (_lastExitLane != LaneType.Any && entry != LaneType.Any && entry != _lastExitLane)
+                                continue;
+                            _candidates.Add(new SegmentChoice { Config = seg, MirrorX = mirror });
+                        }
+                    }
                 }
             }
 
             // Fallback: loosen lane continuity constraint if pool was too narrow
             if (_candidates.Count == 0)
             {
+                bool fallbackMirror = _mirrorStreak >= 2 ? !_lastMirrorX : Random.value < 0.5f;
                 for (int i = 0; i < segmentLibrary.Length; i++)
                 {
                     var seg = segmentLibrary[i];
-                    if (seg != null && (int)seg.difficultyTier <= (int)maxTier) _candidates.Add(seg);
+                    if (seg != null && (int)seg.difficultyTier <= (int)maxTier)
+                        _candidates.Add(new SegmentChoice { Config = seg, MirrorX = fallbackMirror });
                 }
             }
-            if (_candidates.Count == 0) _candidates.Add(segmentLibrary[0]);
+            if (_candidates.Count == 0)
+                _candidates.Add(new SegmentChoice { Config = segmentLibrary[0], MirrorX = false });
 
             var chosen = _candidates[Random.Range(0, _candidates.Count)];
-            segmentManager.SpawnSegment(chosen, _nextSegmentTopY, biomeType, biomeCfg, band);
+            segmentManager.SpawnSegment(chosen.Config, _nextSegmentTopY, biomeType, biomeCfg, band, chosen.MirrorX);
 
-            _lastSegment = chosen;
-            _lastExitLane = chosen.exitLane;
-            _nextSegmentTopY -= chosen.heightUnits;
+            if (_lastSegment == null)
+            {
+                _mirrorStreak = 1;
+            }
+            else if (chosen.MirrorX == _lastMirrorX)
+            {
+                _mirrorStreak++;
+            }
+            else
+            {
+                _mirrorStreak = 1;
+            }
+
+            _lastMirrorX = chosen.MirrorX;
+            _lastSegment = chosen.Config;
+            _lastExitLane = MirrorLane(chosen.Config.exitLane, chosen.MirrorX);
+            _nextSegmentTopY -= chosen.Config.heightUnits;
         }
     }
 }

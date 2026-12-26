@@ -13,9 +13,16 @@ MonoBehaviour:
   m_Name: UPG_MaxHealth
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.UpgradeConfig
   upgradeType: 0
+  category: 0
   displayName: Max Health
-  effectFormat: 
+  description: Increase starting HP
+  effectFormat: +{0} HP
   maxLevel: 3
-  baseCost: 40
-  costMultiplier: 2
+  baseCost: 110
+  costMultiplier: 2.35
   valuePerLevel: 1
+  secondaryValuePerLevel: 0
+  roundCostsToFive: 1
+  hiddenFromShop: 0
+  requiredAchievementId: 
+  unlockRequirementHint: 

@@ -17,18 +17,21 @@ namespace HellFall
         public int CurrentHealth { get; private set; } = 3;
         public int MaxHealth { get; private set; } = 3;
         public bool HasShield { get; private set; }
+        public bool HasSecondWindReady => _hasSecondWind && !_secondWindUsed;
         public bool IsInvulnerable => _invulnTimer > 0f;
         public bool IsDead { get; private set; }
 
         private float _invulnTimer;
         private float _blinkTimer;
+        private bool _hasSecondWind;
+        private bool _secondWindUsed;
 
         private void Awake()
         {
             if (playerRenderer == null) playerRenderer = GetComponentInChildren<SpriteRenderer>();
         }
 
-        public void ResetHealth(int maxHealth, bool startWithShield)
+        public void ResetHealth(int maxHealth, bool startWithShield, bool hasSecondWind = false)
         {
             MaxHealth = Mathf.Max(1, maxHealth > 0 ? maxHealth : baseMaxHealth);
             CurrentHealth = MaxHealth;
@@ -36,6 +39,8 @@ namespace HellFall
             _invulnTimer = 0f;
             _blinkTimer = 0f;
             HasShield = startWithShield;
+            _hasSecondWind = hasSecondWind;
+            _secondWindUsed = false;
 
             if (playerRenderer != null)
             {
@@ -108,10 +113,35 @@ namespace HellFall
                 return true;
             }
 
+            // Starting Perk: Second Wind rescues player once per run at 1 HP with 2.0s invulnerability
+            if (CurrentHealth - amount <= 0 && _hasSecondWind && !_secondWindUsed)
+            {
+                _secondWindUsed = true;
+                CurrentHealth = 1;
+                _invulnTimer = 2.0f;
+                _blinkTimer = 0f;
+
+                GameManager.Instance?.NotifyPlayerHit();
+                GameEvents.RaiseHealthChanged(CurrentHealth, MaxHealth);
+                GameEvents.RaisePlayerDamaged(amount);
+                GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
+                GameEvents.RaiseSfxRequested(SfxType.PlayerShieldBreak);
+                AudioManager.Instance?.SetLowHealthTension(true);
+                MobileHaptics.HeavyImpact();
+
+                if (VfxManager.Instance != null)
+                    VfxManager.Instance.Spawn(VfxType.PowerupActivate, transform.position);
+                BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xFFC857), 16, 4.2f);
+                FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 0.8f, "SECOND WIND!", BiomeAtmosphereController.Hex(0xFFC857), 1.2f);
+                GameManager.Instance?.CameraController?.Shake(0.24f, 0.18f);
+                return true;
+            }
+
             CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
             _invulnTimer = invulnerabilityDuration;
             _blinkTimer = 0f;
 
+            GameManager.Instance?.NotifyPlayerHit();
             GameEvents.RaiseHealthChanged(CurrentHealth, MaxHealth);
             GameEvents.RaisePlayerDamaged(amount);
             GameEvents.RaiseSfxRequested(SfxType.PlayerDamage);

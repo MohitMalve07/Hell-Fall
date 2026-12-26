@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77751130d4ab4a44ab60c7c36a1fc06, type: 3}
+  m_Name: WPN_Track_BurstCannon
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
+  weaponType: 2
+  unlockDepthMeters: 400
+  milestoneCoinCost: 280
+  earlyBuyCoinCost: 420
+  tacticalRole: High single-target burst
+  steps:
+  - title: HEAVY SLUGS
+    summary: +10% BURST DMG
+    coinCost: 145
+    damageBonusPct: 0.1
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: TIGHT BURST
+    summary: -25% DELAY BETWEEN SHOTS
+    coinCost: 290
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 0.75
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: AUTO-CHAMBER
+    summary: +10% FIRE RATE
+    coinCost: 510
+    damageBonusPct: 0
+    fireRateBonusPct: 0.1
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: HEAVY SALVO
+    summary: +1 ROUND PER BURST (4)
+    coinCost: 860
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 1
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0

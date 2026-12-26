@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77751130d4ab4a44ab60c7c36a1fc06, type: 3}
+  m_Name: WPN_Track_BasicBlaster
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.WeaponUpgradeTrack
+  weaponType: 0
+  unlockDepthMeters: 0
+  milestoneCoinCost: 0
+  earlyBuyCoinCost: 0
+  tacticalRole: Reliable all-rounder
+  steps:
+  - title: HIGH VELOCITY
+    summary: +10% DMG, +10% BOLT SPEED
+    coinCost: 100
+    damageBonusPct: 0.1
+    fireRateBonusPct: 0
+    speedBonusPct: 0.1
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: TWIN PULSE
+    summary: EVERY 4TH SHOT FIRES TWIN BOLTS
+    coinCost: 200
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 4
+  - title: RAPID CYCLING
+    summary: +10% FIRE RATE
+    coinCost: 380
+    damageBonusPct: 0
+    fireRateBonusPct: 0.1
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 0
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0
+  - title: ARMOR PIERCER
+    summary: +1 PIERCE THROUGH ENEMIES
+    coinCost: 680
+    damageBonusPct: 0
+    fireRateBonusPct: 0
+    speedBonusPct: 0
+    lifetimeBonusPct: 0
+    extraProjectiles: 0
+    extraSpreadDegrees: 0
+    extraBurstCount: 0
+    burstDelayMultiplier: 1
+    extraPierce: 1
+    extraBounces: 0
+    postBounceDamageBonus: 0
+    beamWidthBonusPct: 0
+    beamRangeBonus: 0
+    armorBypassFraction: 0
+    twinPulseEveryN: 0

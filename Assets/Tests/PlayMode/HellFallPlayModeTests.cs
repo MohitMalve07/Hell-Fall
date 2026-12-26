@@ -193,6 +193,12 @@ namespace HellFall.Tests
             Assert.IsNotNull(moveGroup, "MoveButtonsGroup must exist in scene.");
             Assert.IsNotNull(stompRoot, "StompButtonRoot must exist in scene.");
 
+            // Stomp button must keep visual CooldownOverlay only (no numeric CooldownText)
+            var touchStomp = stompRoot.transform.Find("TouchStomp");
+            Assert.IsNotNull(touchStomp, "TouchStomp button must exist.");
+            Assert.IsNotNull(touchStomp.Find("CooldownOverlay"), "TouchStomp must retain visual CooldownOverlay feedback.");
+            Assert.IsNull(touchStomp.Find("CooldownText"), "TouchStomp must NOT display numeric CooldownText.");
+
             // Check StompButtonRoot stays active in ALL 3 touch modes while MoveButtonsGroup only shows in Buttons mode
             int originalMode = SaveSystem.Data.touchControlMode;
             try
@@ -859,6 +865,700 @@ namespace HellFall.Tests
             if (gm.LevelGenerator != null) gm.LevelGenerator.enabled = true;
             gm.EnterMainMenu();
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator UiPolish_NavigationPauseSettingsConfirmRestartGameOverStatsAndShakeGate()
+        {
+            var gm = GameManager.Instance;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(ui);
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            try
+            {
+                // 1. Main Menu sub-panel navigation (Weapons, Upgrades, Stats, Settings)
+                var canvasRoot = GameObject.Find("Canvas").transform;
+                Transform FindUi(string n)
+                {
+                    foreach (var t in canvasRoot.GetComponentsInChildren<Transform>(true))
+                        if (t.name == n) return t;
+                    return null;
+                }
+
+                var mainMenu = FindUi("MainMenuPanel").gameObject;
+                var pausePanel = FindUi("PausePanel").gameObject;
+                var confirmPanel = FindUi("ConfirmRestartPanel").gameObject;
+                var settingsPanel = FindUi("SettingsPanel").gameObject;
+                var gameOverPanel = FindUi("GameOverPanel").gameObject;
+                var hudBuffPill = FindUi("HudBuffPill").gameObject;
+
+                Assert.IsTrue(mainMenu.activeSelf, "Main Menu must be active on startup.");
+
+                FindUi("WeaponsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(FindUi("WeaponsPanel").gameObject.activeSelf);
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+                Assert.IsFalse(FindUi("WeaponsPanel").gameObject.activeSelf);
+
+                FindUi("UpgradesButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(FindUi("UpgradesPanel").gameObject.activeSelf);
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+
+                FindUi("StatsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(FindUi("StatsPanel").gameObject.activeSelf);
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+
+                // 2. Settings toggle persistence + Camera Shake gating
+                FindUi("SettingsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(settingsPanel.activeSelf);
+                var shakeBtn = FindUi("ScreenShakeBtn").GetComponent<UnityEngine.UI.Button>();
+                SaveSystem.Data.screenShakeEnabled = true;
+                shakeBtn.onClick.Invoke();
+                Assert.IsFalse(SaveSystem.Data.screenShakeEnabled, "Clicking ScreenShakeBtn must toggle screenShakeEnabled to false.");
+                gm.CameraController.Shake(0.4f, 0.25f);
+                Assert.IsFalse(gm.CameraController.IsShaking, "Camera shake must be blocked when screenShakeEnabled is false.");
+
+                shakeBtn.onClick.Invoke();
+                Assert.IsTrue(SaveSystem.Data.screenShakeEnabled, "Clicking ScreenShakeBtn again must re-enable screenShakeEnabled.");
+                gm.CameraController.Shake(0.4f, 0.25f);
+                Assert.IsTrue(gm.CameraController.IsShaking, "Camera shake must fire when screenShakeEnabled is true.");
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+
+                // 3. Start run & verify HUD live updates
+                gm.StartNewRun();
+                yield return null;
+                Assert.IsTrue(FindUi("GameplayHudPanel").gameObject.activeSelf);
+                Assert.IsFalse(hudBuffPill.activeSelf, "Buff pill must stay hidden when no buffs are active.");
+
+                gm.AddRunCoins(19);
+                gm.ApplyPickup(PickupType.DamageBoost);
+                yield return null;
+                Assert.AreEqual("19", FindUi("HudCoinsText").GetComponent<TMPro.TMP_Text>().text);
+                Assert.IsTrue(hudBuffPill.activeSelf, "Buff pill must show when DamageBoost is active.");
+
+                // 4. Pause -> Settings -> Back returns cleanly to PausePanel (still paused, timeScale=0)
+                gm.TogglePause();
+                yield return null;
+                Assert.AreEqual(GameState.Paused, gm.CurrentState);
+                Assert.AreEqual(0f, Time.timeScale, 0.001f);
+                Assert.IsTrue(pausePanel.activeSelf);
+
+                FindUi("PauseSettingsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.IsTrue(settingsPanel.activeSelf, "PauseSettingsButton must open SettingsPanel.");
+                Assert.IsFalse(pausePanel.activeSelf, "PausePanel should step aside while SettingsPanel is active.");
+                Assert.AreEqual(GameState.Paused, gm.CurrentState, "Opening Settings from Pause must remain Paused.");
+                Assert.AreEqual(0f, Time.timeScale, 0.001f, "Time.timeScale must remain 0 in Pause Settings.");
+
+                Assert.IsTrue(ui.TryCloseActiveSubPanel(), "Closing Pause Settings via Back must succeed.");
+                yield return null;
+                Assert.IsFalse(settingsPanel.activeSelf);
+                Assert.IsTrue(pausePanel.activeSelf, "Closing Settings opened from Pause must return directly to PausePanel.");
+                Assert.AreEqual(GameState.Paused, gm.CurrentState);
+
+                // 5. Pause -> Restart Confirmation (Cancel stays paused; Confirm restarts run cleanly)
+                FindUi("RestartButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.IsTrue(confirmPanel.activeSelf, "RestartButton must open ConfirmRestartPanel.");
+                Assert.IsTrue(ui.IsConfirmRestartOpen);
+
+                FindUi("ConfirmCancelButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.IsFalse(confirmPanel.activeSelf);
+                Assert.IsTrue(pausePanel.activeSelf, "Cancel must return to PausePanel without restarting.");
+                Assert.AreEqual(GameState.Paused, gm.CurrentState);
+                Assert.AreEqual(19, gm.RunCoins, "Cancel must preserve active run coins.");
+
+                FindUi("RestartButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                FindUi("ConfirmRestartButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual(GameState.Playing, gm.CurrentState, "Confirming restart must begin a fresh run.");
+                Assert.AreEqual(1f, Time.timeScale, 0.001f);
+                Assert.AreEqual(0, gm.CurrentDepth);
+                Assert.AreEqual(0, gm.RunCoins);
+
+                // 6. Real non-placeholder Game Over stats verification
+                gm.PlayerCombat.SetFiringEnabled(false);
+                gm.Player.transform.position = new Vector3(0f, -25f, 0f);
+                yield return null; // lets GameManager.Update record real depth >= 100 m
+                int baseEnemies = gm.EnemiesDefeated;
+                int baseStomps = gm.StompsPerformed;
+                gm.RecordEnemyDefeated(EnemyType.Slime, true, 5);
+                gm.RecordEnemyDefeated(EnemyType.Bat, false, 3);
+                gm.RecordEnemyDefeated(EnemyType.Drone, true, 4);
+
+                int expectedDepth = gm.CurrentDepth;
+                int expectedCoins = gm.RunCoins;
+                int expectedEnemies = gm.EnemiesDefeated;
+                int expectedStomps = gm.StompsPerformed;
+                Assert.GreaterOrEqual(expectedDepth, 95);
+                Assert.AreEqual(baseEnemies + 3, expectedEnemies);
+                Assert.AreEqual(baseStomps + 2, expectedStomps);
+
+                gm.PlayerHealth.TakeDamage(10, true);
+                gm.PlayerHealth.TakeDamage(10, true);
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.IsTrue(gameOverPanel.activeSelf);
+
+                // Wait for 0.58s unscaled count-up animation to finish
+                float waited = 0f;
+                while (waited < 0.72f)
+                {
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual($"{expectedDepth} m", FindUi("RowDepth").Find("Value").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual($"{SaveSystem.Data.bestDepth} m", FindUi("RowBest").Find("Value").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual(expectedCoins.ToString(), FindUi("GoCoinsVal").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual(expectedEnemies.ToString(), FindUi("RowEnemies").Find("Value").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual(expectedStomps.ToString(), FindUi("RowStomps").Find("Value").GetComponent<TMPro.TMP_Text>().text);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(FindUi("RowBiome").Find("Value").GetComponent<TMPro.TMP_Text>().text));
+
+                // 7. Return cleanly to Main Menu
+                FindUi("GoMenuButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual(GameState.MainMenu, gm.CurrentState);
+                Assert.IsTrue(mainMenu.activeSelf);
+            }
+            finally
+            {
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                if (gm != null) gm.EnterMainMenu();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProgressionSystems_UpgradesWeaponMasteryLaserFireRateCosmeticsPerksAndAchievements()
+        {
+            var gm = GameManager.Instance;
+            var prog = ProgressionService.Instance;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(prog, "ProgressionService.Instance must exist in scene.");
+            Assert.IsNotNull(prog.Catalog, "ProgressionService.Catalog must be wired.");
+            Assert.IsNotNull(ui);
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            try
+            {
+                // Start from a clean fresh v4 save
+                var fresh = new HellFallSaveData { tutorialSeen = true };
+                SaveSystem.Save(fresh);
+                SaveSystem.Load();
+                gm.EnterMainMenu();
+                yield return null;
+
+                // 1. Purchase validation: insufficient coins rejected
+                Assert.AreEqual(PurchaseResult.InsufficientCoins, prog.TryPurchaseUpgrade(UpgradeType.MaxHealth));
+
+                // Mid-run purchase strictly blocked
+                SaveSystem.Data.totalCoins = 15000;
+                gm.StartNewRun();
+                yield return null;
+                float baseSpeed = gm.Player.EffectiveHorizontalSpeed;
+                float baseStompCd = gm.Player.StompCooldownDuration;
+                float baseMagnet = gm.GetCoinMagnetRadius();
+                float basePullSpd = gm.GetCoinPullSpeed();
+                gm.PlayerCombat.WeaponSystem.EquipWeapon(gm.GetWeaponConfig(WeaponType.Laser), 0);
+                gm.PlayerCombat.SetFiringEnabled(true);
+                yield return null;
+                float baseLaserDps = gm.PlayerCombat.WeaponSystem.LastComputedLaserDps;
+
+                Assert.AreEqual(PurchaseResult.NotAllowedDuringRun, prog.TryPurchaseUpgrade(UpgradeType.MaxHealth));
+                Assert.AreEqual(PurchaseResult.NotAllowedDuringRun, prog.TryUnlockOrEquipWeapon(WeaponType.SpreadGun));
+
+                // 2. Achievement-locked upgrades blocked until their achievements are unlocked!
+                gm.EnterMainMenu();
+                yield return null;
+                Assert.IsFalse(prog.IsUpgradeUnlocked(UpgradeType.FireRate, SaveSystem.Data));
+                Assert.IsFalse(prog.IsUpgradeUnlocked(UpgradeType.StompPower, SaveSystem.Data));
+                Assert.IsFalse(prog.IsUpgradeUnlocked(UpgradeType.StompRecharge, SaveSystem.Data));
+                Assert.IsFalse(prog.IsUpgradeUnlocked(UpgradeType.CoinFortune, SaveSystem.Data));
+                Assert.AreEqual(PurchaseResult.MilestoneLocked, prog.TryPurchaseUpgrade(UpgradeType.FireRate));
+                Assert.AreEqual(PurchaseResult.MilestoneLocked, prog.TryPurchaseUpgrade(UpgradeType.StompPower));
+                Assert.AreEqual(PurchaseResult.MilestoneLocked, prog.TryPurchaseUpgrade(UpgradeType.StompRecharge));
+                Assert.AreEqual(PurchaseResult.MilestoneLocked, prog.TryPurchaseUpgrade(UpgradeType.CoinFortune));
+
+                // Unlocking required achievements opens those upgrades for purchase
+                SaveSystem.Data.UnlockAchievement("SLAYER_10");
+                SaveSystem.Data.UnlockAchievement("STOMPER_5");
+                SaveSystem.Data.UnlockAchievement("STOMP_CHAIN_3");
+                SaveSystem.Data.UnlockAchievement("DEPTH_500");
+                Assert.IsTrue(prog.IsUpgradeUnlocked(UpgradeType.FireRate, SaveSystem.Data));
+                Assert.IsTrue(prog.IsUpgradeUnlocked(UpgradeType.StompPower, SaveSystem.Data));
+                Assert.IsTrue(prog.IsUpgradeUnlocked(UpgradeType.StompRecharge, SaveSystem.Data));
+                Assert.IsTrue(prog.IsUpgradeUnlocked(UpgradeType.CoinFortune, SaveSystem.Data));
+
+                int coinsBefore = SaveSystem.Data.totalCoins;
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.MovementAgility));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.MovementAgility));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.StompRecharge));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.StompRecharge));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.CoinMagnet));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.CoinMagnet));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.FireRate));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.FireRate));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.FireRate));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryPurchaseUpgrade(UpgradeType.CoinFortune));
+                Assert.Less(SaveSystem.Data.totalCoins, coinsBefore, "Upgrades must deduct exact coin cost.");
+                Assert.Greater(SaveSystem.Data.totalCoinsSpent, 0, "totalCoinsSpent telemetry must increment.");
+
+                // Start run and verify every upgraded stat is live (including Laser + FireRate DPS fix!)
+                gm.StartNewRun();
+                yield return null;
+                Assert.Greater(gm.Player.EffectiveHorizontalSpeed, baseSpeed + 0.5f, "MovementAgility must increase effective speed.");
+                Assert.Less(gm.Player.StompCooldownDuration, baseStompCd - 0.15f, "StompRecharge must reduce stomp cooldown.");
+                Assert.Greater(gm.GetCoinMagnetRadius(), baseMagnet + 0.7f, "CoinMagnet must expand pickup radius.");
+                Assert.Greater(gm.GetCoinPullSpeed(), basePullSpd + 2.0f, "CoinMagnet must increase coin pull speed.");
+
+                gm.PlayerCombat.WeaponSystem.EquipWeapon(gm.GetWeaponConfig(WeaponType.Laser), 0);
+                gm.PlayerCombat.SetFiringEnabled(true);
+                yield return null;
+                Assert.Greater(gm.PlayerCombat.WeaponSystem.LastComputedLaserDps, baseLaserDps * 1.12f,
+                    "FireRate upgrade MUST scale Laser beam DPS (fixed dead-stat bug).");
+
+                // 3. Hybrid weapon unlock pricing (slowed economy) + Lv 1..5 Mastery + auto-unlock Lv 5 Cosmetic Variant
+                gm.EnterMainMenu();
+                yield return null;
+                SaveSystem.Data.bestDepth = 50;
+                Assert.AreEqual(225, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Early buy before 150m must be 225 G.");
+                SaveSystem.Data.bestDepth = 200;
+                Assert.AreEqual(150, prog.GetWeaponUnlockCost(WeaponType.SpreadGun, SaveSystem.Data), "Milestone unlock at >= 150m must be 150 G.");
+
+                Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipWeapon(WeaponType.SpreadGun));
+                for (int step = 0; step < 4; step++)
+                    Assert.AreEqual(PurchaseResult.Success, prog.TryUpgradeWeapon(WeaponType.SpreadGun), $"SpreadGun mastery step {step} must succeed.");
+                Assert.AreEqual(PurchaseResult.MaxLevelReached, prog.TryUpgradeWeapon(WeaponType.SpreadGun), "Step 5 must reject as MaxLevelReached.");
+                Assert.IsTrue(SaveSystem.Data.IsCosmeticUnlocked("WVAR_SPREAD_SOLAR"), "Maxing SpreadGun to Lv 5 must auto-unlock Solar Gold style.");
+
+                // 4. Strict Cosmetic vs Gameplay separation: equipping Skin + Trail + Weapon Variant changes ZERO combat stats
+                var modsBeforeCosmetics = prog.RebuildRunModifiers(WeaponType.SpreadGun, SaveSystem.Data);
+                SaveSystem.Data.bestDepth = 2000;
+                SaveSystem.Data.bestStompCombo = 5;
+                Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipCosmetic("SKIN_VANGUARD"));
+                Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipCosmetic("TRAIL_CRIMSON"));
+                prog.ToggleWeaponVariant(WeaponType.SpreadGun);
+                Assert.AreEqual("WVAR_SPREAD_SOLAR", SaveSystem.Data.GetEquippedWeaponVariant(WeaponType.SpreadGun));
+
+                var modsAfterCosmetics = prog.RebuildRunModifiers(WeaponType.SpreadGun, SaveSystem.Data);
+                Assert.AreEqual(modsBeforeCosmetics.BonusMaxHealth, modsAfterCosmetics.BonusMaxHealth);
+                Assert.AreEqual(modsBeforeCosmetics.GlobalDamageBonus, modsAfterCosmetics.GlobalDamageBonus, 0.0001f);
+                Assert.AreEqual(modsBeforeCosmetics.GlobalFireRateBonus, modsAfterCosmetics.GlobalFireRateBonus, 0.0001f);
+                Assert.AreEqual(modsBeforeCosmetics.MoveSpeedMultiplier, modsAfterCosmetics.MoveSpeedMultiplier, 0.0001f);
+                Assert.AreEqual(modsBeforeCosmetics.WeaponDamageBonus, modsAfterCosmetics.WeaponDamageBonus, 0.0001f);
+                Assert.AreEqual(modsBeforeCosmetics.WeaponExtraProjectiles, modsAfterCosmetics.WeaponExtraProjectiles);
+                Assert.AreEqual(modsBeforeCosmetics.CoinYieldMultiplier, modsAfterCosmetics.CoinYieldMultiplier, 0.0001f);
+                Assert.AreNotEqual(modsBeforeCosmetics.TrailColor, modsAfterCosmetics.TrailColor, "Cosmetic trail tint must update visually.");
+
+                // 5. 1-Slot Starting Perks + Second Wind live rescue test
+                Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipPerk("PERK_AEGIS_BUBBLE"));
+                Assert.AreEqual("PERK_AEGIS_BUBBLE", SaveSystem.Data.equippedPerkId);
+                Assert.AreEqual(PurchaseResult.Success, prog.TryUnlockOrEquipPerk("PERK_SECOND_WIND"));
+                Assert.AreEqual("PERK_SECOND_WIND", SaveSystem.Data.equippedPerkId, "Only 1 Starting Perk can be equipped at once.");
+
+                gm.StartNewRun();
+                yield return null;
+                Assert.IsFalse(gm.PlayerHealth.HasShield, "Aegis Bubble must NOT be active when Second Wind is equipped.");
+                Assert.IsTrue(gm.PlayerHealth.HasSecondWindReady, "Second Wind must be armed at run start.");
+
+                // First lethal hit rescues player at 1 HP with i-frames
+                gm.PlayerHealth.TakeDamage(99, true);
+                Assert.AreEqual(GameState.Playing, gm.CurrentState, "Second Wind must rescue player from first lethal hit.");
+                Assert.AreEqual(1, gm.PlayerHealth.CurrentHealth, "Second Wind must leave player at 1 HP.");
+                Assert.IsFalse(gm.PlayerHealth.HasSecondWindReady, "Second Wind must be consumed after triggering once.");
+
+                // Second lethal hit triggers real Game Over
+                gm.PlayerHealth.TakeDamage(99, true);
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState, "Second lethal hit must kill player normally.");
+
+                // 6. Achievement evaluation + zero double-awarding on repeat runs
+                gm.EnterMainMenu();
+                yield return null;
+                var telemetry = new RunTelemetry { FinalDepth = 350, EnemiesDefeated = 12, StompsPerformed = 6, PeakStompCombo = 4, MaxNoHitDepth = 320 };
+                int bonus1 = prog.EvaluateRunAchievements(telemetry, SaveSystem.Data, out var unlocked1);
+                Assert.Greater(bonus1, 0, "Qualifying achievements must award coin rewards.");
+                Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("DEPTH_100"));
+                Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("STOMP_CHAIN_3"));
+                Assert.IsTrue(SaveSystem.Data.unlockedAchievements.Contains("NO_HIT_300"));
+                Assert.IsTrue(SaveSystem.Data.IsCosmeticUnlocked("SKIN_DIVER"), "DEPTH_100 must auto-grant SKIN_DIVER.");
+                Assert.Greater(unlocked1.Length, 0);
+
+                int bonus2 = prog.EvaluateRunAchievements(telemetry, SaveSystem.Data, out var unlocked2);
+                Assert.AreEqual(0, bonus2, "Already-unlocked achievements must NEVER double-award coins.");
+                Assert.AreEqual(0, unlocked2.Length);
+
+                // 7. New Progression UI panel & tab navigation smoke test
+                var canvasRoot = GameObject.Find("Canvas").transform;
+                Transform FindUi(string n)
+                {
+                    foreach (var t in canvasRoot.GetComponentsInChildren<Transform>(true))
+                        if (t.name == n) return t;
+                    return null;
+                }
+
+                FindUi("LoadoutButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(FindUi("LoadoutPanel").gameObject.activeSelf);
+                Assert.AreEqual(0, ui.ActiveLoadoutTab);
+                FindUi("LoadoutTabTrails").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.AreEqual(1, ui.ActiveLoadoutTab);
+                FindUi("LoadoutTabPerks").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.AreEqual(2, ui.ActiveLoadoutTab);
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+
+                FindUi("StatsButton").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.IsTrue(FindUi("StatsPanel").gameObject.activeSelf);
+                Assert.AreEqual(0, ui.ActiveStatsTab);
+                FindUi("StatsTabAchievements").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                Assert.AreEqual(1, ui.ActiveStatsTab);
+                Assert.IsTrue(ui.TryCloseActiveSubPanel());
+            }
+            finally
+            {
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                if (gm != null) gm.EnterMainMenu();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProceduralGeneration_MirrorsSegmentsAndSpreadsFallingRocksAndWallHazardsAcrossBothSides()
+        {
+            var gm = GameManager.Instance;
+            Assert.IsNotNull(gm);
+            gm.StartNewRun();
+            yield return null;
+
+            var procGen = gm.LevelGenerator;
+            var segMgr = Object.FindAnyObjectByType<LevelSegmentManager>();
+            Assert.IsNotNull(procGen);
+            Assert.IsNotNull(segMgr);
+            procGen.enabled = false;
+
+            try
+            {
+                // Locate representative segments directly from ProceduralGenerationManager.SegmentLibrary (device-safe, no UnityEditor dependency)
+                LevelSegmentConfig FindSeg(string id)
+                {
+                    if (procGen.SegmentLibrary == null) return null;
+                    foreach (var s in procGen.SegmentLibrary)
+                        if (s != null && s.segmentId == id) return s;
+                    return null;
+                }
+                var seg03 = FindSeg("SEG_03_Easy_Crumble");
+                var seg05 = FindSeg("SEG_05_Mod_MovingSpinner");
+                var seg06 = FindSeg("SEG_06_Mod_LaserGate");
+                var seg02 = FindSeg("SEG_02_Easy_TwinLedges");
+                Assert.IsNotNull(seg03);
+                Assert.IsNotNull(seg05);
+                Assert.IsNotNull(seg06);
+                Assert.IsNotNull(seg02);
+
+                var band = DifficultyManager.EvaluateDifficulty(null, 600);
+                var biomeCfg = gm.GetBiomeConfig(BiomeType.ForgottenCaverns);
+
+                // 1. Standalone FallingRock must appear across Left, Center, AND Right lanes (never right-side only!)
+                int leftRocks = 0, centerRocks = 0, rightRocks = 0;
+                for (int i = 0; i < 18; i++)
+                {
+                    segMgr.ClearAll();
+                    PoolManager.Instance.ReturnAllActive();
+                    segMgr.SpawnSegment(seg03, -200f, BiomeType.ForgottenCaverns, biomeCfg, band, (i & 1) == 1);
+                    foreach (var hz in Object.FindObjectsByType<HazardController>())
+                    {
+                        if (!hz.gameObject.activeInHierarchy || hz.Type != HazardType.FallingRock) continue;
+                        float x = hz.transform.position.x;
+                        if (x < -1.0f) leftRocks++;
+                        else if (x > 1.0f) rightRocks++;
+                        else centerRocks++;
+                    }
+                }
+                Assert.Greater(leftRocks, 0, "FallingRock must spawn on the left side of the screen.");
+                Assert.Greater(centerRocks, 0, "FallingRock must spawn in the center lane.");
+                Assert.Greater(rightRocks, 0, "FallingRock must spawn on the right side of the screen.");
+
+                // 2. SpikesSide must mirror onto BOTH left and right walls with inverted flipX
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                segMgr.SpawnSegment(seg05, -200f, BiomeType.ForgottenCaverns, biomeCfg, band, false);
+                HazardController leftSideSpike = null;
+                foreach (var hz in Object.FindObjectsByType<HazardController>())
+                    if (hz.gameObject.activeInHierarchy && hz.Type == HazardType.SpikesSide) leftSideSpike = hz;
+                Assert.IsNotNull(leftSideSpike);
+                Assert.Less(leftSideSpike.transform.position.x, -3.0f);
+                Assert.IsFalse(leftSideSpike.GetComponent<SpriteRenderer>().flipX);
+
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                segMgr.SpawnSegment(seg05, -200f, BiomeType.ForgottenCaverns, biomeCfg, band, true);
+                HazardController rightSideSpike = null;
+                foreach (var hz in Object.FindObjectsByType<HazardController>())
+                    if (hz.gameObject.activeInHierarchy && hz.Type == HazardType.SpikesSide) rightSideSpike = hz;
+                Assert.IsNotNull(rightSideSpike);
+                Assert.Greater(rightSideSpike.transform.position.x, 3.0f, "Mirrored SpikesSide must mount on the right wall.");
+                Assert.IsTrue(rightSideSpike.GetComponent<SpriteRenderer>().flipX, "Mirrored SpikesSide must flip sprite inward.");
+
+                // 3. PeriodicLaser must mount on BOTH left and right walls and fire inward across the shaft
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                segMgr.SpawnSegment(seg06, -200f, BiomeType.ForgottenCaverns, biomeCfg, band, true);
+                HazardController rightLaser = null;
+                foreach (var hz in Object.FindObjectsByType<HazardController>())
+                    if (hz.gameObject.activeInHierarchy && hz.Type == HazardType.PeriodicLaser) rightLaser = hz;
+                Assert.IsNotNull(rightLaser);
+                Assert.Greater(rightLaser.transform.position.x, 3.0f, "Mirrored PeriodicLaser must mount on the right wall.");
+                Assert.IsTrue(rightLaser.GetComponent<SpriteRenderer>().flipX);
+                Assert.Less(rightLaser.GetComponent<BoxCollider2D>().offset.x, -1.0f, "Right-wall PeriodicLaser beam must point leftward into the shaft.");
+
+                // 4. SpikesUp mirrors together with platforms onto the right side
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                segMgr.SpawnSegment(seg02, -200f, BiomeType.ForgottenCaverns, biomeCfg, band, true);
+                HazardController mirroredSpikesUp = null;
+                foreach (var hz in Object.FindObjectsByType<HazardController>())
+                    if (hz.gameObject.activeInHierarchy && hz.Type == HazardType.SpikesUp) mirroredSpikesUp = hz;
+                Assert.IsNotNull(mirroredSpikesUp);
+                Assert.Greater(mirroredSpikesUp.transform.position.x, 2.0f, "Mirrored SpikesUp must shift to the right platform.");
+
+                // 5. ProceduralGenerationManager balances both mirrored and unmirrored segments with anti-streak cap <= 2
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                int mirroredCount = 0, unmirroredCount = 0;
+                for (int i = 0; i < 30; i++)
+                {
+                    procGen.SpawnNextSegment(false);
+                    if (procGen.LastSpawnedMirrored) mirroredCount++;
+                    else unmirroredCount++;
+                    Assert.LessOrEqual(procGen.CurrentMirrorStreak, 2, "Generator must prevent > 2 consecutive same-orientation segments.");
+                    segMgr.ClearAll();
+                    PoolManager.Instance.ReturnAllActive();
+                }
+                Assert.Greater(mirroredCount, 5, "Procedural generator must regularly spawn mirrored segments.");
+                Assert.Greater(unmirroredCount, 5, "Procedural generator must regularly spawn unmirrored segments.");
+            }
+            finally
+            {
+                segMgr.ClearAll();
+                PoolManager.Instance.ReturnAllActive();
+                procGen.enabled = true;
+                gm.EnterMainMenu();
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AvatarCollection_AchievementsProgressUnlockToastEquipPersistenceGameplayAndFallback()
+        {
+            var gm = GameManager.Instance;
+            var prog = ProgressionService.Instance;
+            var ui = Object.FindAnyObjectByType<UIManager>();
+            Assert.IsNotNull(gm);
+            Assert.IsNotNull(prog);
+            Assert.IsNotNull(prog.Catalog);
+            Assert.IsNotNull(ui);
+
+            string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
+            int avatarUnlockEvents = 0;
+            string lastUnlockedAvatarId = null;
+            void OnAvatarUnlocked(PlayerAvatarConfig av, AchievementConfig _)
+            {
+                avatarUnlockEvents++;
+                lastUnlockedAvatarId = av != null ? av.id : null;
+            }
+            GameEvents.OnAvatarUnlocked += OnAvatarUnlocked;
+
+            try
+            {
+                // 1. Default avatar availability & locked state on clean fresh save
+                var fresh = new HellFallSaveData { tutorialSeen = true };
+                SaveSystem.Save(fresh);
+                SaveSystem.Load();
+                gm.EnterMainMenu();
+                yield return null;
+
+                Assert.IsTrue(prog.IsAvatarUnlocked(HellFallSaveData.DefaultAvatarId));
+                Assert.AreEqual(HellFallSaveData.DefaultAvatarId, SaveSystem.Data.equippedAvatarId);
+                Assert.AreEqual(1, prog.GetUnlockedAvatarCount());
+                Assert.IsFalse(prog.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"));
+                Assert.IsFalse(prog.IsAvatarUnlocked("AVATAR_BONE_HUNTER"));
+                Assert.AreEqual(PurchaseResult.MilestoneLocked, prog.TryEquipAvatar("AVATAR_SHADOW_DIVER"));
+
+                // 2. Locked avatar UI presentation & progress tracking inside Avatar Collection
+                var canvasRoot = GameObject.Find("Canvas").transform;
+                Transform FindUi(string n)
+                {
+                    foreach (var t in canvasRoot.GetComponentsInChildren<Transform>(true))
+                        if (t.name == n) return t;
+                    return null;
+                }
+
+                SaveSystem.Data.bestDepth = 250;
+                SaveSystem.Data.totalEnemiesDefeated = 45;
+                SaveSystem.Data.totalCoinsEarned = 320;
+                SaveSystem.Data.totalRuns = 9;
+                SaveSystem.Save(SaveSystem.Data);
+
+                ui.OpenLoadoutTab(0);
+                yield return null;
+                Assert.IsTrue(FindUi("LoadoutPanel").gameObject.activeSelf);
+
+                var explorerRow = FindUi("LoadoutAvatar_AVATAR_EXPLORER");
+                var shadowRow = FindUi("LoadoutAvatar_AVATAR_SHADOW_DIVER");
+                var boneRow = FindUi("LoadoutAvatar_AVATAR_BONE_HUNTER");
+                var abyssRow = FindUi("LoadoutAvatar_AVATAR_ABYSS_WALKER");
+                Assert.IsNotNull(explorerRow);
+                Assert.IsNotNull(shadowRow);
+                Assert.IsNotNull(boneRow);
+                Assert.IsNotNull(abyssRow);
+
+                Assert.IsFalse(explorerRow.Find("PortraitBorder/LockOverlay").gameObject.activeSelf, "Default Explorer must not show lock icon.");
+                Assert.AreEqual("EQUIPPED", explorerRow.Find("ActionBtn/Label").GetComponent<TMPro.TMP_Text>().text);
+                Assert.IsTrue(shadowRow.Find("PortraitBorder/LockOverlay").gameObject.activeSelf, "Locked avatar must display lock icon.");
+                Assert.Less(shadowRow.Find("PortraitBorder/PortraitInner/Portrait").GetComponent<UnityEngine.UI.Image>().color.r, 0.4f,
+                    "Locked avatar portrait must appear visually darkened.");
+                Assert.IsFalse(shadowRow.Find("ActionBtn").GetComponent<UnityEngine.UI.Button>().interactable, "Locked avatar button must not be selectable.");
+                Assert.AreEqual("250/500", shadowRow.Find("ProgressText").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual("45/100", boneRow.Find("ProgressText").GetComponent<TMPro.TMP_Text>().text);
+                Assert.AreEqual("9/25", abyssRow.Find("ProgressText").GetComponent<TMPro.TMP_Text>().text);
+                ui.CloseSubPanels();
+
+                // 3. Achievement unlock at exact thresholds + live mid-run unlock + immediate save + NO repeat notifications
+                // 3a. Live mid-run unlock when reaching 500m (Shadow Diver) & 100 lifetime enemies (Bone Hunter) & 1,000 coins (Treasure Seeker)
+                SaveSystem.Data.totalEnemiesDefeated = 99;
+                SaveSystem.Data.totalCoinsEarned = 998;
+                SaveSystem.Save(SaveSystem.Data);
+                gm.StartNewRun();
+                yield return null;
+
+                // Simulate descending to 500m (125 units * 4 m/unit), killing 1 enemy (+3 coins)
+                gm.Player.transform.position = new Vector3(0f, -126f, 0f);
+                gm.Player.Body.position = new Vector2(0f, -126f);
+                yield return null; // GameManager.Update tracks depth >= 500 -> live unlock DEPTH_500 -> AVATAR_SHADOW_DIVER
+                Assert.IsTrue(SaveSystem.Data.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"), "Reaching 500m live must immediately unlock Shadow Diver.");
+
+                gm.RecordEnemyDefeated(EnemyType.Slime, false, 3);
+                yield return null;
+                Assert.IsTrue(SaveSystem.Data.IsAvatarUnlocked("AVATAR_BONE_HUNTER"), "100th lifetime enemy must immediately unlock Bone Hunter.");
+                Assert.IsTrue(SaveSystem.Data.IsAvatarUnlocked("AVATAR_TREASURE_SEEKER"), "1,000th lifetime coin must immediately unlock Treasure Seeker.");
+                Assert.GreaterOrEqual(avatarUnlockEvents, 3, "Each newly unlocked avatar must fire OnAvatarUnlocked.");
+
+                // 3b. TotalRuns = 25 unlocks Abyss Walker on run completion
+                SaveSystem.Data.totalRuns = 24;
+                gm.PlayerHealth.TakeDamage(99, true);
+                gm.PlayerHealth.TakeDamage(99, true);
+                yield return null;
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.AreEqual(25, SaveSystem.Data.totalRuns);
+                Assert.IsTrue(SaveSystem.Data.IsAvatarUnlocked("AVATAR_ABYSS_WALKER"), "Completing 25th run must unlock Abyss Walker.");
+
+                int eventsAfterAllUnlocks = avatarUnlockEvents;
+                // Re-evaluating the exact same completed achievements must NEVER re-trigger unlock notifications or double-award coins
+                var repeatTel = new RunTelemetry { FinalDepth = 600, EnemiesDefeated = 1, CoinsCollected = 50 };
+                int repeatCoins = prog.EvaluateRunAchievements(repeatTel, SaveSystem.Data, out var repeatTitles);
+                Assert.AreEqual(0, repeatCoins, "Already completed achievements must never double-award coins.");
+                Assert.AreEqual(0, repeatTitles.Length);
+                Assert.AreEqual(eventsAfterAllUnlocks, avatarUnlockEvents, "Already unlocked avatars must never trigger repeat notifications.");
+
+                // 4. Avatar selection, UI switching, and persistence across close & reload
+                gm.EnterMainMenu();
+                yield return null;
+                ui.OpenLoadoutTab(0);
+                yield return null;
+                Assert.IsFalse(boneRow.Find("PortraitBorder/LockOverlay").gameObject.activeSelf, "Unlocked Bone Hunter must clear lock overlay.");
+                Assert.AreEqual("SELECT", boneRow.Find("ActionBtn/Label").GetComponent<TMPro.TMP_Text>().text);
+                boneRow.Find("ActionBtn").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                yield return null;
+                Assert.AreEqual("AVATAR_BONE_HUNTER", SaveSystem.Data.equippedAvatarId);
+                Assert.AreEqual("EQUIPPED", boneRow.Find("ActionBtn/Label").GetComponent<TMPro.TMP_Text>().text);
+                ui.CloseSubPanels();
+
+                // Simulate closing & reopening the game by resetting in-memory cache and reloading JSON from disk
+                SaveSystem.ResetCache();
+                var reloaded = SaveSystem.Load();
+                Assert.AreEqual("AVATAR_BONE_HUNTER", reloaded.equippedAvatarId, "Selected avatar must persist across sessions.");
+                Assert.IsTrue(reloaded.IsAvatarUnlocked("AVATAR_SHADOW_DIVER"));
+                Assert.IsTrue(reloaded.IsAvatarUnlocked("AVATAR_BONE_HUNTER"));
+                Assert.IsTrue(reloaded.IsAvatarUnlocked("AVATAR_TREASURE_SEEKER"));
+                Assert.IsTrue(reloaded.IsAvatarUnlocked("AVATAR_ABYSS_WALKER"));
+
+                // 5. Cosmetic-only guarantee: equipping different avatars changes ZERO gameplay stats or collider bounds
+                var modsBone = prog.RebuildRunModifiers(WeaponType.BasicBlaster, reloaded);
+                gm.TryEquipAvatar(HellFallSaveData.DefaultAvatarId);
+                var modsExplorer = prog.RebuildRunModifiers(WeaponType.BasicBlaster, SaveSystem.Data);
+                Assert.AreEqual(modsExplorer.BonusMaxHealth, modsBone.BonusMaxHealth);
+                Assert.AreEqual(modsExplorer.GlobalDamageBonus, modsBone.GlobalDamageBonus, 0.0001f);
+                Assert.AreEqual(modsExplorer.GlobalFireRateBonus, modsBone.GlobalFireRateBonus, 0.0001f);
+                Assert.AreEqual(modsExplorer.MoveSpeedMultiplier, modsBone.MoveSpeedMultiplier, 0.0001f);
+                Assert.AreEqual(modsExplorer.StompDamage, modsBone.StompDamage);
+                Assert.AreEqual(modsExplorer.StompCooldown, modsBone.StompCooldown, 0.0001f);
+                Assert.AreEqual(modsExplorer.CoinMagnetRadius, modsBone.CoinMagnetRadius, 0.0001f);
+                Assert.AreEqual(modsExplorer.CoinYieldMultiplier, modsBone.CoinYieldMultiplier, 0.0001f);
+
+                var col = gm.Player.GetComponent<BoxCollider2D>();
+                Vector2 explorerColSize = col.size;
+                Vector2 explorerColOff = col.offset;
+
+                // 6. Gameplay appearance & compatibility across falling, shooting, stomping, damage & death
+                gm.TryEquipAvatar("AVATAR_BONE_HUNTER");
+                gm.StartNewRun();
+                yield return null;
+
+                var sr = gm.Player.GetComponentInChildren<SpriteRenderer>();
+                Assert.AreEqual("AVATAR_BONE_HUNTER", gm.Player.ActiveAvatar.id);
+                Assert.AreEqual(explorerColSize, col.size, "Avatar switch must never alter player collider size.");
+                Assert.AreEqual(explorerColOff, col.offset, "Avatar switch must never alter player collider offset.");
+                Assert.IsNotNull(sr.sprite);
+                Assert.IsTrue(sr.sprite.name.StartsWith("CHR_BoneHunter_"), $"Expected BoneHunter gameplay sprite, got {sr.sprite.name}");
+
+                // Stomp animation & mechanics
+                Assert.IsTrue(gm.Player.TryTriggerStomp());
+                yield return null;
+                Assert.IsTrue(sr.sprite.name.StartsWith("CHR_BoneHunter_Stomp"), $"Expected BoneHunter stomp sprite, got {sr.sprite.name}");
+
+                // Shoot animation notification
+                gm.Player.NotifyShotFired();
+                yield return null;
+
+                // Non-fatal damage & invulnerability
+                int hp0 = gm.PlayerHealth.CurrentHealth;
+                gm.PlayerHealth.TakeDamage(1, true);
+                yield return null;
+                Assert.AreEqual(hp0 - 1, gm.PlayerHealth.CurrentHealth);
+                Assert.IsTrue(sr.sprite.name.StartsWith("CHR_BoneHunter_Damage"), $"Expected BoneHunter damage sprite, got {sr.sprite.name}");
+
+                // Fatal death animation & clean GameOver
+                gm.PlayerHealth.TakeDamage(99, true);
+                yield return null;
+                Assert.AreEqual(GameState.GameOver, gm.CurrentState);
+                Assert.IsTrue(sr.sprite.name.StartsWith("CHR_BoneHunter_Death"), $"Expected BoneHunter death sprite, got {sr.sprite.name}");
+
+                // 7. Graceful missing-asset fallback during runtime
+                var missingAvatar = ScriptableObject.CreateInstance<PlayerAvatarConfig>();
+                missingAvatar.id = "AVATAR_MISSING";
+                missingAvatar.fallbackTint = Color.cyan;
+                try
+                {
+                    gm.EnterMainMenu();
+                    gm.StartNewRun();
+                    gm.Player.SetAvatar(missingAvatar);
+                    yield return null;
+                    Assert.IsNotNull(sr.sprite, "Missing avatar assets must fall back cleanly without null sprite.");
+                    Assert.IsTrue(sr.sprite.name.StartsWith("CHR_Player_"), $"Missing avatar must fall back to default player sprite, got {sr.sprite.name}");
+                }
+                finally
+                {
+                    Object.Destroy(missingAvatar);
+                }
+            }
+            finally
+            {
+                GameEvents.OnAvatarUnlocked -= OnAvatarUnlocked;
+                SaveSystem.Save(SaveSystem.FromJson(originalSaveJson));
+                SaveSystem.Load();
+                if (gm != null) gm.EnterMainMenu();
+            }
         }
     }
 }

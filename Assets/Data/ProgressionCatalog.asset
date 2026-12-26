@@ -1,0 +1,90 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b94ac3b959f5aec46ba4754ecceddba2, type: 3}
+  m_Name: ProgressionCatalog
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.ProgressionCatalog
+  upgrades:
+  - {fileID: 11400000, guid: 91c8386b8335db6428de6fe2b09e0eb3, type: 2}
+  - {fileID: 11400000, guid: 8da67982f393fba4d9d7b8bf50804a3f, type: 2}
+  - {fileID: 11400000, guid: 66e07e1f046f31f4fadbcc20fc12cf0c, type: 2}
+  - {fileID: 11400000, guid: 73d293cf9c6152d4d86c590553a10385, type: 2}
+  - {fileID: 11400000, guid: fba84bba00c280444a372b368015cded, type: 2}
+  - {fileID: 11400000, guid: 1dc0c8dc6e170ee42a52f07197050966, type: 2}
+  - {fileID: 11400000, guid: 72e3afeaa602571419d75ec1fe84630d, type: 2}
+  - {fileID: 11400000, guid: 486e3542f9d9865448fe148535a6aa28, type: 2}
+  - {fileID: 11400000, guid: 00b6e0b115a393347b58b2a5d4c09f5f, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: de953423b0f8d144bb743b06133b0412, type: 2}
+  - {fileID: 11400000, guid: fc7443035658c7249b65664ccdd6c441, type: 2}
+  - {fileID: 11400000, guid: db1ad4b6e4854694499646c8af1e8c5f, type: 2}
+  - {fileID: 11400000, guid: 7c6a6f3e195745c468922852e27ed94c, type: 2}
+  - {fileID: 11400000, guid: 530d11336ca3f7243bd680159feffa6b, type: 2}
+  weaponTracks:
+  - {fileID: 11400000, guid: da8226743847998479c4264ee127083c, type: 2}
+  - {fileID: 11400000, guid: bae4f380687a4ef4fbec6b46064e40ba, type: 2}
+  - {fileID: 11400000, guid: 743a78c35fc56d44db0c2fffdae86689, type: 2}
+  - {fileID: 11400000, guid: 397ad9d046a17824f9cb54022ba62a42, type: 2}
+  - {fileID: 11400000, guid: 01c9664c33da063468100e5ef127a86f, type: 2}
+  unlockables:
+  - {fileID: 11400000, guid: 963730c1d03aac94e9003f4c283f62d2, type: 2}
+  - {fileID: 11400000, guid: 2b74ca2e0315afd45878a2e1e103bb86, type: 2}
+  - {fileID: 11400000, guid: 386e591e37537bb459e1821c711c80c3, type: 2}
+  - {fileID: 11400000, guid: 9e4341d54e3a96743919d2f92ba07ed7, type: 2}
+  - {fileID: 11400000, guid: 3913284f61242c84b8bd6f39ae1fa277, type: 2}
+  - {fileID: 11400000, guid: f1a07b35e0d97454f9788e6902da792f, type: 2}
+  - {fileID: 11400000, guid: 3afdff3aacb88fa4298f32cb087bb09d, type: 2}
+  - {fileID: 11400000, guid: 77c19f4d76454ff41864f6196ebbe438, type: 2}
+  - {fileID: 11400000, guid: bf23336075f2fca488075e9e9f55ac78, type: 2}
+  - {fileID: 11400000, guid: fe3135cfcd13aca45832383e025d8b56, type: 2}
+  - {fileID: 11400000, guid: 4bfe82a81ee075e43824db141471bd85, type: 2}
+  - {fileID: 11400000, guid: 1ff303816517782489b773539fecdacf, type: 2}
+  - {fileID: 11400000, guid: 7ce1454ac85a6a34c81e6596e4c691e8, type: 2}
+  - {fileID: 11400000, guid: c7c68a68e316b924bb9ad990fd0462fe, type: 2}
+  - {fileID: 11400000, guid: 0402b50cf251a8441b945ca805fb2592, type: 2}
+  - {fileID: 11400000, guid: f6fb6b1e5eaab4a46834456daac8b315, type: 2}
+  avatars:
+  - {fileID: 11400000, guid: 9eda99bae905d9e4a83df6922eb9979d, type: 2}
+  - {fileID: 11400000, guid: 4f09b00c103ec774ebec7063ea2bb60a, type: 2}
+  - {fileID: 11400000, guid: e377b3dcdc8303a40b3cff9ddbeaced0, type: 2}
+  - {fileID: 11400000, guid: b65d53a05c1565a489775984d16148cb, type: 2}
+  - {fileID: 11400000, guid: ab79d57f1a5d5dd439d27e6ee3804a6d, type: 2}
+  - {fileID: 11400000, guid: 76d09a47cdad69d4c8397d3fc605b5cb, type: 2}
+  - {fileID: 11400000, guid: 877929f4b0705754c91127d896ffdfcd, type: 2}
+  startingPerks:
+  - {fileID: 11400000, guid: 77a38a9f6c5090049a5c739984a84c62, type: 2}
+  - {fileID: 11400000, guid: 47b5906e03622544081b9bb035b2d8d3, type: 2}
+  - {fileID: 11400000, guid: 1c0a8b6242fb2dc4db27fdbee793bc20, type: 2}
+  - {fileID: 11400000, guid: eb04711e54ba17545b117e035c2ffa64, type: 2}
+  - {fileID: 11400000, guid: 0f53505207addc54796935b540943958, type: 2}
+  - {fileID: 11400000, guid: 79f301c3b9793684691526b0590cc52e, type: 2}
+  achievements:
+  - {fileID: 11400000, guid: 6484ec56b032a1446a6b7b39115eb45e, type: 2}
+  - {fileID: 11400000, guid: dd87c6a2e101a5d4db300e4f3afc6cf4, type: 2}
+  - {fileID: 11400000, guid: 55cf365c63a754042b3b1a10877dd90f, type: 2}
+  - {fileID: 11400000, guid: 7484962da89489b4aac495d82c817076, type: 2}
+  - {fileID: 11400000, guid: 37351618e8b1cdd40baea0c8dee07cf8, type: 2}
+  - {fileID: 11400000, guid: cdf5bf2395160c64390a302cd36a532a, type: 2}
+  - {fileID: 11400000, guid: 38e70aa7e27d9f9408abce8fa7ecab45, type: 2}
+  - {fileID: 11400000, guid: bf89399d466dd7440990b36ab78445c3, type: 2}
+  - {fileID: 11400000, guid: dacf5795cb66a694f96d6868f18d31bd, type: 2}
+  - {fileID: 11400000, guid: 7932fe22b1332314aa28e39b6b4f0ac0, type: 2}
+  - {fileID: 11400000, guid: 472c3408912285b479b210c3ced8f2e3, type: 2}
+  - {fileID: 11400000, guid: bae17d3a4dbec9b4e9a404ab2c944db5, type: 2}
+  - {fileID: 11400000, guid: 8946e214453bd0c47a15e2f71b99381b, type: 2}
+  - {fileID: 11400000, guid: 65c475c760f787f49a1c203f12761709, type: 2}
+  - {fileID: 11400000, guid: 04f09de1da4979b43beb9fcc2543aa66, type: 2}
+  - {fileID: 11400000, guid: f81b2277f59cec644b3f1099529ca2c5, type: 2}
+  - {fileID: 11400000, guid: 5079dce9947ad7d458d8b059063208d3, type: 2}
+  - {fileID: 11400000, guid: 9610c964883a2784da773310e5af85e2, type: 2}
+  - {fileID: 11400000, guid: a8692bdd0408c13408d04e8b947604eb, type: 2}
+  - {fileID: 11400000, guid: eca41fdc6456257469e93509b0272c54, type: 2}
+  - {fileID: 11400000, guid: b88fd711cf0cd1043a07ce7876cf1ecd, type: 2}

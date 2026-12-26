@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1f268ecb3f870b4380bdedc0ac926d2, type: 3}
+  m_Name: PERK_BOUNTY
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.StartingPerkConfig
+  id: PERK_BOUNTY
+  displayName: Bounty Hunter
+  description: +1 extra coin on Stomp kills
+  milestoneHint: 25 lifetime stomps
+  effectType: 3
+  coinCost: 260
+  unlockedByDefault: 0
+  requiredDepth: 0
+  requiredUnlockedWeapons: 0
+  requiredLifetimeEnemies: 0
+  requiredLifetimeStomps: 25

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_HELL_CONQUEROR
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_HELL_CONQUEROR
+  displayName: Hell Conqueror
+  tagline: Sovereign of the deep
+  unlockedByDefault: 0
+  requiredAchievementId: DEPTH_5000
+  unlockRequirementText: Reach 5,000 m depth
+  accentColor: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
+  fallbackTint: {r: 1, g: 0.82, b: 0.45, a: 1}
+  portrait: {fileID: 21300000, guid: 1773651a4bf5f6f4599efebe8877dacc, type: 3}
+  idle:
+  - {fileID: 7923339827979746025, guid: 449cf32253cb08b4aa11cd115e72ea04, type: 3}
+  - {fileID: -1315350746005005527, guid: 449cf32253cb08b4aa11cd115e72ea04, type: 3}
+  fall:
+  - {fileID: -2528396201065012641, guid: a994b207075f52f4697e436568527d15, type: 3}
+  - {fileID: -5662072522769873016, guid: a994b207075f52f4697e436568527d15, type: 3}
+  - {fileID: 1851370756304834744, guid: a994b207075f52f4697e436568527d15, type: 3}
+  move:
+  - {fileID: -1694054175260797346, guid: a03e0ebf8bda56240bd266a7df606f81, type: 3}
+  - {fileID: -4223795507789280700, guid: a03e0ebf8bda56240bd266a7df606f81, type: 3}
+  - {fileID: 683789837650734296, guid: a03e0ebf8bda56240bd266a7df606f81, type: 3}
+  - {fileID: -7269872251952152903, guid: a03e0ebf8bda56240bd266a7df606f81, type: 3}
+  shoot:
+  - {fileID: 7613538134362377077, guid: 62eb766f1019b104e96d20f567988af8, type: 3}
+  - {fileID: -6020763464809260756, guid: 62eb766f1019b104e96d20f567988af8, type: 3}
+  stomp:
+  - {fileID: -1986319687738409235, guid: 038f234d8e35ba240a6e6717f0c638dd, type: 3}
+  - {fileID: 8600173477896160422, guid: 038f234d8e35ba240a6e6717f0c638dd, type: 3}
+  damage:
+  - {fileID: -989934491154604015, guid: 358fd3fd5d4a7da4eb0f169bf76b73a8, type: 3}
+  - {fileID: -8058383502804064899, guid: 358fd3fd5d4a7da4eb0f169bf76b73a8, type: 3}
+  death:
+  - {fileID: 357313245037272884, guid: c9058bcf766bc604da81370c9523a349, type: 3}
+  - {fileID: 7722770341368360279, guid: c9058bcf766bc604da81370c9523a349, type: 3}
+  - {fileID: 1361035993412116165, guid: c9058bcf766bc604da81370c9523a349, type: 3}
+  - {fileID: -4879630918731984937, guid: c9058bcf766bc604da81370c9523a349, type: 3}
+  landing:
+  - {fileID: 4194355058976115283, guid: 032e4a29393ab3845b3fed03d354af91, type: 3}
+  - {fileID: -4235781847481299719, guid: 032e4a29393ab3845b3fed03d354af91, type: 3}
