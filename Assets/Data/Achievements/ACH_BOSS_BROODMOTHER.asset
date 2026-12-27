@@ -14,9 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: HellFall.Runtime::HellFall.AchievementConfig
   id: BOSS_BROODMOTHER
   title: BROOD SLAYER
-  description: Defeat Cavern Broodmother
+  description: Defeat Ruins Broodmother
   statType: 11
   targetValue: 1
-  coinReward: 65
+  coinReward: 180
   rewardUnlockableId: 
   rewardAvatarId: 

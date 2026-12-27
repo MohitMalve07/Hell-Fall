@@ -100,6 +100,7 @@ namespace HellFall.Tests
             Assert.Greater((_player.transform.position.x - x) * dir, 0.2f, "Steering must work after recovery.");
             Assert.IsTrue(_player.TryTriggerStomp(), "Stomp must work after recovery.");
             float bossHp = _boss.CurrentHealth;
+            _health.ResetHealth(6, false); // A missed dive costs 1 HP, which would end the fight in the 2 HP case
             _health.GrantInvulnerability(60f);
             yield return SteerOverBossUntil(() => _boss.CurrentHealth < bossHp, 6f);
             Assert.Less(_boss.CurrentHealth, bossHp, "Player must be able to resume attacking after recovery.");
@@ -466,7 +467,10 @@ namespace HellFall.Tests
 
         private void SteerAway()
         {
-            _input.SetSimulatedHorizontal(_boss.transform.position.x > 0f ? -1f : 1f);
+            // While the boss arrives in the centre, take the nearest wall instead of crossing over it
+            float bossX = _boss.transform.position.x;
+            if (Mathf.Abs(bossX) < 0.5f) bossX = -_player.transform.position.x;
+            _input.SetSimulatedHorizontal(bossX > 0f ? -1f : 1f);
         }
 
         private void SteerOverBoss()

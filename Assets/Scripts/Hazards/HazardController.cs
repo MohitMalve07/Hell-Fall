@@ -344,7 +344,7 @@ namespace HellFall
                     _phase = 1;
                     _crumbleTimer = 0.42f;
                     animator.SetFrame(1);
-                    GameEvents.RaiseSfxRequested(SfxType.FallingRock);
+                    GameEvents.RaiseSfxRequested(Type == HazardType.FallingIce ? SfxType.IceCrack : SfxType.FallingRock);
                 }
             }
             else if (_phase == 1)

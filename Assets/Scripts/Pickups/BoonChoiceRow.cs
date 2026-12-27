@@ -68,7 +68,6 @@ namespace HellFall
 
             VfxManager.Instance?.Spawn(VfxType.PowerupActivate, pickup.transform.position);
             BiomeAtmosphereController.Instance?.EmitBurst(pickup.transform.position, pickup.Boon.accentColor, 14, 3.8f);
-            GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
             MobileHaptics.MediumImpact();
             gm.SelectBoon(pickup.Boon);
         }

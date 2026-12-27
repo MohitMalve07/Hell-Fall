@@ -90,7 +90,7 @@ namespace HellFall.Editor
 
             string norm = assetPath.Replace('\\', '/');
             bool isLongStream = norm.Contains("/Music/") || norm.Contains("/Ambience/");
-            bool isLongSfx = norm.Contains("Announcer") || norm.Contains("GameOver") || norm.Contains("LaserLoop") || norm.Contains("BiomeTransition") || norm.Contains("Player_Death");
+            bool isLongSfx = norm.Contains("Announcer") || norm.Contains("Boss_Entrance") || norm.Contains("Boss_Defeat") || norm.Contains("GameOver") || norm.Contains("LaserLoop") || norm.Contains("BiomeTransition") || norm.Contains("Player_Death");
 
             importer.forceToMono = !isLongStream;
             importer.loadInBackground = false;
@@ -147,6 +147,7 @@ namespace HellFall.Editor
                 LoadClip("Assets/Audio/Music/MUS_Biome03_FrozenAbyss.ogg"),
                 LoadClip("Assets/Audio/Music/MUS_Biome04_AncientRuins.ogg"),
             };
+            lib.bossMusic = LoadClip("Assets/Audio/Music/MUS_Boss.ogg");
 
             lib.menuAmbience = LoadClip("Assets/Audio/Ambience/AMB_MenuUnderground.ogg");
             lib.biomeAmbience = new[]
@@ -173,6 +174,7 @@ namespace HellFall.Editor
                 Entry(SfxType.PlayerDamage,      "Assets/Audio/SFX/Player/SFX_Player_Damage.wav",        AudioBus.Sfx, 0.95f, 0.95f, 1.05f, 0.120f, 1, 200),
                 Entry(SfxType.PlayerShieldBreak, "Assets/Audio/SFX/Player/SFX_Player_ShieldBreak.wav",   AudioBus.Sfx, 0.92f, 0.97f, 1.03f, 0.120f, 1, 195),
                 Entry(SfxType.PlayerDeath,       "Assets/Audio/SFX/Player/SFX_Player_Death.wav",         AudioBus.Sfx, 1.00f, 1.00f, 1.00f, 0.200f, 1, 250),
+                Entry(SfxType.Heartbeat,         "Assets/Audio/SFX/Player/SFX_Player_Heartbeat.wav",     AudioBus.Sfx, 0.50f, 1.00f, 1.00f, 0.500f, 1, 80),
 
                 // Enemies
                 Entry(SfxType.EnemyAttack,       "Assets/Audio/SFX/Enemies/SFX_Enemy_Attack.wav",        AudioBus.Sfx, 0.62f, 0.92f, 1.08f, 0.080f, 2, 85),
@@ -188,10 +190,14 @@ namespace HellFall.Editor
 
                 // Hazards
                 Entry(SfxType.FallingRock,       "Assets/Audio/SFX/Hazards/SFX_Hazard_FallingRock.wav",     AudioBus.Sfx, 0.76f, 0.92f, 1.08f, 0.140f, 2, 115),
+                Entry(SfxType.IceCrack,          "Assets/Audio/SFX/Hazards/SFX_Hazard_IceCrack.wav",        AudioBus.Sfx, 0.72f, 0.94f, 1.08f, 0.140f, 2, 115),
                 Entry(SfxType.LaserActivate,     "Assets/Audio/SFX/Hazards/SFX_Hazard_LaserActivate.wav",   AudioBus.Sfx, 0.74f, 0.95f, 1.05f, 0.160f, 2, 120),
                 Entry(SfxType.PlatformCrumble,   "Assets/Audio/SFX/Hazards/SFX_Hazard_PlatformCrumble.wav", AudioBus.Sfx, 0.72f, 0.92f, 1.08f, 0.120f, 2, 105),
                 Entry(SfxType.EnemyWarning,      "Assets/Audio/SFX/Enemies/SFX_Enemy_Warning.wav",       AudioBus.Sfx, 0.30f, 0.98f, 1.03f, 0.180f, 2, 120),
                 Entry(SfxType.BossWarning,       "Assets/Audio/SFX/Enemies/SFX_Boss_Warning.wav",        AudioBus.Sfx, 0.80f, 1.00f, 1.00f, 0.300f, 1, 160),
+                Entry(SfxType.BossEntrance,      "Assets/Audio/SFX/Enemies/SFX_Boss_Entrance.wav",       AudioBus.Sfx, 0.95f, 1.00f, 1.00f, 0.500f, 1, 210),
+                Entry(SfxType.BossAttack,        "Assets/Audio/SFX/Enemies/SFX_Boss_Attack.wav",         AudioBus.Sfx, 0.80f, 0.95f, 1.05f, 0.120f, 2, 165),
+                Entry(SfxType.BossDefeat,        "Assets/Audio/SFX/Enemies/SFX_Boss_Defeat.wav",         AudioBus.Sfx, 1.00f, 1.00f, 1.00f, 0.500f, 1, 230),
                 Entry(SfxType.HazardWarning,     "Assets/Audio/SFX/Hazards/SFX_Hazard_Warning.wav",      AudioBus.Sfx, 0.46f, 0.98f, 1.02f, 0.200f, 2, 125),
                 Entry(SfxType.CrushSlam,         "Assets/Audio/SFX/Hazards/SFX_Hazard_CrushSlam.wav",       AudioBus.Sfx, 0.82f, 0.94f, 1.04f, 0.220f, 1, 130),
 
@@ -199,6 +205,7 @@ namespace HellFall.Editor
                 Entry(SfxType.CoinCollect,       "Assets/Audio/SFX/Pickups/SFX_Pickup_Coin.wav",            AudioBus.Sfx, 0.66f, 0.97f, 1.08f, 0.045f, 3, 110),
                 Entry(SfxType.HealthCollect,     "Assets/Audio/SFX/Pickups/SFX_Pickup_Health.wav",          AudioBus.Sfx, 0.84f, 1.00f, 1.00f, 0.100f, 1, 150),
                 Entry(SfxType.PowerupCollect,    "Assets/Audio/SFX/Pickups/SFX_Pickup_Powerup.wav",         AudioBus.Sfx, 0.84f, 1.00f, 1.02f, 0.100f, 2, 150),
+                Entry(SfxType.BoonSelect,        "Assets/Audio/SFX/Pickups/SFX_Pickup_Boon.wav",            AudioBus.Sfx, 0.85f, 1.00f, 1.00f, 0.200f, 1, 170),
                 Entry(SfxType.ShieldCollect,     "Assets/Audio/SFX/Pickups/SFX_Pickup_Shield.wav",          AudioBus.Sfx, 0.84f, 1.00f, 1.00f, 0.100f, 1, 150),
 
                 // UI

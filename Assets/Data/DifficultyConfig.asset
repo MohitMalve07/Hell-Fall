@@ -15,11 +15,11 @@ MonoBehaviour:
   metersPerUnit: 4
   boonDepths: e8030000d6060000be0a0000a00f00007c150000i
   bossMilestones:
-  - bossIndex: 0
-    depthMeters: 1250
   - bossIndex: 1
-    depthMeters: 2250
+    depthMeters: 1250
   - bossIndex: 2
+    depthMeters: 2250
+  - bossIndex: 0
     depthMeters: 3250
   minEventGapMeters: 150
   rampMeters: 400

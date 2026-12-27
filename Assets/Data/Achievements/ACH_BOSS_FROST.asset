@@ -17,6 +17,6 @@ MonoBehaviour:
   description: Defeat Frost Stalker Alpha
   statType: 13
   targetValue: 1
-  coinReward: 180
+  coinReward: 110
   rewardUnlockableId: 
   rewardAvatarId: 

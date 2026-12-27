@@ -514,6 +514,23 @@ MonoBehaviour:
   uiIconRetry: {fileID: 21300000, guid: 450b8c49649853849b78ae0fe5bd6f68, type: 3}
   uiIconSettings: {fileID: 21300000, guid: 6f23abd3dcd945545b6fec76fe88b4b2, type: 3}
   uiIconUpgrade: {fileID: 21300000, guid: 67b2e33fdb52c0a4585cce33d0718fb1, type: 3}
+  upgradeIcons:
+  - {fileID: -8127282016739150635, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 6030924428378891738, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 3795908379192723875, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 2857744622113060049, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 5709186177366539177, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 4924388137661395747, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 978987500914015123, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 6843402799440860874, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  - {fileID: 2072057682, guid: 8fc9572f415c332498fffa669a11cfab, type: 3}
+  perkIcons:
+  - {fileID: 7957119271693770193, guid: 93e9e4d731250194782edc9123448564, type: 3}
+  - {fileID: -927653292006404072, guid: 93e9e4d731250194782edc9123448564, type: 3}
+  - {fileID: -7956242075636962697, guid: 93e9e4d731250194782edc9123448564, type: 3}
+  - {fileID: 5674459614805020753, guid: 93e9e4d731250194782edc9123448564, type: 3}
+  - {fileID: 921594644, guid: 93e9e4d731250194782edc9123448564, type: 3}
+  - {fileID: 1230211397, guid: 93e9e4d731250194782edc9123448564, type: 3}
   uiIconLock: {fileID: 21300000, guid: 92a01d3dfea85354e92d54ffaa888977, type: 3}
   uiStompReady: {fileID: 21300000, guid: 4b6e5b6f9f3fe5f4a893f55e2fd0a45a, type: 3}
   uiStompCooldown: {fileID: 21300000, guid: 0a28a38bd7898714794b196e6f9021f4, type: 3}

@@ -1991,7 +1991,7 @@ namespace HellFall.Editor
             var bossBarRoot = CreateNineSlice("BossHealthBarRoot", hudPanel.transform, art.uiPanelDark, new Vector2(0.5f, 1f), new Vector2(288f, 48f));
             ((RectTransform)bossBarRoot.transform).pivot = new Vector2(0.5f, 1f);
             ((RectTransform)bossBarRoot.transform).anchoredPosition = new Vector2(0f, -74f);
-            var bossNameTxt = CreateText("BossNameText", bossBarRoot.transform, "CAVERN BROODMOTHER", 9.5f, ColGold, new Vector2(0.5f, 0.67f), new Vector2(266f, 16f));
+            var bossNameTxt = CreateText("BossNameText", bossBarRoot.transform, "RUINS BROODMOTHER", 9.5f, ColGold, new Vector2(0.5f, 0.67f), new Vector2(266f, 16f));
             var bossBarFrame = CreateImage("BossBarFrame", bossBarRoot.transform, art.uiBarFrame, new Vector2(0.5f, 0.29f), new Vector2(256f, 12f));
             var bossHealthFill = CreateImage("BossHealthFill", bossBarFrame.transform, art.uiBarFillGold, new Vector2(0.5f, 0.5f), new Vector2(250f, 8f));
             bossHealthFill.type = UnityEngine.UI.Image.Type.Filled;
@@ -2239,9 +2239,13 @@ namespace HellFall.Editor
                 var uCfg = shopUpgrades[i];
                 var row = CreateScrollRow($"UpgRow_{i}", upgContent, art.uiPanelHighlight, 64f);
                 var rowFrame = row.GetComponent<UnityEngine.UI.Image>();
-                var nTxt = CreateText("Name", row.transform, uCfg.displayName, 11f, ColUiLight, new Vector2(0.390f, 0.69f), new Vector2(196f, 20f), TMPro.TextAlignmentOptions.Left);
-                var lTxt = CreateText("Level", row.transform, $"LV 0/{uCfg.maxLevel}", 9.5f, ColCyan, new Vector2(0.165f, 0.36f), new Vector2(62f, 18f), TMPro.TextAlignmentOptions.Left);
-                var pTxt = CreateText("Preview", row.transform, uCfg.FormatPreview(0), 8.2f, ColMuted, new Vector2(0.505f, 0.36f), new Vector2(142f, 18f), TMPro.TextAlignmentOptions.Left);
+                var nTxt = CreateText("Name", row.transform, uCfg.displayName, 11f, ColUiLight, new Vector2(0.418f, 0.69f), new Vector2(170f, 20f), TMPro.TextAlignmentOptions.Left);
+                var lTxt = CreateText("Level", row.transform, $"LV 0/{uCfg.maxLevel}", 9.5f, ColCyan, new Vector2(0.211f, 0.36f), new Vector2(44f, 18f), TMPro.TextAlignmentOptions.Left);
+                var pTxt = CreateText("Preview", row.transform, uCfg.FormatPreview(0), 8.2f, ColMuted, new Vector2(0.484f, 0.36f), new Vector2(122f, 18f), TMPro.TextAlignmentOptions.Left);
+                pTxt.enableAutoSizing = true; // Only the longest unlock hint shrinks
+                pTxt.fontSizeMin = 7f;
+                pTxt.fontSizeMax = 8.2f;
+                CreateRowIcon(row.transform, art.GetUpgradeIcon(uCfg.upgradeType), 0.074f);
                 var bBtn = CreateButton("BuyBtn", row.transform, art.uiButtonPrimary, $"{uCfg.GetCostForNextLevel(0)} G", 10.5f, ColGold, new Vector2(0.835f, 0.50f), new Vector2(80f, 38f));
                 var lockBadge = CreateImage("LockBadge", bBtn.transform, art.uiIconLock, new Vector2(0.92f, 0.85f), new Vector2(14f, 14f));
                 lockBadge.preserveAspect = true;
@@ -2393,18 +2397,7 @@ namespace HellFall.Editor
                     if (p == null) continue;
                     var row = CreateScrollRow($"LoadoutPerk_{p.id}", loadoutContent, art.uiPanelDark, 72f);
                     var frameImg = row.GetComponent<UnityEngine.UI.Image>();
-                    var swatchBorder = CreateRect("IconBorder", row.transform, new Vector2(0.095f, 0.5f), new Vector2(0.095f, 0.5f), Vector2.zero, Vector2.zero);
-                    ((RectTransform)swatchBorder.transform).sizeDelta = new Vector2(28f, 28f);
-                    var sbBg = swatchBorder.AddComponent<UnityEngine.UI.Image>();
-                    sbBg.color = ColRowBg;
-                    sbBg.raycastTarget = false;
-                    Sprite perkIcon = p.effectType == StartingPerkEffectType.BountyHunter ? art.uiIconCoin
-                        : p.effectType == StartingPerkEffectType.AdrenalineDrop ? art.uiStompReady
-                        : p.effectType == StartingPerkEffectType.SecondWind ? art.uiHealthFull
-                        : art.uiIconUpgrade;
-                    var swatch = CreateImage("Icon", swatchBorder.transform, perkIcon, new Vector2(0.5f, 0.5f), new Vector2(20f, 20f));
-                    swatch.preserveAspect = true;
-                    swatch.color = p.effectType == StartingPerkEffectType.None ? ColMuted : ColGold;
+                    var swatch = CreateRowIcon(row.transform, art.GetPerkIcon(p.effectType), 0.095f);
 
                     var nameTxt = CreateText("Name", row.transform, p.displayName, 10.5f, ColGold, new Vector2(0.445f, 0.74f), new Vector2(158f, 20f), TMPro.TextAlignmentOptions.Left);
                     var subTxt = CreateText("Subtitle", row.transform, p.description, 8.0f, ColMuted, new Vector2(0.445f, 0.38f), new Vector2(158f, 36f), TMPro.TextAlignmentOptions.Left, true);
@@ -2955,6 +2948,19 @@ namespace HellFall.Editor
             scroll.viewport = vpRt;
             scroll.content = content;
             return root;
+        }
+
+        /// <summary>Icon in a dark square at the left of a list row (upgrade cards and perk rows).</summary>
+        private static UnityEngine.UI.Image CreateRowIcon(Transform row, Sprite sprite, float anchorX)
+        {
+            var border = CreateRect("IconBorder", row, new Vector2(anchorX, 0.5f), new Vector2(anchorX, 0.5f), Vector2.zero, Vector2.zero);
+            ((RectTransform)border.transform).sizeDelta = new Vector2(28f, 28f);
+            var bg = border.AddComponent<UnityEngine.UI.Image>();
+            bg.color = ColRowBg;
+            bg.raycastTarget = false;
+            var icon = CreateImage("Icon", border.transform, sprite, new Vector2(0.5f, 0.5f), new Vector2(24f, 24f));
+            icon.preserveAspect = true;
+            return icon;
         }
 
         private static GameObject CreateScrollRow(string name, RectTransform contentParent, Sprite frameSprite, float preferredHeight)

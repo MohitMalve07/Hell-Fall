@@ -77,6 +77,45 @@ namespace HellFall.Tests
         }
 
         [Test]
+        public void EveryBoss_AppearsInItsOwnBiome()
+        {
+            var home = new System.Collections.Generic.Dictionary<int, BiomeType>
+            {
+                { 0, BiomeType.AncientRuins }, { 1, BiomeType.MagmaDepths }, { 2, BiomeType.FrozenAbyss }
+            };
+            var biomes = new System.Collections.Generic.List<BiomeConfig>();
+            foreach (string guid in AssetDatabase.FindAssets("t:BiomeConfig"))
+                biomes.Add(AssetDatabase.LoadAssetAtPath<BiomeConfig>(AssetDatabase.GUIDToAssetPath(guid)));
+            biomes.Sort((a, b) => a.startDepthMeters.CompareTo(b.startDepthMeters));
+
+            var asset = AssetDatabase.LoadAssetAtPath<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");
+            var defaults = ScriptableObject.CreateInstance<DifficultyConfig>();
+            foreach (var cfg in new[] { asset, defaults })
+            {
+                Assert.AreEqual(3, cfg.bossMilestones.Length);
+                foreach (var boss in cfg.bossMilestones)
+                {
+                    var biome = biomes.FindLast(b => b.startDepthMeters <= boss.depthMeters);
+                    Assert.AreEqual(home[boss.bossIndex], biome.biomeType, $"Boss {boss.bossIndex} at {boss.depthMeters} m.");
+                }
+            }
+            UnityEngine.Object.DestroyImmediate(defaults);
+        }
+
+        [Test]
+        public void EveryUpgradePerkAndBoon_HasItsOwnIcon()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            var seen = new System.Collections.Generic.HashSet<Sprite>();
+            foreach (UpgradeType type in System.Enum.GetValues(typeof(UpgradeType)))
+                Assert.IsTrue(art.GetUpgradeIcon(type) != null && seen.Add(art.GetUpgradeIcon(type)), type.ToString());
+            foreach (StartingPerkEffectType type in System.Enum.GetValues(typeof(StartingPerkEffectType)))
+                Assert.IsTrue(art.GetPerkIcon(type) != null && seen.Add(art.GetPerkIcon(type)), type.ToString());
+            foreach (BoonEffectType type in System.Enum.GetValues(typeof(BoonEffectType)))
+                Assert.IsTrue(art.GetBoonIcon(type) != null && seen.Add(art.GetBoonIcon(type)), type.ToString());
+        }
+
+        [Test]
         public void EncounterMilestones_AreSpacedFromEachOtherBiomesAndTiers()
         {
             var cfg = AssetDatabase.LoadAssetAtPath<DifficultyConfig>("Assets/Data/DifficultyConfig.asset");

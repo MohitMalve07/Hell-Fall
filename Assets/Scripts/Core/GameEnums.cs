@@ -336,7 +336,13 @@ namespace HellFall
         UiDenied = 35,
         EnemyWarning = 36,
         BossWarning = 37,
-        HazardWarning = 38
+        HazardWarning = 38,
+        BossEntrance = 39,
+        BossAttack = 40,
+        BossDefeat = 41,
+        BoonSelect = 42,
+        IceCrack = 43,
+        Heartbeat = 44
     }
 
     public enum AudioBus

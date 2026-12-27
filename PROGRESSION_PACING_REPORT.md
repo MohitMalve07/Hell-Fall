@@ -80,7 +80,7 @@ These are small samples. The 0 to 500 m row has identical settings, so its diffe
 ## Worth checking on your device
 
 - **Boss 3 may feel harder**, because players reach it with 3 boons instead of 5. Boss combat was left alone as asked. If it is too hard, lowering that boss's health is the simplest fix.
-- **Bosses now appear one biome after their theme.** The Cavern Broodmother is fought in Magma Depths, for example. This follows from the requested depths.
+- **Bosses match their biomes** (fixed on 27 December 2026 in phase 3 of the visual and audio audit). The order is now Magma Core Turret, Frost Stalker Alpha, Ruins Broodmother. The depths did not change, and boss 1, 2 and 3 keep the health, speed and coin values listed here.
 - **Boss spacing is even** (1,000 m each), as in the suggested table. For widening gaps, move the third boss deeper, for example to 3,400 m. Keep it 200 m from the 3,600 m tier.
 - **Build a new APK first.** `Builds/Android/HellFall_BoonRecovery.apk` does not contain these changes.
 

@@ -20,7 +20,7 @@ namespace HellFall
     [Serializable]
     public struct BossMilestone
     {
-        [Tooltip("0 = Cavern Broodmother, 1 = Magma Core Turret, 2 = Frost Stalker Alpha.")]
+        [Tooltip("Which boss, not when: 0 = Ruins Broodmother, 1 = Magma Core Turret, 2 = Frost Stalker Alpha. Saved progress uses these numbers.")]
         public int bossIndex;
         public int depthMeters;
     }
@@ -40,12 +40,12 @@ namespace HellFall
         [Tooltip("Depths where an in-world boon choice is offered.")]
         public int[] boonDepths = { 1000, 1750, 2750, 4000, 5500 };
 
-        [Tooltip("Depths where each boss encounter starts.")]
+        [Tooltip("Depths where each boss encounter starts. Each boss belongs to the biome at its depth.")]
         public BossMilestone[] bossMilestones =
         {
-            new BossMilestone { bossIndex = 0, depthMeters = 1250 },
-            new BossMilestone { bossIndex = 1, depthMeters = 2250 },
-            new BossMilestone { bossIndex = 2, depthMeters = 3250 },
+            new BossMilestone { bossIndex = 1, depthMeters = 1250 },
+            new BossMilestone { bossIndex = 2, depthMeters = 2250 },
+            new BossMilestone { bossIndex = 0, depthMeters = 3250 },
         };
 
         [Tooltip("Minimum depth between the end of one boon choice or boss and the start of the next. Late events are postponed by this, never dropped.")]

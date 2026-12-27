@@ -1908,7 +1908,7 @@ namespace HellFall.Tests
             var gm = GameManager.Instance;
             string originalSaveJson = SaveSystem.ToJson(SaveSystem.Data);
             int enemyAttacks = 0;
-            System.Action<SfxType> onSfx = sfx => { if (sfx == SfxType.EnemyAttack) enemyAttacks++; };
+            System.Action<SfxType> onSfx = sfx => { if (sfx == SfxType.EnemyAttack || sfx == SfxType.BossAttack) enemyAttacks++; };
 
             try
             {

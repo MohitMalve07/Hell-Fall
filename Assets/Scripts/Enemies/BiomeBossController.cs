@@ -4,9 +4,10 @@ namespace HellFall
 {
     /// <summary>
     /// Reusable Biome Gatekeeper Mini-Boss controller supporting all 3 Wardens (depths are set in DifficultyConfig):
-    /// - 0: Cavern Broodmother (40 HP, 3-orb radial fan, stomp crown bonus, +25 G)
-    /// - 1: Magma Core Turret (56 HP, twin volcanic volleys, stomp hatch bonus, +35 G)
-    /// - 2: Frost Stalker Alpha (72 HP, icicle spread + frost lunges, stomp crest bonus, +45 G)
+    /// - 1: Magma Core Turret, met first in the Magma Depths (narrow volcanic volleys)
+    /// - 2: Frost Stalker Alpha, met second in the Frozen Abyss (icicle fan + frost lunges)
+    /// - 0: Ruins Broodmother, met last in the Ancient Ruins (wide orb fan)
+    /// The numbers are the bosses' ids in saves and achievements, so they don't follow the order the player meets them in.
     /// Designed for fast, kinetic 15-25s encounters that never soft-lock the camera on death/restart.
     /// Falling past the boss costs 1 HP and deploys a recovery platform that carries the player back above it.
     /// </summary>
@@ -45,8 +46,9 @@ namespace HellFall
         private bool _lunging;
         private Vector2 _lungeVelocity;
         private Vector3 _scaleCurrent = Vector3.one;
-        private int _coinReward = 25;
-        private Color _accentColor = Color.white;
+        private float _entranceTimer;
+        private int _attackCount;
+        private BossBreakup _breakup;
         private float _pendingPopupDmg;
         private float _popupTimer;
         private bool _contactHitThisPass;
@@ -59,6 +61,45 @@ namespace HellFall
         /// <summary>How far below ArenaCenterY the arena is kept free of platforms, hazards and enemies.</summary>
         public const float ArenaClearDepth = 13f;
         public const float ArenaDepthBelowEntry = EntryHeight + ArenaClearDepth;
+
+        private const float EntranceSeconds = 0.9f;
+        private const float EntranceDepth = 9f; // Starts below the bottom of the screen
+
+        private struct Profile
+        {
+            public string Name;
+            public Color Accent, Body, ShotTint;
+            public float Health, Speed, Cooldown, Spread, ShotSpeed, BobHeight;
+            public int Coins, Shots;
+        }
+
+        // By boss id. Health, speed, shots and coins rise in the order the bosses are met: 1, 2, 0.
+        private static readonly Profile[] Profiles =
+        {
+            new Profile
+            {
+                Name = "RUINS BROODMOTHER",
+                Accent = BiomeAtmosphereController.Hex(0x62D8E8), Body = BiomeAtmosphereController.Hex(0xB86CE6), ShotTint = BiomeAtmosphereController.Hex(0xE5B5FF),
+                Health = 72f, Coins = 45, Speed = 3.15f, Cooldown = 1.75f, Shots = 5, Spread = 72f, ShotSpeed = 6.4f, BobHeight = 0.45f
+            },
+            new Profile
+            {
+                Name = "MAGMA CORE TURRET",
+                Accent = BiomeAtmosphereController.Hex(0xFFA229), Body = BiomeAtmosphereController.Hex(0xFF6A1F), ShotTint = BiomeAtmosphereController.Hex(0xFFA229),
+                Health = 40f, Coins = 25, Speed = 2.15f, Cooldown = 2.25f, Shots = 3, Spread = 34f, ShotSpeed = 5.2f, BobHeight = 0.45f
+            },
+            new Profile
+            {
+                Name = "FROST STALKER ALPHA",
+                Accent = BiomeAtmosphereController.Hex(0x9BE4F5), Body = BiomeAtmosphereController.Hex(0x62B8E8), ShotTint = BiomeAtmosphereController.Hex(0x9BE4F5),
+                Health = 56f, Coins = 35, Speed = 2.55f, Cooldown = 1.95f, Shots = 4, Spread = 48f, ShotSpeed = 6.2f, BobHeight = 0.85f
+            }
+        };
+
+        private Profile _profile;
+
+        /// <summary>True while the pieces of the last boss are still flying.</summary>
+        public bool IsBreakingApart => _breakup != null && _breakup.IsPlaying;
 
         private void Awake()
         {
@@ -104,53 +145,20 @@ namespace HellFall
             if (Instance == this) Instance = null;
         }
 
-        public static string GetBossDisplayName(int bossIndex)
-        {
-            return bossIndex switch
-            {
-                0 => "CAVERN BROODMOTHER",
-                1 => "MAGMA CORE TURRET",
-                _ => "FROST STALKER ALPHA"
-            };
-        }
-
-        public static Color GetBossAccent(int bossIndex)
-        {
-            return bossIndex switch
-            {
-                0 => BiomeAtmosphereController.Hex(0x62D8E8),
-                1 => BiomeAtmosphereController.Hex(0xFFA229),
-                _ => BiomeAtmosphereController.Hex(0x9BE4F5)
-            };
-        }
-
         public void BeginEncounter(int bossIndex, float playerY)
         {
             EnsureComponents();
             ActiveBossIndex = Mathf.Clamp(bossIndex, 0, 2);
-            ActiveBossName = GetBossDisplayName(ActiveBossIndex);
-            _accentColor = GetBossAccent(ActiveBossIndex);
-
-            MaxHealth = ActiveBossIndex switch
-            {
-                0 => 40f,
-                1 => 56f,
-                _ => 72f
-            };
-            _coinReward = ActiveBossIndex switch
-            {
-                0 => 25,
-                1 => 35,
-                _ => 45
-            };
-
+            _profile = Profiles[ActiveBossIndex];
+            ActiveBossName = _profile.Name;
+            MaxHealth = _profile.Health;
             CurrentHealth = MaxHealth;
             IsActiveEncounter = true;
 
             // Lock camera slightly below player and position boss cleanly in lower half of portrait viewport
             ArenaCenterY = playerY - EntryHeight;
             _originY = ArenaCenterY - 4.8f;
-            transform.position = new Vector3(0f, _originY, 0f);
+            transform.position = new Vector3(0f, _originY - EntranceDepth, 0f);
             if (body != null)
             {
                 body.position = transform.position;
@@ -165,11 +173,15 @@ namespace HellFall
             _pendingAttack = false;
             _lunging = false;
             _lungeVelocity = Vector2.zero;
-            _scaleCurrent = Vector3.one * 0.5f;
+            _scaleCurrent = Vector3.one;
+            transform.localScale = _scaleCurrent;
+            _entranceTimer = EntranceSeconds;
+            _attackCount = 0;
             _pendingPopupDmg = 0f;
             _popupTimer = 0f;
             _contactHitThisPass = false;
             if (recoveryPlatform != null) recoveryPlatform.Hide();
+            if (_breakup != null) _breakup.Clear();
 
             if (spriteRenderer != null) spriteRenderer.color = Color.white;
             gameObject.SetActive(true);
@@ -183,9 +195,8 @@ namespace HellFall
                 gm.LevelGenerator?.ClearBand(playerY, ArenaCenterY - ArenaClearDepth, false);
             }
 
-            BiomeAtmosphereController.Instance?.EmitBurst(transform.position, _accentColor, 20, 4.6f);
-            GameEvents.RaiseSfxRequested(SfxType.BiomeTransition);
-            GameEvents.RaiseBossEncounterStarted(ActiveBossName, MaxHealth, _accentColor);
+            GameEvents.RaiseSfxRequested(SfxType.BossEntrance);
+            GameEvents.RaiseBossEncounterStarted(ActiveBossName, MaxHealth, _profile.Accent);
             GameEvents.RaiseBossHealthChanged(CurrentHealth, MaxHealth);
         }
 
@@ -207,6 +218,7 @@ namespace HellFall
             _telegraphTimer = 0f;
             _hurtTimer = 0f;
             if (recoveryPlatform != null) recoveryPlatform.Hide();
+            if (_breakup != null) _breakup.Clear();
             gameObject.SetActive(false);
             GameEvents.RaiseBossHealthChanged(0f, 0f);
         }
@@ -266,7 +278,16 @@ namespace HellFall
             _stateTimer += dt;
             Vector2 pos = body != null ? body.position : (Vector2)transform.position;
 
-            if (_lunging)
+            if (_entranceTimer > 0f)
+            {
+                // Rises into the arena and overshoots a little. The first attack timer already leaves room for this.
+                _entranceTimer -= dt;
+                _attackTimer -= dt;
+                float rise = JuiceEase.OutBack(1f - Mathf.Max(0f, _entranceTimer) / EntranceSeconds);
+                pos = new Vector2(0f, Mathf.LerpUnclamped(_originY - EntranceDepth, _originY, rise));
+                if (_entranceTimer <= 0f) FinishEntrance();
+            }
+            else if (_lunging)
             {
                 pos += _lungeVelocity * dt;
                 pos.x = Mathf.Clamp(pos.x, -ShaftLimitX, ShaftLimitX);
@@ -281,12 +302,7 @@ namespace HellFall
             }
             else
             {
-                float speed = ActiveBossIndex switch
-                {
-                    0 => 2.15f,
-                    1 => 2.55f,
-                    _ => 3.15f
-                };
+                float speed = _profile.Speed;
                 float hpRatio = MaxHealth > 0f ? CurrentHealth / MaxHealth : 1f;
                 if (hpRatio <= 0.45f) speed *= 1.25f; // Enrage phase below 45% HP
 
@@ -296,18 +312,12 @@ namespace HellFall
                     _dir = -_dir;
                     pos.x = Mathf.Clamp(pos.x, -ShaftLimitX, ShaftLimitX);
                 }
-                float bobAmp = ActiveBossIndex == 2 ? 0.85f : 0.45f;
-                pos.y = Mathf.Lerp(pos.y, _originY + Mathf.Sin(_stateTimer * 2.4f) * bobAmp, 1f - Mathf.Exp(-6f * dt));
+                pos.y = Mathf.Lerp(pos.y, _originY + Mathf.Sin(_stateTimer * 2.4f) * _profile.BobHeight, 1f - Mathf.Exp(-6f * dt));
 
                 _attackTimer -= dt;
                 if (_attackTimer <= 0f && !_pendingAttack)
                 {
-                    float cd = ActiveBossIndex switch
-                    {
-                        0 => 2.25f,
-                        1 => 1.95f,
-                        _ => 1.75f
-                    };
+                    float cd = _profile.Cooldown;
                     if (hpRatio <= 0.45f) cd *= 0.80f;
                     _attackTimer = cd;
                     _pendingAttack = true;
@@ -321,6 +331,14 @@ namespace HellFall
             else transform.position = pos;
 
             TickRecovery();
+        }
+
+        private void FinishEntrance()
+        {
+            _stateTimer = 0f;
+            _scaleCurrent = new Vector3(1.22f, 0.80f, 1f); // Lands heavily, then settles through the usual scale easing
+            GameManager.Instance.CameraController?.Shake(0.22f, 0.18f);
+            BiomeAtmosphereController.Instance?.EmitBurst(transform.position + Vector3.down * 0.9f, _profile.Accent, 20, 4.6f);
         }
 
         private void TickRecovery()
@@ -365,48 +383,43 @@ namespace HellFall
             Vector3 target = player != null ? player.transform.position : transform.position + Vector3.up * 5f;
             Vector2 toPlayer = ((Vector2)(target - transform.position)).normalized;
 
-            if (ActiveBossIndex == 0)
+            // Frost Stalker Alpha alternates its fan with a short lunge
+            bool secondTurn = (_attackCount++ & 1) != 0;
+            if (ActiveBossIndex == 2 && secondTurn)
             {
-                // Cavern Broodmother: 3-orb upward/aimed fan
-                FireBossVolley(toPlayer, 3, 42f, 5.2f, GameManager.Instance.Art.enemyDroneProjectile, BiomeAtmosphereController.Hex(0xE5B5FF));
+                _lunging = true;
+                _lungeVelocity = toPlayer * 7.8f;
+                _attackTimer = 0.42f;
+                GameEvents.RaiseSfxRequested(SfxType.BossAttack);
+                return;
             }
-            else if (ActiveBossIndex == 1)
+
+            var art = GameManager.Instance.Art;
+            Sprite[] frames = ActiveBossIndex switch
             {
-                // Magma Core Turret: Twin fast volcanic cannon salvos + central ember
-                FireBossVolley(toPlayer, 4, 34f, 6.2f, GameManager.Instance.Art.projSpreadGun, BiomeAtmosphereController.Hex(0xFFA229));
-            }
-            else
-            {
-                // Frost Stalker Alpha: Alternates 5-icicle fan and short apex lunge
-                if (((int)(_stateTimer * 2f) & 1) == 0)
-                {
-                    FireBossVolley(toPlayer, 5, 56f, 6.4f, GameManager.Instance.Art.projRicochetOrb, BiomeAtmosphereController.Hex(0x9BE4F5));
-                }
-                else
-                {
-                    _lunging = true;
-                    _lungeVelocity = toPlayer * 7.8f;
-                    _attackTimer = 0.42f;
-                    GameEvents.RaiseSfxRequested(SfxType.EnemyLunge);
-                }
-            }
+                0 => art.enemyDroneProjectile,
+                1 => art.projSpreadGun,
+                _ => art.projRicochetOrb
+            };
+            FireBossVolley(toPlayer, frames);
         }
 
-        private void FireBossVolley(Vector2 baseDir, int count, float spreadDeg, float speed, Sprite[] frames, Color tint)
+        private void FireBossVolley(Vector2 baseDir, Sprite[] frames)
         {
+            int count = _profile.Shots;
             float baseAngle = Mathf.Atan2(baseDir.y, baseDir.x);
             for (int i = 0; i < count; i++)
             {
                 float t = count <= 1 ? 0f : (i / (float)(count - 1)) - 0.5f;
-                float a = baseAngle + t * spreadDeg * Mathf.Deg2Rad;
+                float a = baseAngle + t * _profile.Spread * Mathf.Deg2Rad;
                 Vector2 dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 var proj = PoolManager.Instance.Spawn<Projectile>(EnemyController.EnemyProjectilePoolKey, transform.position, Quaternion.identity);
                 if (proj != null)
                 {
-                    proj.Initialize(dir * speed, 1f, 0, 0, 3.6f, false, frames, tint);
+                    proj.Initialize(dir * _profile.ShotSpeed, 1f, 0, 0, 3.6f, false, frames, _profile.ShotTint);
                 }
             }
-            GameEvents.RaiseSfxRequested(SfxType.EnemyAttack);
+            GameEvents.RaiseSfxRequested(SfxType.BossAttack);
         }
 
         public void TakeDamage(float amount, bool byStomp, Vector3? hitPoint = null)
@@ -426,7 +439,7 @@ namespace HellFall
             if (!_pendingAttack) PlayHurtAnim();
 
             Vector3 fxPos = hitPoint ?? transform.position;
-            BiomeAtmosphereController.Instance?.EmitBurst(fxPos, _accentColor, byStomp ? 12 : 6, 3.6f);
+            BiomeAtmosphereController.Instance?.EmitBurst(fxPos, _profile.Accent, byStomp ? 12 : 6, 3.6f);
             GameEvents.RaiseBossHealthChanged(CurrentHealth, MaxHealth);
 
             _pendingPopupDmg += dmg;
@@ -460,15 +473,17 @@ namespace HellFall
             IsActiveEncounter = false;
             int killedIdx = ActiveBossIndex;
             string killedName = ActiveBossName;
-            int reward = _coinReward;
+            int reward = _profile.Coins;
 
-            VfxManager.Instance?.Spawn(VfxType.EnemyDeath, transform.position);
+            if (_breakup == null) _breakup = BossBreakup.Create(transform.parent);
+            Sprite[] whole = GetIdleFrames();
+            if (whole != null && whole.Length > 0 && spriteRenderer != null)
+                _breakup.Play(whole[0], transform.position, spriteRenderer, _profile.Body);
             BiomeAtmosphereController.Instance?.EmitCelebrationCone(transform.position);
             BiomeAtmosphereController.Instance?.EmitBurst(transform.position, BiomeAtmosphereController.Hex(0xFFC857), 24, 5.2f);
             FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 1.2f, $"WARDEN SLAIN! +{reward}G", BiomeAtmosphereController.Hex(0xFFC857), 1.30f, 1.0f, 1.2f);
 
-            GameEvents.RaiseSfxRequested(SfxType.Explosion);
-            GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
+            GameEvents.RaiseSfxRequested(SfxType.BossDefeat);
             MobileHaptics.HeavyImpact();
 
             if (recoveryPlatform != null) recoveryPlatform.Release();
@@ -509,17 +524,22 @@ namespace HellFall
             }
         }
 
-        private void PlayIdleAnim()
+        private Sprite[] GetIdleFrames()
         {
             var art = GameManager.Instance?.Art;
-            if (art == null || animator == null) return;
-            Sprite[] frames = ActiveBossIndex switch
+            if (art == null) return null;
+            return ActiveBossIndex switch
             {
                 0 => art.bossBroodmotherIdle,
                 1 => art.bossMagmaTurretIdle,
                 _ => art.bossFrostStalkerIdle
             };
-            if (frames != null && frames.Length > 0) animator.Play(frames, 6f, true);
+        }
+
+        private void PlayIdleAnim()
+        {
+            Sprite[] frames = GetIdleFrames();
+            if (animator != null && frames != null && frames.Length > 0) animator.Play(frames, 6f, true);
         }
 
         private void PlayAttackAnim()

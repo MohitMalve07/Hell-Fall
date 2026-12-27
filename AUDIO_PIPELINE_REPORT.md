@@ -1,5 +1,7 @@
 # HELL FALL — Audio Asset Pipeline & Integration Report
 
+> **Update, 27 December 2026:** there are now **57** files (57/57 pass the validator). The audit fixes added warning and refusal sounds, then the boss theme `MUS_Boss.ogg` (25.6 s, -14.7 LUFS, loop seam 0.006) and six sounds: boss entrance, boss attack, boss defeat, boon, ice crack and heartbeat. `build_boss_and_boon_audio()` in the generator makes these seven on its own. The figures below describe the original 46 files.
+
 **Date**: 2026-12-25  
 **Unity Version**: `6000.6.5f1`  
 **Total Mastered Assets**: **46** audio files under `Assets/Audio/` (`46/46` validated, `0` errors, `0` clipping)  

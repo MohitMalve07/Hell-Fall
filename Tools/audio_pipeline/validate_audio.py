@@ -21,6 +21,7 @@ LOOP_FILES = {
     "MUS_Biome02_MagmaDepths.ogg",
     "MUS_Biome03_FrozenAbyss.ogg",
     "MUS_Biome04_AncientRuins.ogg",
+    "MUS_Boss.ogg",
     "AMB_MenuUnderground.ogg",
     "AMB_Biome01_ForgottenCaverns.ogg",
     "AMB_Biome02_MagmaDepths.ogg",
@@ -166,7 +167,7 @@ def main():
     if ccby:
         lines += ["", "### Required CC BY Attributions", ""]
         for r in ccby:
-            lines.append(f"- {r['exact_attribution']}")
+            lines.append(f"- {r['exact_attribution']} Edited and looped for this game. Shown in the game under Settings > Credits; repeat it in the store description.")
 
     lines += [
         "",
@@ -189,7 +190,7 @@ def main():
         "",
         "## Original Synthesis",
         "",
-        "- All 5 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 33 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.",
+        "- All 6 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 43 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.",
     ]
 
     credits_path = os.path.join(AUDIO_ROOT, "AUDIO_CREDITS.md")

@@ -478,7 +478,7 @@ namespace HellFall
 
                 if (player != null) player.ApplyProgressionModifiers(ActiveModifiers);
                 GameEvents.RaiseBoonSelected(boon);
-                GameEvents.RaiseSfxRequested(SfxType.UiPurchase);
+                GameEvents.RaiseSfxRequested(SfxType.BoonSelect);
             }
         }
 

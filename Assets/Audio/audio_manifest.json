@@ -1,7 +1,7 @@
 {
   "project": "HELL FALL",
-  "totalFiles": 50,
-  "validFiles": 50,
+  "totalFiles": 57,
+  "validFiles": 57,
   "failedFiles": 0,
   "assets": [
     {
@@ -9,7 +9,7 @@
       "category": "Ambience",
       "relPath": "Assets/Audio/Ambience/AMB_Biome01_ForgottenCaverns.ogg",
       "isLoop": true,
-      "seamDelta": 0.00105,
+      "seamDelta": 0.0081,
       "probe": {
         "duration_s": 20.0,
         "sample_rate": 44100,
@@ -203,6 +203,28 @@
       "issues": []
     },
     {
+      "file": "MUS_Boss.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Boss.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00605,
+      "probe": {
+        "duration_s": 25.6,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 455900
+      },
+      "metrics": {
+        "integrated_lufs": -14.7,
+        "true_peak_dbfs": -1.4,
+        "rms_dbfs": "-16.347698",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
       "file": "MUS_MainMenu.ogg",
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_MainMenu.ogg",
@@ -357,6 +379,94 @@
       "issues": []
     },
     {
+      "file": "SFX_Boss_Attack.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Attack.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.42,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 37122
+      },
+      "metrics": {
+        "integrated_lufs": -17.9,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-17.052056",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_Defeat.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Defeat.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 2.0,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 176478
+      },
+      "metrics": {
+        "integrated_lufs": -18.7,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-18.329482",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_Entrance.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Entrance.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 1.55,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 136788
+      },
+      "metrics": {
+        "integrated_lufs": -17.5,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-18.199214",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_Warning.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.4,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 35324
+      },
+      "metrics": {
+        "integrated_lufs": -14.1,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-13.147181",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
       "file": "SFX_Enemy_ArmorClink.wav",
       "category": "SFX/Enemies",
       "relPath": "Assets/Audio/SFX/Enemies/SFX_Enemy_ArmorClink.wav",
@@ -467,6 +577,28 @@
       "issues": []
     },
     {
+      "file": "SFX_Enemy_Warning.wav",
+      "category": "SFX/Enemies",
+      "relPath": "Assets/Audio/SFX/Enemies/SFX_Enemy_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.15,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 13272
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-8.039671",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
       "file": "SFX_Hazard_CrushSlam.wav",
       "category": "SFX/Hazards",
       "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_CrushSlam.wav",
@@ -511,11 +643,33 @@
       "issues": []
     },
     {
+      "file": "SFX_Hazard_IceCrack.wav",
+      "category": "SFX/Hazards",
+      "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_IceCrack.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.38,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 33594
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.0,
+        "rms_dbfs": "-22.340212",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
       "file": "SFX_Hazard_LaserActivate.wav",
       "category": "SFX/Hazards",
       "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_LaserActivate.wav",
       "isLoop": false,
-      "seamDelta": 0.00105,
+      "seamDelta": null,
       "probe": {
         "duration_s": 0.34,
         "sample_rate": 44100,
@@ -526,7 +680,7 @@
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -1.3,
-        "rms_dbfs": "-10.853766",
+        "rms_dbfs": "-10.854031",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -555,11 +709,55 @@
       "issues": []
     },
     {
+      "file": "SFX_Hazard_Warning.wav",
+      "category": "SFX/Hazards",
+      "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_Warning.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.34,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 30032
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.6,
+        "rms_dbfs": "-13.846971",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Pickup_Boon.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Boon.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.95,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 83868
+      },
+      "metrics": {
+        "integrated_lufs": -14.1,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-15.124291",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
       "file": "SFX_Pickup_Coin.wav",
       "category": "SFX/Pickups",
       "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Coin.wav",
       "isLoop": false,
-      "seamDelta": 0.00105,
+      "seamDelta": null,
       "probe": {
         "duration_s": 0.18,
         "sample_rate": 44100,
@@ -570,7 +768,7 @@
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-12.785027",
+        "rms_dbfs": "-12.785292",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -603,7 +801,7 @@
       "category": "SFX/Pickups",
       "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Powerup.wav",
       "isLoop": false,
-      "seamDelta": 0.00105,
+      "seamDelta": null,
       "probe": {
         "duration_s": 0.38,
         "sample_rate": 44100,
@@ -614,7 +812,7 @@
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-11.993678",
+        "rms_dbfs": "-11.993943",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -669,7 +867,7 @@
       "category": "SFX/Player",
       "relPath": "Assets/Audio/SFX/Player/SFX_Player_Death.wav",
       "isLoop": false,
-      "seamDelta": 0.00105,
+      "seamDelta": null,
       "probe": {
         "duration_s": 0.72,
         "sample_rate": 44100,
@@ -680,7 +878,29 @@
       "metrics": {
         "integrated_lufs": -15.7,
         "true_peak_dbfs": -2.4,
-        "rms_dbfs": "-14.817071",
+        "rms_dbfs": "-14.817336",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Player_Heartbeat.wav",
+      "category": "SFX/Player",
+      "relPath": "Assets/Audio/SFX/Player/SFX_Player_Heartbeat.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.46,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 40650
+      },
+      "metrics": {
+        "integrated_lufs": -20.2,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-19.778648",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -713,7 +933,7 @@
       "category": "SFX/Player",
       "relPath": "Assets/Audio/SFX/Player/SFX_Player_Land.wav",
       "isLoop": false,
-      "seamDelta": 0.00105,
+      "seamDelta": null,
       "probe": {
         "duration_s": 0.16,
         "sample_rate": 44100,
@@ -724,7 +944,7 @@
       "metrics": {
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-16.465150",
+        "rms_dbfs": "-16.465415",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -973,116 +1193,6 @@
       "issues": []
     },
     {
-      "file": "SFX_UI_GameOver.wav",
-      "category": "SFX/UI",
-      "relPath": "Assets/Audio/SFX/UI/SFX_UI_GameOver.wav",
-      "isLoop": false,
-      "seamDelta": 0.00105,
-      "probe": {
-        "duration_s": 1.16,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 102356
-      },
-      "metrics": {
-        "integrated_lufs": -10.4,
-        "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-9.762339",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_UI_Purchase.wav",
-      "category": "SFX/UI",
-      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Purchase.wav",
-      "isLoop": false,
-      "seamDelta": 0.00105,
-      "probe": {
-        "duration_s": 0.28,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 24740
-      },
-      "metrics": {
-        "integrated_lufs": -70.0,
-        "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-14.738272",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Enemy_Warning.wav",
-      "category": "SFX/Enemies",
-      "relPath": "Assets/Audio/SFX/Enemies/SFX_Enemy_Warning.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 0.15,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 13272
-      },
-      "metrics": {
-        "integrated_lufs": -70.0,
-        "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-8.039671",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Boss_Warning.wav",
-      "category": "SFX/Enemies",
-      "relPath": "Assets/Audio/SFX/Enemies/SFX_Boss_Warning.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 0.4,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 35324
-      },
-      "metrics": {
-        "integrated_lufs": -14.1,
-        "true_peak_dbfs": -3.2,
-        "rms_dbfs": "-13.147181",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Hazard_Warning.wav",
-      "category": "SFX/Hazards",
-      "relPath": "Assets/Audio/SFX/Hazards/SFX_Hazard_Warning.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 0.34,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 30032
-      },
-      "metrics": {
-        "integrated_lufs": -70.0,
-        "true_peak_dbfs": -2.6,
-        "rms_dbfs": "-13.846971",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
       "file": "SFX_UI_Denied.wav",
       "category": "SFX/UI",
       "relPath": "Assets/Audio/SFX/UI/SFX_UI_Denied.wav",
@@ -1099,6 +1209,50 @@
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -3.2,
         "rms_dbfs": "-7.512419",
+        "flat_factor": 7.45824
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_GameOver.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_GameOver.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 1.16,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 102356
+      },
+      "metrics": {
+        "integrated_lufs": -10.4,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-9.762604",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Purchase.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Purchase.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.28,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 24740
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.2,
+        "rms_dbfs": "-14.738537",
         "flat_factor": 0.0
       },
       "valid": true,

@@ -56,7 +56,7 @@ namespace HellFall.Tests
         {
             var log = new List<string>();
             yield return Descend(0, 3450, 1f, false, log);
-            CollectionAssert.AreEqual(new[] { "boon 1000", "boss0 1250", "boon 1750", "boss1 2250", "boon 2750", "boss2 3250" }, log);
+            CollectionAssert.AreEqual(new[] { "boon 1000", "boss1 1250", "boon 1750", "boss2 2250", "boon 2750", "boss0 3250" }, log);
             Assert.AreEqual(3, _gm.ActiveBoons.Count, "One boon per choice, none from bosses.");
         }
 
@@ -66,7 +66,7 @@ namespace HellFall.Tests
         {
             var log = new List<string>();
             yield return Descend(900, 1850, gravity, gravity > 1f, log);
-            CollectionAssert.AreEqual(new[] { "boon 1000", "boss0 1250", "boon 1750" }, log);
+            CollectionAssert.AreEqual(new[] { "boon 1000", "boss1 1250", "boon 1750" }, log);
         }
 
         [UnityTest]
@@ -77,7 +77,7 @@ namespace HellFall.Tests
             var log = new List<string>();
             var starts = new List<int>();
             yield return Descend(2300, 3350, 1f, false, log, starts);
-            CollectionAssert.AreEqual(new[] { "boon", "boss0", "boon", "boss1", "boon", "boss2" }, log.ConvertAll(e => e.Split(' ')[0]));
+            CollectionAssert.AreEqual(new[] { "boon", "boss1", "boon", "boss2", "boon", "boss0" }, log.ConvertAll(e => e.Split(' ')[0]));
             for (int i = 1; i < starts.Count; i++)
                 Assert.GreaterOrEqual(starts[i] - starts[i - 1], _gm.DifficultyManager.Config.minEventGapMeters, "Overdue events must keep their gap.");
         }

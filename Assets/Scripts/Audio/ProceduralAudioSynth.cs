@@ -28,6 +28,12 @@ namespace HellFall
                 case SfxType.UiDenied:         return ToneSweep(0.16f, 208f, 147f, 0.24f, Wave.Square);
                 case SfxType.EnemyWarning:     return DualBeep(0.15f, 740f, 1110f, 0.22f);
                 case SfxType.BossWarning:      return ToneSweep(0.40f, 92f, 185f, 0.30f, Wave.Saw);
+                case SfxType.BossEntrance:     return ToneSweep(0.70f, 55f, 165f, 0.32f, Wave.Saw);
+                case SfxType.BossAttack:       return ToneSweep(0.26f, 240f, 60f, 0.32f, Wave.Saw);
+                case SfxType.BossDefeat:       return NoiseSweep(0.80f, 300f, 40f, 0.36f);
+                case SfxType.BoonSelect:       return Arpeggio(0.42f, new[] { 440f, 659f, 880f, 1319f }, 0.24f);
+                case SfxType.IceCrack:         return NoiseSweep(0.18f, 2600f, 700f, 0.22f);
+                case SfxType.Heartbeat:        return ToneSweep(0.16f, 110f, 60f, 0.22f, Wave.Triangle);
                 case SfxType.HazardWarning:    return ToneSweep(0.34f, 240f, 960f, 0.22f, Wave.Saw);
                 case SfxType.Jump:             return ToneSweep(0.11f, 280f, 580f, 0.22f, Wave.Triangle);
                 default:                       return ToneSweep(0.08f, 440f, 220f, 0.15f, Wave.Square);

@@ -357,6 +357,8 @@ namespace HellFall.Editor
             lib.uiIconRetry       = LoadSingle("Assets/Art/UI/UI_Icon_Retry.png");
             lib.uiIconSettings    = LoadSingle("Assets/Art/UI/UI_Icon_Settings.png");
             lib.uiIconUpgrade     = LoadSingle("Assets/Art/UI/UI_Icon_Upgrade.png");
+            lib.upgradeIcons      = LoadSheet("Assets/Art/UI/UI_Upgrade_Icons.png", "UI_Upgrade_Icons");
+            lib.perkIcons         = LoadSheet("Assets/Art/UI/UI_Perk_Icons.png", "UI_Perk_Icons");
             lib.uiIconLock        = LoadSingle("Assets/Art/UI/UI_Icon_Lock.png");
             lib.uiStompReady      = LoadSingle("Assets/Art/UI/UI_Stomp_Ready.png");
             lib.uiStompCooldown   = LoadSingle("Assets/Art/UI/UI_Stomp_Cooldown.png");

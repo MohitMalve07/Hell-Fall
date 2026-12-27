@@ -31,6 +31,7 @@ namespace HellFall
         [Header("Music Loops (Stereo Streaming Vorbis)")]
         public AudioClip menuMusic;
         public AudioClip[] biomeMusic = new AudioClip[4];
+        public AudioClip bossMusic;
 
         [Header("Ambience Loops (Stereo Streaming Vorbis)")]
         public AudioClip menuAmbience;

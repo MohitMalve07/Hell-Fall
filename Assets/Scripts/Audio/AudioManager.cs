@@ -74,6 +74,9 @@ namespace HellFall
         private float _musicPitch = 1.0f;
         private float _lowHpPitchBoost = 0f;
         private float _stingerDuckTimer = 0f;
+        private const float HeartbeatSeconds = 1.05f;
+        private bool _lowHealth;
+        private float _heartbeatTimer;
         private bool _laserRequested;
         private bool _paused;
 
@@ -158,6 +161,8 @@ namespace HellFall
             GameEvents.OnBiomeChanged += HandleBiomeChanged;
             GameEvents.OnDepthChanged += HandleDepthChanged;
             GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            GameEvents.OnBossEncounterStarted += HandleBossEncounterStarted;
+            GameEvents.OnBossDefeated += HandleBossDefeated;
             GameEvents.OnSaveDataChanged += ApplySavedVolumes;
         }
 
@@ -167,6 +172,8 @@ namespace HellFall
             GameEvents.OnBiomeChanged -= HandleBiomeChanged;
             GameEvents.OnDepthChanged -= HandleDepthChanged;
             GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            GameEvents.OnBossEncounterStarted -= HandleBossEncounterStarted;
+            GameEvents.OnBossDefeated -= HandleBossDefeated;
             GameEvents.OnSaveDataChanged -= ApplySavedVolumes;
         }
 
@@ -215,6 +222,16 @@ namespace HellFall
             _ambience.Step(dt, ambienceCrossfadeSeconds, GetEffectiveBusGain(AudioBus.Ambience) * _duckFactor, 1.0f);
 
             UpdateLaserLoop(dt);
+            UpdateHeartbeat(dt);
+        }
+
+        private void UpdateHeartbeat(float dt)
+        {
+            if (!_lowHealth || _paused || GameManager.Instance == null || GameManager.Instance.CurrentState != GameState.Playing) return;
+            _heartbeatTimer -= dt;
+            if (_heartbeatTimer > 0f) return;
+            _heartbeatTimer = HeartbeatSeconds;
+            PlaySfx(SfxType.Heartbeat);
         }
 
         private bool ShouldPlayLaserLoop() =>
@@ -379,9 +396,15 @@ namespace HellFall
             if (amb != null) _ambience.Request(amb);
         }
 
+        /// <summary>Music and ambience for a run. While a boss is alive its theme replaces the biome's music.</summary>
         public void PlayBiomeMusic(BiomeType biome)
         {
-            AudioClip mus = audioLibrary != null ? audioLibrary.GetBiomeMusic(biome) : null;
+            var boss = GameManager.Instance != null ? GameManager.Instance.BossController : null;
+            AudioClip mus = null;
+            if (audioLibrary != null)
+                mus = boss != null && boss.IsActiveEncounter && audioLibrary.bossMusic != null
+                    ? audioLibrary.bossMusic
+                    : audioLibrary.GetBiomeMusic(biome);
             if (mus == null) mus = GetFallbackMusic(biome);
             _music.Request(mus);
 
@@ -392,6 +415,8 @@ namespace HellFall
         public void SetLowHealthTension(bool active)
         {
             _lowHpPitchBoost = active ? 0.035f : 0f;
+            if (active && !_lowHealth) _heartbeatTimer = 0.35f; // Leaves room for the damage sound
+            _lowHealth = active;
         }
 
         public void TriggerStingerDuck(float duration = 0.55f)
@@ -529,8 +554,7 @@ namespace HellFall
                 case GameState.Playing:
                     _paused = false;
                     _targetDuckFactor = 1.0f;
-                    BiomeType b = GameManager.Instance != null ? GameManager.Instance.CurrentBiome : BiomeType.ForgottenCaverns;
-                    PlayBiomeMusic(b);
+                    PlayRunMusic();
                     if (_laserRequested) SetLaserLoopActive(true);
                     break;
                 case GameState.Paused:
@@ -541,8 +565,26 @@ namespace HellFall
                     _paused = false;
                     _targetDuckFactor = 0.40f;
                     SetLaserLoopActive(false);
+                    PlayRunMusic(); // Dying to a boss ends its theme
                     break;
             }
+        }
+
+        private void PlayRunMusic()
+        {
+            PlayBiomeMusic(GameManager.Instance != null ? GameManager.Instance.CurrentBiome : BiomeType.ForgottenCaverns);
+        }
+
+        private void HandleBossEncounterStarted(string bossName, float maxHealth, Color accent)
+        {
+            PlayRunMusic();
+            TriggerStingerDuck(0.9f);
+        }
+
+        private void HandleBossDefeated(string bossName, int coins)
+        {
+            PlayRunMusic();
+            TriggerStingerDuck(1.1f);
         }
 
         private void HandleBiomeChanged(BiomeType biome, string _)

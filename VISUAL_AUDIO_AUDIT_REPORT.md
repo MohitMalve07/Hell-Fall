@@ -13,6 +13,16 @@
 > - **Not in the audit:** the weapon slot at the lower left briefly covers part of the left-hand boon, much as the stomp button did on the right.
 > - **Not checked:** a phone or tablet, and the sounds by ear.
 
+> **Update, 27 December 2026: phase 3 is done.** V7, V8, V12, A3 and the rest of A11 are fixed in the project.
+>
+> - **V7:** Magma Core Turret is first (1,250 m), Frost Stalker Alpha second (2,250 m) and the Broodmother last (3,250 m), renamed Ruins Broodmother. Depths did not change. Health, speed, shot count, shot speed and coins still rise from boss to boss, so each boss took over the values of its new place. The boss goal rewards were swapped to match (65, 110 and 180 coins). Saved progress keeps counting for the same boss.
+> - **V8:** a boss rises from below the screen in 0.9 seconds and lands with a shake. On defeat it shudders, then breaks into 16 blocks of its own sprite. Coins and the camera do not wait for the effect.
+> - **V12:** nine upgrade icons and six perk icons, 16x16 in the boon style. The Start Shield icon is unused because that upgrade is not in the shop.
+> - **A3:** one boss theme for all three bosses (25.6 seconds, original), plus entrance, attack and defeat sounds. The theme survives pausing and ends on defeat, death, restart or leaving.
+> - **A11:** heartbeat at one heart, ice crack for falling ice, and one boon sound in place of two.
+> - **Mix:** with every slider at 100% the boss fight and defeat peak at -1.0 dBFS, the limiter's ceiling.
+> - **Not checked:** a phone or tablet, the sounds by ear, and how hard the new boss order feels. The Frost Stalker's lunge now comes at the second boss, and it strictly takes turns between its fan and its lunge.
+
 Date: 26 December 2026. Audit only: no script, scene, asset or project setting was changed.
 
 ## Verdict

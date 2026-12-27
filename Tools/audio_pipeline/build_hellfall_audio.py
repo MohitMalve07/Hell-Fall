@@ -1029,10 +1029,122 @@ def build_all_sfx():
     print("  [SFX] Generated 33 original mono 44.1 kHz 16-bit WAV clips.")
 
 
+def bell(freq: float, dur_s: float, decay: float = 4.0) -> np.ndarray:
+    t = np.arange(int(dur_s * SR)) / SR
+    tone = np.sin(2 * np.pi * freq * t + 1.4 * np.exp(-6 * t) * np.sin(2 * np.pi * freq * 2.76 * t))
+    return (tone + 0.28 * np.sin(2 * np.pi * freq * 2 * t)) * env_ad(len(t), 0.003, decay)
+
+
+def mix_at(buf: np.ndarray, at_s: float, clip: np.ndarray, gain: float = 1.0):
+    i = int(at_s * SR)
+    n = min(len(clip), len(buf) - i)
+    buf[i:i + n] += clip[:n] * gain
+
+
+def build_boss_and_boon_audio():
+    """Boss theme and the sounds that give bosses, boons, falling ice and low health their own voice."""
+    print("\n=== Building boss theme and boss, boon, ice and heartbeat sounds ===")
+    rng = np.random.default_rng(77)
+    e_dir = ensure_sfx("Enemies")
+
+    # Boss theme (E Phrygian, 150 BPM, 16 bars = 25.60 s, about one fight per pass)
+    em, f, g, dm, b = [52, 55, 59], [53, 57, 60], [55, 59, 62], [50, 53, 57], [47, 51, 54]
+    a_part = [
+        (0, 76, 3), (3, 76, 3), (6, 77, 2), (8, 76, 4), (12, 71, 4),
+        (16, 72, 3), (19, 74, 3), (22, 76, 2), (24, 77, 6), (30, 76, 2),
+        (32, 79, 3), (35, 77, 3), (38, 76, 2), (40, 74, 4), (44, 72, 4),
+        (48, 71, 6), (54, 72, 2), (56, 71, 8),
+    ]
+    b_part = [
+        (128, 83, 6), (134, 81, 2), (136, 79, 4), (140, 77, 4),
+        (144, 81, 6), (150, 79, 2), (152, 77, 4), (156, 76, 4),
+        (160, 79, 6), (166, 77, 2), (168, 76, 4), (172, 74, 4),
+        (176, 75, 4), (180, 78, 4), (184, 83, 8),
+    ]
+    render_music_track(
+        "MUS_Boss.ogg", bpm=150,
+        chords=[em, f, g, em, em, f, dm, b, em, f, g, b, em, f, dm, b],
+        bass_pattern=[(0, 0), (2, 0), (3, 0), (6, 0), (8, 0), (10, 0), (11, 0), (14, 1)],
+        melody=a_part + [(s + 64, n, d) for s, n, d in a_part[:14]] + [(112, 75, 4), (116, 71, 4), (120, 78, 8)]
+               + b_part + [(s + 192, n, d) for s, n, d in a_part[:14]] + [(240, 75, 4), (244, 78, 4), (248, 83, 8)],
+        arp_style="pulse", lead_style="organ",
+        kick_steps=[0, 3, 6, 8, 11, 14], snare_steps=[4, 12, 15], hat_steps=[0, 2, 4, 6, 8, 10, 12, 14],
+        reverb_wet=0.18, pad_cutoff=1200.0, bass_drive=2.4, drum_gain=0.72, lead_gain=0.27, arp_gain=0.10,
+    )
+
+    # Entrance: rumble that swells for 0.85 s, then the landing (matches BiomeBossController.EntranceSeconds)
+    n = int(1.55 * SR)
+    t = np.arange(n) / SR
+    s = np.zeros(n)
+    m = int(0.85 * SR)
+    swell = (t[:m] / 0.85) ** 1.6
+    growl = sweep_tone(0.85, 96, 262, "saw")[:m] * (0.75 + 0.25 * np.sin(2 * np.pi * 17 * t[:m]))
+    s[:m] = (0.9 * lowpass(growl, 1500) + 0.8 * bandpass(rng.standard_normal(m), 160, 900)) * swell
+    k = n - m
+    s[m:] = (0.95 * np.sin(2 * np.pi * (62 * t[:k] + 5.5 * (1 - np.exp(-14 * t[:k]))))
+             + 0.9 * lowpass(rng.standard_normal(k), 2200) * np.exp(-7 * t[:k])
+             + 0.6 * osc_saw(164.8 * t[:k]) * np.exp(-4 * t[:k])) * env_ad(k, 0.002, 4.2)
+    master_sfx_wav(lowpass(s, 4200), os.path.join(e_dir, "SFX_Boss_Entrance.wav"))
+
+    # Heavy attack: low punch with a growl on top
+    n = int(0.42 * SR)
+    s = (sweep_tone(0.42, 260, 62, "saw")[:n] * 0.6 + sweep_tone(0.42, 150, 48, "pulse")[:n] * 0.5
+         + 0.5 * lowpass(rng.standard_normal(n), 2400) * env_ad(n, 0.001, 12)) * env_ad(n, 0.003, 4.6)
+    master_sfx_wav(lowpass(s, 3400), os.path.join(e_dir, "SFX_Boss_Attack.wav"))
+
+    # Defeat: shudder for 0.22 s, the break (matches BossBreakup.ShakeSeconds), falling pieces, then a resolved chord
+    s = np.zeros(int(2.0 * SR))
+    for i in range(6):
+        mix_at(s, i * 0.036, highpass(rng.standard_normal(int(0.03 * SR)), 900) * env_ad(int(0.03 * SR), 0.001, 7), 0.35 + 0.05 * i)
+    m = int(0.95 * SR)
+    t = np.arange(m) / SR
+    boom = (1.2 * np.sin(2 * np.pi * (46 * t + 7 * (1 - np.exp(-11 * t))))
+            + 0.95 * lowpass(rng.standard_normal(m), 1900) * np.exp(-5 * t)) * env_ad(m, 0.002, 4.0)
+    mix_at(s, 0.22, boom, 1.0)
+    for i in range(9):
+        d = int(0.06 * SR)
+        mix_at(s, 0.42 + i * 0.075 + rng.uniform(0, 0.03),
+               bandpass(rng.standard_normal(d), 300, 1800 - i * 110) * env_ad(d, 0.001, 8), 0.5 * (1 - i / 11))
+    for i, midi in enumerate((64, 68, 71, 76)):
+        mix_at(s, 0.80 + i * 0.07, bell(midi_to_hz(midi), 1.1 - i * 0.07, 4.5), 0.34)
+    master_sfx_wav(lowpass(s, 6000), os.path.join(e_dir, "SFX_Boss_Defeat.wav"))
+
+    # Boon: open-fifth bells, calmer than the power-up jingle
+    s = np.zeros(int(0.95 * SR))
+    for i, midi in enumerate((69, 76, 81, 88)):
+        mix_at(s, i * 0.075, bell(midi_to_hz(midi), 0.72, 4.0), 0.5 - 0.06 * i)
+    master_sfx_wav(s, os.path.join(ensure_sfx("Pickups"), "SFX_Pickup_Boon.wav"))
+
+    # Ice crack: three sharp snaps with glassy ringing
+    s = np.zeros(int(0.38 * SR))
+    for at, gain, ring in ((0.0, 1.0, 2350), (0.055, 0.7, 3120), (0.125, 0.55, 1870)):
+        d = int(0.05 * SR)
+        mix_at(s, at, highpass(rng.standard_normal(d), 1800) * env_ad(d, 0.0005, 11), gain)
+        mix_at(s, at, bell(ring, 0.24, 6.5), 0.32 * gain)
+    master_sfx_wav(lowpass(s, 9000), os.path.join(ensure_sfx("Hazards"), "SFX_Hazard_IceCrack.wav"))
+
+    # Heartbeat: soft double thump. The overtones carry it on phone speakers, which play little below 200 Hz.
+    def thump(freq: float) -> np.ndarray:
+        t = np.arange(int(0.17 * SR)) / SR
+        phase = 2 * np.pi * (freq * t + 1.6 * (1 - np.exp(-30 * t)))
+        return (0.75 * np.sin(phase) + 0.9 * np.sin(2 * phase) + 0.75 * np.sin(3 * phase) + 0.35 * np.sin(4 * phase)) * env_ad(len(t), 0.008, 5.0)
+    s = np.zeros(int(0.46 * SR))
+    mix_at(s, 0.0, thump(92), 1.0)
+    mix_at(s, 0.19, thump(80), 0.72)
+    master_sfx_wav(lowpass(s, 900), os.path.join(ensure_sfx("Player"), "SFX_Player_Heartbeat.wav"))
+
+
+def ensure_sfx(folder: str) -> str:
+    path = os.path.join(AUDIO_OUT, "SFX", folder)
+    ensure_dir(path)
+    return path
+
+
 def main():
     build_all_music()
     build_all_ambience()
     build_all_sfx()
+    build_boss_and_boon_audio()
     print("\nALL AUDIO GENERATION COMPLETE.")
 
 

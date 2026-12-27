@@ -89,9 +89,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a8692bdd0408c13408d04e8b947604eb, type: 2}
   - {fileID: 11400000, guid: eca41fdc6456257469e93509b0272c54, type: 2}
   - {fileID: 11400000, guid: b88fd711cf0cd1043a07ce7876cf1ecd, type: 2}
-  - {fileID: 11400000, guid: f234419d6194fc148804a5d31b6b7388, type: 2}
   - {fileID: 11400000, guid: 9bda9bd7af3f4574ba267c3d419843a5, type: 2}
   - {fileID: 11400000, guid: 1d9db5c483e87b24ea1c1a09884346ab, type: 2}
+  - {fileID: 11400000, guid: f234419d6194fc148804a5d31b6b7388, type: 2}
   boons:
   - {fileID: 11400000, guid: ba2de55e1be3599449b7d9ad92144c92, type: 2}
   - {fileID: 11400000, guid: 00c31c49e18c9104788c2851ec7235ab, type: 2}

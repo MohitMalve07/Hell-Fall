@@ -132,6 +132,8 @@ namespace HellFall
         public Sprite uiIconRetry;
         public Sprite uiIconSettings;
         public Sprite uiIconUpgrade;
+        public Sprite[] upgradeIcons; // One per UpgradeType, in enum order
+        public Sprite[] perkIcons; // One per StartingPerkEffectType, in enum order
         public Sprite uiIconLock;
         public Sprite uiStompReady;
         public Sprite uiStompCooldown;
@@ -192,11 +194,11 @@ namespace HellFall
             }
         }
 
-        public Sprite GetBoonIcon(BoonEffectType type)
-        {
-            int i = (int)type;
-            return boonIcons != null && i >= 0 && i < boonIcons.Length ? boonIcons[i] : null;
-        }
+        public Sprite GetBoonIcon(BoonEffectType type) => IconAt(boonIcons, (int)type);
+        public Sprite GetUpgradeIcon(UpgradeType type) => IconAt(upgradeIcons, (int)type);
+        public Sprite GetPerkIcon(StartingPerkEffectType type) => IconAt(perkIcons, (int)type);
+
+        private static Sprite IconAt(Sprite[] icons, int i) => icons != null && i >= 0 && i < icons.Length ? icons[i] : null;
 
         public Sprite GetWeaponIcon(WeaponType type)
         {

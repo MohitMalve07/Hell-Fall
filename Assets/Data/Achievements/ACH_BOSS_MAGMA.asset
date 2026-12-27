@@ -17,6 +17,6 @@ MonoBehaviour:
   description: Defeat Magma Core Turret
   statType: 12
   targetValue: 1
-  coinReward: 110
+  coinReward: 65
   rewardUnlockableId: 
   rewardAvatarId: 

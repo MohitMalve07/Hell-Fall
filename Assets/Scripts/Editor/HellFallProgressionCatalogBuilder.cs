@@ -455,9 +455,9 @@ namespace HellFall.Editor
                 MakeAch("WEAPON_MAX", "MASTER SMITH", "Upgrade any weapon to Lv 5 MAX", AchievementStatType.MaxedWeaponsCount, 1, 125),
                 MakeAch("NO_HIT_300", "UNTOUCHABLE", "Reach 300 m with zero damage", AchievementStatType.RunNoHitDepth, 300, 90),
 
-                MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Cavern Broodmother", AchievementStatType.BossBroodmotherDefeated, 1, 65),
-                MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret", AchievementStatType.BossMagmaTurretDefeated, 1, 110),
-                MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha", AchievementStatType.BossFrostStalkerDefeated, 1, 180),
+                MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret", AchievementStatType.BossMagmaTurretDefeated, 1, 65),
+                MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha", AchievementStatType.BossFrostStalkerDefeated, 1, 110),
+                MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Ruins Broodmother", AchievementStatType.BossBroodmotherDefeated, 1, 180),
             };
         }
 

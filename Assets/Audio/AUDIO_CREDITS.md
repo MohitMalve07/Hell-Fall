@@ -33,4 +33,4 @@ All audio in HELL FALL is either originally synthesized for this project, genera
 
 ## Original Synthesis
 
-- All 5 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 37 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.
+- All 6 seamless looping music tracks (`Assets/Audio/Music/*.ogg`) and 43 retro arcade SFX (`Assets/Audio/SFX/**/*.wav`) were originally synthesized using Python (`numpy`/`scipy`) DSP and mastered with FFmpeg. No copyrighted game audio or imitations were used.
