@@ -190,7 +190,7 @@ namespace HellFall.Editor
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Android, ManagedStrippingLevel.Low);
             PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.iOS, ManagedStrippingLevel.Low);
 
-            PlayerSettings.Android.bundleVersionCode = 1;
+            // bundleVersionCode is not set here: Google Play needs it to keep rising, see HellFallReleaseBuild
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
@@ -203,6 +203,8 @@ namespace HellFall.Editor
             AssignAppIcons();
             PlayerSettings.SplashScreen.show = false; // The first thing players see is the game, not the engine logo
             PlayerSettings.SplashScreen.showUnityLogo = false;
+
+            DisableEngineDataSending();
 
             // SpriteAtlas V2 packing mode
             EditorSettings.spritePackerMode = SpritePackerMode.SpriteAtlasV2;
@@ -249,6 +251,15 @@ namespace HellFall.Editor
                 r2dSo.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(r2d);
             }
+        }
+
+        /// <summary>The privacy text says the game sends no data, so Unity's own usage reports must stay off.</summary>
+        public static void DisableEngineDataSending()
+        {
+            UnityEditor.EngineDiagnostics.EngineDiagnosticsSettings.enabled = false;
+            var player = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
+            player.FindProperty("submitAnalytics").boolValue = false;
+            player.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- ScriptableObject Factories -------------------------------------------------------
@@ -3026,7 +3037,9 @@ namespace HellFall.Editor
 
         public static UnityEngine.UI.Button CreateCreditsOpenButton(Transform settingsCard, ArtLibrary art)
         {
-            return CreateButton("CreditsButton", settingsCard, art.uiButtonSecondary, "CREDITS", 12f, ColUiLight, new Vector2(0.30f, 0.065f), new Vector2(128f, 38f));
+            var button = CreateButton("CreditsButton", settingsCard, art.uiButtonSecondary, "CREDITS\n& PRIVACY", 9f, ColUiLight, new Vector2(0.30f, 0.065f), new Vector2(128f, 38f));
+            button.GetComponentInChildren<TMPro.TMP_Text>(true).margin = new Vector4(0f, 0f, 0f, 2.5f); // Two lines must clear the shaded lower edge
+            return button;
         }
 
         /// <summary>Credits page. The CC BY 4.0 lines are a licence requirement: keep author, source, licence and "edited".</summary>
@@ -3034,20 +3047,29 @@ namespace HellFall.Editor
         {
             var panel = CreateOverlayPanel("CreditsPanel", parent, art.uiPanelDark, new Vector2(332f, 440f));
             var card = panel.transform.GetChild(0);
-            CreateText("CreditsTitle", card, "CREDITS", 19f, ColUiLight, new Vector2(0.5f, 0.92f), new Vector2(180f, 30f));
-            CreateText("CreditsSoundHeader", card, "SOUND RECORDING", 11f, ColGold, new Vector2(0.5f, 0.835f), new Vector2(296f, 20f));
+            CreateText("CreditsTitle", card, "CREDITS & PRIVACY", 17f, ColUiLight, new Vector2(0.5f, 0.92f), new Vector2(290f, 30f));
+            CreateText("CreditsSoundHeader", card, "SOUND RECORDING", 11f, ColGold, new Vector2(0.5f, 0.845f), new Vector2(296f, 20f));
             CreateText("CreditsSoundBody", card,
                 "\"210523_1598_FR_Blizzard.wav\" by kevp888\nfreesound.org/people/kevp888/sounds/573290\nLicensed under CC BY 4.0\ncreativecommons.org/licenses/by/4.0\nEdited and looped for this game.",
-                8.6f, ColUiLight, new Vector2(0.5f, 0.70f), new Vector2(300f, 92f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
-            CreateText("CreditsThanksHeader", card, "MORE SOUNDS (CC0)", 11f, ColGold, new Vector2(0.5f, 0.535f), new Vector2(296f, 20f));
+                8.6f, ColUiLight, new Vector2(0.5f, 0.745f), new Vector2(300f, 92f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+            CreateText("CreditsThanksHeader", card, "MORE SOUNDS (CC0)", 11f, ColGold, new Vector2(0.5f, 0.625f), new Vector2(296f, 20f));
             CreateText("CreditsThanksBody", card,
                 "Electroviolence, corkob, Nox_Sound, Flamiffer, shelbyshark, burning-mir, JapanYoshiTheGamer, Aeonemi, martinimeniscus",
-                8.6f, ColUiLight, new Vector2(0.5f, 0.43f), new Vector2(290f, 64f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
-            CreateText("CreditsVoiceHeader", card, "ANNOUNCER VOICE", 11f, ColGold, new Vector2(0.5f, 0.31f), new Vector2(296f, 20f));
-            CreateText("CreditsVoiceBody", card, "Generated with Fish Audio", 8.6f, ColUiLight, new Vector2(0.5f, 0.255f), new Vector2(290f, 20f));
+                8.6f, ColUiLight, new Vector2(0.5f, 0.545f), new Vector2(290f, 64f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+            CreateText("CreditsVoiceHeader", card, "ANNOUNCER VOICE", 11f, ColGold, new Vector2(0.5f, 0.445f), new Vector2(296f, 20f));
+            CreateText("CreditsVoiceBody", card, "Generated with Fish Audio", 8.6f, ColUiLight, new Vector2(0.5f, 0.40f), new Vector2(290f, 20f));
+            CreatePrivacyText(card);
             closeButton = CreateButton("CloseButton", card, art.uiButtonPrimary, "BACK", 14f, ColUiLight, new Vector2(0.5f, 0.085f), new Vector2(164f, 38f));
             panel.SetActive(false);
             return panel;
+        }
+
+        /// <summary>Google Play asks for a privacy statement inside the app. Change it together with Store/GooglePlay/privacy-policy.md.</summary>
+        public static void CreatePrivacyText(Transform creditsCard)
+        {
+            CreateText("PrivacyHeader", creditsCard, "PRIVACY", 11f, ColGold, new Vector2(0.5f, 0.32f), new Vector2(296f, 20f));
+            CreateText("PrivacyBody", creditsCard, "Hell Fall does not collect or send any data.\nYour progress is saved on this device.",
+                8.6f, ColUiLight, new Vector2(0.5f, 0.255f), new Vector2(300f, 34f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
         }
 
         // Long boss names must shrink instead of running past the banner frame.
