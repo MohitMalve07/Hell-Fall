@@ -130,6 +130,7 @@ namespace HellFall
         public Sprite[] boonIcons; // One per BoonEffectType, in enum order
 
         [Header("VFX")]
+        public Sprite bossAura; // Light behind a boss
         public Sprite propGlow; // Soft light painted behind torches, lava and lanterns
         public Sprite[] vfxMuzzleFlash;
         public Sprite[] vfxProjectileImpact;

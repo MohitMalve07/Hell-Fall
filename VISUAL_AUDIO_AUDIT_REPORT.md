@@ -34,6 +34,14 @@
 > - **A16:** "Hell Fall!" plays on the first run after the game is opened, not on retries.
 > - **Not checked:** a phone or tablet, and the new music by ear.
 
+> **Update, 27 December 2026: the three bosses are redrawn.** The owner reported that the boss order, sounds, music and text size are good, but the bosses did not look like dedicated bosses.
+>
+> - **New art:** Magma Core Turret is a horned furnace skull with two cannons, Frost Stalker Alpha a gaunt ice beast with a stag skull and claws, and Ruins Broodmother an armoured spider queen. Sprites are 88x80 pixels in place of 48x48.
+> - **Staging:** the backdrop darkens during the fight and a light glows behind the boss. The boss roars when it lands. Below 45% health, where it already sped up, it now roars again and the light turns red.
+> - **Hits:** a hit brightens the boss with its face still visible, in place of a flat silhouette, and squashes it less.
+> - **Unchanged:** health, speed, shots, cooldowns, coins, order, movement limits and the hit box (2.35 x 2.20 units). Legs, horns and claws reach past the hit box and do no damage. The smaller squash changes the hit box slightly for a moment after each hit.
+> - **Not checked:** the new bosses on a phone.
+
 Date: 26 December 2026. Audit only: no script, scene, asset or project setting was changed.
 
 ## Verdict

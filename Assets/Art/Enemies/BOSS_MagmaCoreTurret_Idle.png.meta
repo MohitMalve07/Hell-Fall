@@ -142,8 +142,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 48
-        height: 48
+        width: 88
+        height: 80
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -162,10 +162,10 @@ TextureImporter:
       name: BOSS_MagmaCoreTurret_Idle_1
       rect:
         serializedVersion: 2
-        x: 48
+        x: 88
         y: 0
-        width: 48
-        height: 48
+        width: 88
+        height: 80
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -184,10 +184,10 @@ TextureImporter:
       name: BOSS_MagmaCoreTurret_Idle_2
       rect:
         serializedVersion: 2
-        x: 96
+        x: 176
         y: 0
-        width: 48
-        height: 48
+        width: 88
+        height: 80
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -206,10 +206,10 @@ TextureImporter:
       name: BOSS_MagmaCoreTurret_Idle_3
       rect:
         serializedVersion: 2
-        x: 144
+        x: 264
         y: 0
-        width: 48
-        height: 48
+        width: 88
+        height: 80
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}

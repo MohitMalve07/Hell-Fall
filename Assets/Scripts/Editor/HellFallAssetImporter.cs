@@ -339,6 +339,7 @@ namespace HellFall.Editor
             lib.bossRecoveryPlatform = LoadSheet("Assets/Art/Hazards/HAZ_BossRecoveryPlatform.png", "HAZ_BossRecoveryPlatform");
 
             // VFX
+            lib.bossAura            = LoadSingle("Assets/Art/VFX/VFX_BossAura.png");
             lib.propGlow            = LoadSingle("Assets/Art/VFX/VFX_PropGlow.png");
             lib.vfxMuzzleFlash      = LoadSheet("Assets/Art/VFX/VFX_MuzzleFlash.png", "VFX_MuzzleFlash");
             lib.vfxProjectileImpact = LoadSheet("Assets/Art/VFX/VFX_Projectile_Impact.png", "VFX_Projectile_Impact");

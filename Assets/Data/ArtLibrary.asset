@@ -623,6 +623,7 @@ MonoBehaviour:
   - {fileID: 5785396135558787766, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
   - {fileID: -5627701080207216270, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
   - {fileID: 3191794437401095200, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  bossAura: {fileID: 21300000, guid: 34ff4f34b10490843aebc23c11df5d32, type: 3}
   propGlow: {fileID: 21300000, guid: cc47e5d93c4829246ab632f829c5e24a, type: 3}
   vfxMuzzleFlash:
   - {fileID: 1775477732225787649, guid: f136c6950c32da8469d20a955efd9358, type: 3}

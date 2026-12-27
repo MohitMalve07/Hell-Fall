@@ -130,6 +130,29 @@ namespace HellFall.Tests
         }
 
         [Test]
+        public void BossSprites_AreSolidWhereShotsHit()
+        {
+            // The hit box is 2.35 x 2.20 units around the centre; a hole there would let shots seem to miss
+            const int boxW = 38, boxH = 36;
+            foreach (string path in System.IO.Directory.GetFiles("Assets/Art/Enemies", "BOSS_*.png"))
+            {
+                var tex = new Texture2D(2, 2);
+                try
+                {
+                    Assert.IsTrue(tex.LoadImage(System.IO.File.ReadAllBytes(path)));
+                    Assert.AreEqual(80, tex.height, path);
+                    for (int frame = 0; frame < tex.width / 88; frame++)
+                    {
+                        var box = tex.GetPixels(frame * 88 + (88 - boxW) / 2, (80 - boxH) / 2, boxW, boxH);
+                        int solid = System.Linq.Enumerable.Count(box, c => c.a > 0.5f);
+                        Assert.Greater(solid, box.Length * 0.9f, $"{path} frame {frame}");
+                    }
+                }
+                finally { Object.DestroyImmediate(tex); }
+            }
+        }
+
+        [Test]
         public void MusicLoops_LastAtLeast45Seconds()
         {
             var lib = AssetDatabase.LoadAssetAtPath<AudioLibrary>("Assets/Data/AudioLibrary.asset");
@@ -897,8 +920,8 @@ namespace HellFall.Tests
             Assert.AreEqual(4, art.bossMagmaTurretIdle.Length);
             Assert.AreEqual(4, art.bossFrostStalkerIdle.Length);
             Assert.AreEqual(4, art.pickupWeaponTrial.Length);
-            Assert.AreEqual(48f, art.bossBroodmotherIdle[0].rect.width, 0.01f);
-            Assert.AreEqual(48f, art.bossBroodmotherIdle[0].rect.height, 0.01f);
+            Assert.AreEqual(88f, art.bossBroodmotherIdle[0].rect.width, 0.01f);
+            Assert.AreEqual(80f, art.bossBroodmotherIdle[0].rect.height, 0.01f);
             Assert.IsTrue(gameplayAtlas.CanBindTo(art.bossBroodmotherIdle[0]), "Boss sprites must pack into HellFall_Gameplay atlas.");
             Assert.IsTrue(gameplayAtlas.CanBindTo(art.pickupWeaponTrial[0]), "WeaponTrial pickup must pack into HellFall_Gameplay atlas.");
         }

@@ -125,6 +125,34 @@ namespace HellFall.Tests
         }
 
         [UnityTest]
+        public IEnumerator Arena_DarkensBehindTheBoss_AndTurnsRedWhenItIsEnraged()
+        {
+            yield return StartFight(0);
+            yield return Hold(1.2f);
+            Assert.IsTrue(_boss.Presence.IsShown);
+            Assert.AreEqual(0f, _boss.Presence.Rage);
+            foreach (var layer in _boss.Presence.GetComponentsInChildren<SpriteRenderer>())
+            {
+                Assert.IsNotNull(layer.sprite, layer.name);
+                Assert.Less(layer.sortingOrder, 0, "Must never cover platforms, shots or the player.");
+            }
+
+            _boss.TakeDamage(_boss.MaxHealth * 0.6f, false);
+            Assert.IsTrue(_boss.IsEnraged);
+            yield return Hold(0.8f);
+            Assert.AreEqual(1f, _boss.Presence.Rage, 0.01f);
+
+            _boss.TakeDamage(999f, false);
+            yield return Hold(1f);
+            Assert.IsFalse(_boss.Presence.IsShown, "The backdrop brightens again after the defeat.");
+
+            yield return StartFight(1);
+            Assert.AreEqual(0f, _boss.Presence.Rage, "The next boss starts calm.");
+            _boss.ForceClear();
+            Assert.IsFalse(_boss.Presence.IsShown);
+        }
+
+        [UnityTest]
         public IEnumerator Defeat_BreaksTheBossApartThenCleansUp()
         {
             yield return StartFight(2);
@@ -150,8 +178,8 @@ namespace HellFall.Tests
                 sprites.Add(piece.sprite);
                 together.Encapsulate(piece.bounds);
             }
-            Assert.AreEqual(3f, together.size.x, 0.05f, "The pieces start as one whole boss.");
-            Assert.AreEqual(3f, together.size.y, 0.05f);
+            Assert.AreEqual(5.5f, together.size.x, 0.05f, "The pieces start as one whole boss.");
+            Assert.AreEqual(5f, together.size.y, 0.05f);
             Assert.AreEqual(at.x, together.center.x, 0.05f);
 
             yield return Hold(0.5f);

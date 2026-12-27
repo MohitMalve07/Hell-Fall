@@ -29,6 +29,8 @@ namespace HellFall
         public float MaxHealth { get; private set; }
         public float ArenaCenterY { get; private set; }
         public BossRecoveryPlatform RecoveryPlatform => recoveryPlatform;
+        public BossPresence Presence => _presence;
+        public bool IsEnraged => IsActiveEncounter && CurrentHealth <= MaxHealth * EnrageHealth;
 
         /// <summary>
         /// Below this line shots fired downward can no longer reach the boss. Measured from the boss's resting height,
@@ -49,6 +51,9 @@ namespace HellFall
         private float _entranceTimer;
         private int _attackCount;
         private BossBreakup _breakup;
+        private BossPresence _presence;
+        private bool _enrageShown;
+        private float _roarTimer;
         private float _pendingPopupDmg;
         private float _popupTimer;
         private bool _contactHitThisPass;
@@ -63,7 +68,8 @@ namespace HellFall
         public const float ArenaDepthBelowEntry = EntryHeight + ArenaClearDepth;
 
         private const float EntranceSeconds = 0.9f;
-        private const float EntranceDepth = 9f; // Starts below the bottom of the screen
+        private const float EntranceDepth = 11.5f; // Starts below the bottom of the screen, horns included
+        private const float EnrageHealth = 0.45f; // Share of health below which it moves and attacks faster
 
         private struct Profile
         {
@@ -79,7 +85,7 @@ namespace HellFall
             new Profile
             {
                 Name = "RUINS BROODMOTHER",
-                Accent = BiomeAtmosphereController.Hex(0x62D8E8), Body = BiomeAtmosphereController.Hex(0xB86CE6), ShotTint = BiomeAtmosphereController.Hex(0xE5B5FF),
+                Accent = BiomeAtmosphereController.Hex(0x62D8E8), Body = BiomeAtmosphereController.Hex(0x3FA89A), ShotTint = BiomeAtmosphereController.Hex(0xE5B5FF),
                 Health = 72f, Coins = 45, Speed = 3.15f, Cooldown = 1.75f, Shots = 5, Spread = 72f, ShotSpeed = 6.4f, BobHeight = 0.45f
             },
             new Profile
@@ -186,6 +192,10 @@ namespace HellFall
             if (spriteRenderer != null) spriteRenderer.color = Color.white;
             gameObject.SetActive(true);
             PlayIdleAnim();
+            _enrageShown = false;
+            _roarTimer = 0f;
+            if (_presence == null) _presence = BossPresence.Create(this);
+            _presence.Show(_profile.Accent, ArenaCenterY);
 
             var gm = GameManager.Instance;
             if (gm != null)
@@ -219,6 +229,7 @@ namespace HellFall
             _hurtTimer = 0f;
             if (recoveryPlatform != null) recoveryPlatform.Hide();
             if (_breakup != null) _breakup.Clear();
+            if (_presence != null) _presence.Clear();
             gameObject.SetActive(false);
             GameEvents.RaiseBossHealthChanged(0f, 0f);
         }
@@ -232,6 +243,7 @@ namespace HellFall
             _scaleCurrent = Vector3.Lerp(_scaleCurrent, Vector3.one, 1f - Mathf.Exp(-12f * dt));
             transform.localScale = _scaleCurrent;
 
+            if (_roarTimer > 0f) _roarTimer -= dt;
             if (_popupTimer > 0f)
             {
                 _popupTimer -= dt;
@@ -242,11 +254,11 @@ namespace HellFall
             {
                 _hurtTimer -= dt;
                 if (spriteRenderer != null)
-                    spriteRenderer.color = _hurtTimer > 0.06f ? BiomeAtmosphereController.Hex(0xFF5268) : BiomeAtmosphereController.Hex(0xFFD166);
+                    spriteRenderer.color = _hurtTimer > 0.06f ? BiomeAtmosphereController.Hex(0xFFA0A8) : Color.white; // The hurt frames already brighten it
                 if (_hurtTimer <= 0f)
                 {
                     if (spriteRenderer != null) spriteRenderer.color = Color.white;
-                    if (!_pendingAttack) PlayIdleAnim();
+                    if (!_pendingAttack && _roarTimer <= 0f) PlayIdleAnim();
                 }
             }
 
@@ -303,8 +315,7 @@ namespace HellFall
             else
             {
                 float speed = _profile.Speed;
-                float hpRatio = MaxHealth > 0f ? CurrentHealth / MaxHealth : 1f;
-                if (hpRatio <= 0.45f) speed *= 1.25f; // Enrage phase below 45% HP
+                if (IsEnraged) speed *= 1.25f;
 
                 pos.x += _dir * speed * dt;
                 if (Mathf.Abs(pos.x) > ShaftLimitX)
@@ -318,7 +329,7 @@ namespace HellFall
                 if (_attackTimer <= 0f && !_pendingAttack)
                 {
                     float cd = _profile.Cooldown;
-                    if (hpRatio <= 0.45f) cd *= 0.80f;
+                    if (IsEnraged) cd *= 0.80f;
                     _attackTimer = cd;
                     _pendingAttack = true;
                     _telegraphTimer = 0.42f;
@@ -336,9 +347,17 @@ namespace HellFall
         private void FinishEntrance()
         {
             _stateTimer = 0f;
-            _scaleCurrent = new Vector3(1.22f, 0.80f, 1f); // Lands heavily, then settles through the usual scale easing
-            GameManager.Instance.CameraController?.Shake(0.22f, 0.18f);
-            BiomeAtmosphereController.Instance?.EmitBurst(transform.position + Vector3.down * 0.9f, _profile.Accent, 20, 4.6f);
+            _scaleCurrent = new Vector3(1.10f, 0.90f, 1f); // Lands heavily, then settles through the usual scale easing
+            Roar(_profile.Accent);
+        }
+
+        /// <summary>Opens the mouth and shakes the arena. For show only: it fires nothing and delays no attack.</summary>
+        private void Roar(Color burst)
+        {
+            _roarTimer = 0.45f;
+            if (!_pendingAttack) PlayAttackAnim();
+            GameManager.Instance.CameraController?.Shake(0.30f, 0.22f);
+            BiomeAtmosphereController.Instance?.EmitBurst(transform.position + Vector3.down * 0.9f, burst, 24, 5.2f);
         }
 
         private void TickRecovery()
@@ -435,8 +454,8 @@ namespace HellFall
 
             CurrentHealth = Mathf.Max(0f, CurrentHealth - dmg);
             _hurtTimer = 0.12f;
-            _scaleCurrent = new Vector3(1.20f, 0.84f, 1f);
-            if (!_pendingAttack) PlayHurtAnim();
+            _scaleCurrent = new Vector3(1.05f, 0.95f, 1f); // Too heavy to wobble
+            if (!_pendingAttack && _roarTimer <= 0f) PlayHurtAnim();
 
             Vector3 fxPos = hitPoint ?? transform.position;
             BiomeAtmosphereController.Instance?.EmitBurst(fxPos, _profile.Accent, byStomp ? 12 : 6, 3.6f);
@@ -455,6 +474,11 @@ namespace HellFall
             }
             else
             {
+                if (IsEnraged && !_enrageShown)
+                {
+                    _enrageShown = true;
+                    Roar(BiomeAtmosphereController.Hex(0xFF2A3C));
+                }
                 GameEvents.RaiseSfxRequested(SfxType.EnemyHurt);
             }
         }
@@ -463,7 +487,7 @@ namespace HellFall
         {
             if (_pendingPopupDmg <= 0.05f) return;
             string txt = $"-{Mathf.Max(1, Mathf.RoundToInt(_pendingPopupDmg))}";
-            FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 1.45f, txt, BiomeAtmosphereController.Hex(0xFFC857), 0.92f, 0.45f, 0.65f);
+            FloatingTextManager.Instance?.Show(transform.position + Vector3.up * 2f, txt, BiomeAtmosphereController.Hex(0xFFC857), 0.92f, 0.45f, 0.65f);
             _pendingPopupDmg = 0f;
         }
 
@@ -539,7 +563,7 @@ namespace HellFall
         private void PlayIdleAnim()
         {
             Sprite[] frames = GetIdleFrames();
-            if (animator != null && frames != null && frames.Length > 0) animator.Play(frames, 6f, true);
+            if (animator != null && frames != null && frames.Length > 0) animator.Play(frames, IsEnraged ? 10f : 6f, true);
         }
 
         private void PlayAttackAnim()
