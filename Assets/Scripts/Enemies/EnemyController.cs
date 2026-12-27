@@ -24,6 +24,7 @@ namespace HellFall
         public EnemyConfig Config { get; private set; }
         public bool IsDead { get; private set; }
         public bool IsGolden { get; private set; }
+        private BiomeArtSet _biomeArt;
         public float CurrentHealth { get; private set; }
         public float MaxHealth { get; private set; }
         public bool IsHealthBarVisible => _hpBarRoot != null && _hpBarRoot.activeSelf;
@@ -151,8 +152,10 @@ namespace HellFall
             if (_hpBarRoot != null) _hpBarRoot.SetActive(false);
         }
 
-        public void Initialize(EnemyConfig config, float healthMultiplier, float aggressionMultiplier, bool isGolden = false)
+        public void Initialize(EnemyConfig config, float healthMultiplier, float aggressionMultiplier, bool isGolden = false, BiomeArtSet biomeArt = null)
         {
+            // Golden enemies keep the shared art: their gold tint multiplies it, so every biome shows the same gold
+            _biomeArt = isGolden ? null : biomeArt;
             Config = config;
             IsDead = false;
             IsGolden = isGolden;
@@ -665,10 +668,10 @@ namespace HellFall
 
             switch (Config.enemyType)
             {
-                case EnemyType.Slime: animator.Play(art.slimeMove, 6f, true); break;
-                case EnemyType.Bat: animator.Play(art.batFly, 10f, true); break;
-                case EnemyType.Drone: animator.Play(art.droneIdle, 6f, true); break;
-                case EnemyType.Spinner: animator.Play(art.spinnerSpin, 14f, true); break;
+                case EnemyType.Slime: animator.Play(ArtLibrary.Pick(_biomeArt?.slimeMove, art.slimeMove), 6f, true); break;
+                case EnemyType.Bat: animator.Play(ArtLibrary.Pick(_biomeArt?.batFly, art.batFly), 16f, true); break;
+                case EnemyType.Drone: animator.Play(ArtLibrary.Pick(_biomeArt?.droneIdle, art.droneIdle), 6f, true); break;
+                case EnemyType.Spinner: animator.Play(ArtLibrary.Pick(_biomeArt?.spinnerSpin, art.spinnerSpin), 14f, true); break;
                 case EnemyType.ArmoredBug:
                     animator.Play(_inSpecialState ? art.armoredBugShell : art.armoredBugMove, 6f, true);
                     break;
@@ -684,7 +687,7 @@ namespace HellFall
 
             switch (Config.enemyType)
             {
-                case EnemyType.Drone: animator.Play(art.droneAttack, 10f, false, true, PlayPrimaryAnimation); break;
+                case EnemyType.Drone: animator.Play(ArtLibrary.Pick(_biomeArt?.droneAttack, art.droneAttack), 10f, false, true, PlayPrimaryAnimation); break;
                 case EnemyType.Hunter: animator.Play(art.hunterLunge, 10f, true, true); break;
                 case EnemyType.EmberImp: animator.Play(art.emberImpAttack, 10f, false, true, PlayPrimaryAnimation); break;
             }
@@ -697,10 +700,10 @@ namespace HellFall
 
             switch (Config.enemyType)
             {
-                case EnemyType.Slime: animator.Play(art.slimeHurt, 12f, false, true); break;
-                case EnemyType.Bat: animator.Play(art.batHurt, 12f, false, true); break;
-                case EnemyType.Drone: animator.Play(art.droneHurt, 12f, false, true); break;
-                case EnemyType.Spinner: animator.Play(art.spinnerHurt, 12f, false, true); break;
+                case EnemyType.Slime: animator.Play(ArtLibrary.Pick(_biomeArt?.slimeHurt, art.slimeHurt), 12f, false, true); break;
+                case EnemyType.Bat: animator.Play(ArtLibrary.Pick(_biomeArt?.batHurt, art.batHurt), 12f, false, true); break;
+                case EnemyType.Drone: animator.Play(ArtLibrary.Pick(_biomeArt?.droneHurt, art.droneHurt), 12f, false, true); break;
+                case EnemyType.Spinner: animator.Play(ArtLibrary.Pick(_biomeArt?.spinnerHurt, art.spinnerHurt), 12f, false, true); break;
                 case EnemyType.ArmoredBug: animator.Play(art.armoredBugHurt, 12f, false, true); break;
                 case EnemyType.Hunter: animator.Play(art.hunterHurt, 12f, false, true); break;
                 case EnemyType.EmberImp: animator.Play(art.emberImpHurt, 12f, false, true); break;

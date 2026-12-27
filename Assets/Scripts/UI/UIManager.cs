@@ -2027,7 +2027,7 @@ namespace HellFall
                         card.cardFrame.sprite = selected ? art.uiPanelHighlight : art.uiPanelDark;
                     if (card.buttonLabel != null)
                     {
-                        card.buttonLabel.text = !unlocked ? "LOCK" : equipped ? $"E LV{masteryLv}" : $"LV{masteryLv}";
+                        card.buttonLabel.text = !unlocked ? "LOCK" : equipped ? "IN USE" : $"LV{masteryLv}";
                         card.buttonLabel.color = !unlocked ? ColMuted : equipped ? ColGold : ColCyan;
                     }
                 }

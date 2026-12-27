@@ -421,6 +421,11 @@ def synth_drum(kind: str, weight: float = 1.0) -> np.ndarray:
     return np.zeros(1)
 
 
+def bars_to_melody(bars: list[list[tuple[int, int, int]]]) -> list[tuple[int, int, int]]:
+    """Per-bar (step16, midi_note, len_steps) lists -> one list with steps counted from the section start."""
+    return [(b * 16 + step, note, length) for b, bar in enumerate(bars) for step, note, length in bar]
+
+
 def render_music_track(
     filename: str,
     bpm: float,
@@ -438,7 +443,22 @@ def render_music_track(
     drum_gain: float = 0.55,
     lead_gain: float = 0.30,
     arp_gain: float = 0.14,
+    sections: list[dict] | None = None,
 ):
+    """
+    Renders one loop. `sections` lists consecutive parts; each may replace `chords` and `melody` and scale the
+    `pad`, `bass`, `arp`, `drums` and `lead` layers (default 1). `octave` adds the lead an octave lower at that gain
+    and `drive_hats` adds 16th hats. Without `sections` the base pattern is the whole loop.
+    """
+    base_chords, base_melody = chords, melody
+    parts = sections or [{}]
+    chords, melody, bar_part = [], [], []
+    for part in parts:
+        offset = len(chords) * 16
+        part_chords = part.get("chords", base_chords)
+        chords = chords + part_chords
+        bar_part += [part] * len(part_chords)
+        melody = melody + [(g + offset, n, l) for g, n, l in part.get("melody", base_melody) if g < len(part_chords) * 16]
     bars = len(chords)
     beat_s = 60.0 / bpm
     step_s = beat_s / 4.0  # 16th note
@@ -448,8 +468,11 @@ def render_music_track(
 
     for b_idx, chord in enumerate(chords):
         bar_start = int(round(b_idx * bar_s * SR))
+        part = bar_part[b_idx]
+        pad_x, bass_x, arp_x, drum_x = (part.get(k, 1.0) for k in ("pad", "bass", "arp", "drums"))
+        bar_hats = sorted(set(hat_steps) | set(range(16))) if part.get("drive_hats") else hat_steps
         # Pad
-        pad = synth_pad_chord(chord, bar_s + 0.35, cutoff=pad_cutoff) * 0.22
+        pad = synth_pad_chord(chord, bar_s + 0.35, cutoff=pad_cutoff) * 0.22 * pad_x
         add_wrap(buf, bar_start, pad)
 
         # Bass
@@ -457,7 +480,7 @@ def render_music_track(
         for step, deg in bass_pattern:
             note = chord[deg % len(chord)] - 12 if deg >= 0 else root
             s_idx = bar_start + int(round(step * step_s * SR))
-            bs = synth_fm_bass(note, step_s * 1.75, bright=1.8 + 0.3 * bass_drive, drive=bass_drive) * 0.38
+            bs = synth_fm_bass(note, step_s * 1.75, bright=1.8 + 0.3 * bass_drive, drive=bass_drive) * 0.38 * bass_x
             add_wrap(buf, s_idx, stereo_pan(bs, 0.0))
 
         # Arpeggio 16ths
@@ -467,19 +490,19 @@ def render_music_track(
                 continue
             note = arp_notes[(s + b_idx) % len(arp_notes)] + 12
             pan = math.sin(s * 0.7) * 0.55
-            an = synth_arp_note(note, step_s * 1.25, style="glass" if arp_style == "glass" else "pulse") * arp_gain
+            an = synth_arp_note(note, step_s * 1.25, style="glass" if arp_style == "glass" else "pulse") * arp_gain * arp_x
             add_wrap(buf, bar_start + int(round(s * step_s * SR)), stereo_pan(an, pan))
 
         # Drums
-        if drum_gain > 0.0:
+        if drum_gain * drum_x > 0.0:
             for ks in kick_steps:
-                add_wrap(buf, bar_start + int(round(ks * step_s * SR)), stereo_pan(synth_drum("kick", drum_gain), 0.0))
+                add_wrap(buf, bar_start + int(round(ks * step_s * SR)), stereo_pan(synth_drum("kick", drum_gain * drum_x), 0.0))
             for ss in snare_steps:
-                add_wrap(buf, bar_start + int(round(ss * step_s * SR)), stereo_pan(synth_drum("snare", drum_gain), 0.05))
-            for hs in hat_steps:
+                add_wrap(buf, bar_start + int(round(ss * step_s * SR)), stereo_pan(synth_drum("snare", drum_gain * drum_x), 0.05))
+            for hs in bar_hats:
                 kind = "ohat" if hs in (14,) else "hat"
                 pan = -0.25 if (hs % 2 == 0) else 0.25
-                add_wrap(buf, bar_start + int(round(hs * step_s * SR)), stereo_pan(synth_drum(kind, drum_gain), pan))
+                add_wrap(buf, bar_start + int(round(hs * step_s * SR)), stereo_pan(synth_drum(kind, drum_gain * drum_x), pan))
 
     # Lead melody across all bars (bar-relative step 0..bars*16-1)
     for gstep, note, length_steps in melody:
@@ -487,7 +510,11 @@ def render_music_track(
             continue
         s_idx = int(round(gstep * step_s * SR))
         ld = synth_lead_note(note, length_steps * step_s, wave_type=lead_style, duty=0.25 if lead_style == "pulse" else 0.5) * lead_gain
-        add_wrap(buf, s_idx, stereo_pan(ld, 0.12 if (gstep % 8 < 4) else -0.12))
+        part = bar_part[gstep // 16]
+        add_wrap(buf, s_idx, stereo_pan(ld * part.get("lead", 1.0), 0.12 if (gstep % 8 < 4) else -0.12))
+        if part.get("octave", 0.0) > 0.0:
+            low = synth_lead_note(note - 12, length_steps * step_s, wave_type=lead_style, duty=0.5) * lead_gain
+            add_wrap(buf, s_idx, stereo_pan(low * part["octave"], -0.3))
 
     # Circular wrap reverb so loop seam is completely click-free
     buf = add_circular_reverb(buf, wet=reverb_wet, decay=0.42)
@@ -507,7 +534,10 @@ def render_music_track(
 
 def build_all_music():
     print("\n=== Building 5 Seamless Music Loops ===")
-    # 1. Main Menu (D minor, 102 BPM, 8 bars = 18.82s)
+    # Each loop is the original 8 bars, a second theme, (biomes) a breakdown, then the original with fuller layers.
+    breakdown = dict(drums=0.0, bass=0.55, arp=0.75, pad=1.25, lead=0.85)
+    full_return = dict(octave=0.5, drive_hats=True, pad=1.1)
+    # 1. Main Menu (D minor, 102 BPM, 24 bars = 56.47s)
     render_music_track(
         "MUS_MainMenu.ogg", bpm=102,
         chords=[
@@ -525,9 +555,25 @@ def build_all_music():
         arp_style="glass", lead_style="bell",
         kick_steps=[0, 10], snare_steps=[], hat_steps=[4, 12],
         reverb_wet=0.34, pad_cutoff=820.0, bass_drive=1.1, drum_gain=0.34, lead_gain=0.25, arp_gain=0.14,
+        sections=[
+            {},
+            dict(drums=0.6, pad=1.15,
+                chords=[[46, 50, 53], [53, 57, 60], [48, 52, 55], [50, 53, 57], [43, 46, 50], [50, 53, 57], [46, 50, 53], [45, 49, 52]],
+                melody=bars_to_melody([
+                    [(0, 77, 8), (8, 74, 8)],
+                    [(0, 72, 6), (6, 69, 10)],
+                    [(0, 76, 8), (8, 72, 4), (12, 74, 4)],
+                    [(0, 74, 16)],
+                    [(0, 70, 6), (6, 74, 6), (12, 79, 4)],
+                    [(0, 77, 8), (8, 74, 8)],
+                    [(0, 74, 6), (6, 72, 2), (8, 70, 8)],
+                    [(0, 73, 8), (8, 69, 8)],
+                ])),
+            dict(octave=0.45, pad=1.1),
+        ],
     )
 
-    # 2. Biome 1: Forgotten Caverns (D minor, 124 BPM, 8 bars = 15.48s)
+    # 2. Biome 1: Forgotten Caverns (D minor, 124 BPM, 32 bars = 61.94s)
     render_music_track(
         "MUS_Biome01_ForgottenCaverns.ogg", bpm=124,
         chords=[
@@ -548,9 +594,37 @@ def build_all_music():
         arp_style="pulse", lead_style="pulse",
         kick_steps=[0, 4, 8, 10, 12], snare_steps=[4, 12], hat_steps=[0, 2, 4, 6, 8, 10, 12, 14],
         reverb_wet=0.25, pad_cutoff=1050.0, bass_drive=1.45, drum_gain=0.58, lead_gain=0.27, arp_gain=0.12,
+        sections=[
+            {},
+            dict(
+                chords=[[46, 50, 53], [48, 52, 55], [50, 53, 57], [50, 53, 57], [43, 46, 50], [48, 52, 55], [53, 57, 60], [45, 49, 52]],
+                melody=bars_to_melody([
+                    [(0, 77, 4), (4, 74, 4), (8, 70, 4), (12, 74, 4)],
+                    [(0, 76, 4), (4, 72, 4), (8, 67, 8)],
+                    [(0, 69, 3), (3, 74, 3), (6, 77, 2), (8, 81, 6), (14, 79, 2)],
+                    [(0, 77, 4), (4, 74, 4), (8, 69, 8)],
+                    [(0, 70, 3), (3, 74, 3), (6, 79, 2), (8, 82, 4), (12, 79, 4)],
+                    [(0, 76, 4), (4, 79, 4), (8, 72, 8)],
+                    [(0, 77, 3), (3, 76, 3), (6, 72, 2), (8, 69, 8)],
+                    [(0, 73, 4), (4, 76, 4), (8, 81, 8)],
+                ])),
+            dict(**breakdown,
+                chords=[[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 48, 52], [50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]],
+                melody=bars_to_melody([
+                    [(0, 74, 12)],
+                    [(0, 70, 8), (8, 77, 8)],
+                    [(0, 74, 12)],
+                    [(0, 72, 8), (8, 69, 8)],
+                    [(0, 77, 12)],
+                    [(0, 74, 8), (8, 70, 8)],
+                    [(0, 76, 8), (8, 79, 8)],
+                    [(0, 76, 8), (8, 73, 8)],
+                ])),
+            full_return,
+        ],
     )
 
-    # 3. Biome 2: Magma Depths (E Phrygian, 136 BPM, 8 bars = 14.12s)
+    # 3. Biome 2: Magma Depths (E Phrygian, 136 BPM, 32 bars = 56.47s)
     render_music_track(
         "MUS_Biome02_MagmaDepths.ogg", bpm=136,
         chords=[
@@ -571,9 +645,37 @@ def build_all_music():
         arp_style="pulse", lead_style="organ",
         kick_steps=[0, 2, 4, 8, 10, 12], snare_steps=[4, 12, 15], hat_steps=[0, 2, 4, 6, 8, 10, 12, 14],
         reverb_wet=0.20, pad_cutoff=1300.0, bass_drive=2.2, drum_gain=0.68, lead_gain=0.28, arp_gain=0.11,
+        sections=[
+            {},
+            dict(
+                chords=[[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59], [57, 60, 64], [50, 53, 57], [53, 57, 60], [51, 54, 59]],
+                melody=bars_to_melody([
+                    [(0, 81, 2), (2, 79, 2), (4, 76, 4), (8, 72, 4), (12, 76, 4)],
+                    [(0, 77, 2), (2, 76, 2), (4, 72, 4), (8, 69, 8)],
+                    [(0, 79, 2), (2, 77, 2), (4, 74, 4), (8, 71, 4), (12, 74, 4)],
+                    [(0, 76, 8), (8, 71, 8)],
+                    [(0, 72, 3), (3, 76, 3), (6, 81, 2), (8, 84, 4), (12, 81, 4)],
+                    [(0, 77, 4), (4, 74, 4), (8, 69, 8)],
+                    [(0, 72, 2), (2, 77, 2), (4, 81, 4), (8, 77, 8)],
+                    [(0, 75, 4), (4, 78, 4), (8, 83, 8)],
+                ])),
+            dict(**breakdown,
+                chords=[[52, 55, 59], [53, 57, 60], [50, 53, 57], [52, 55, 59], [57, 60, 64], [55, 59, 62], [53, 57, 60], [51, 54, 59]],
+                melody=bars_to_melody([
+                    [(0, 76, 16)],
+                    [(0, 77, 8), (8, 72, 8)],
+                    [(0, 74, 16)],
+                    [(0, 71, 16)],
+                    [(0, 72, 8), (8, 76, 8)],
+                    [(0, 74, 8), (8, 79, 8)],
+                    [(0, 77, 8), (8, 81, 8)],
+                    [(0, 78, 8), (8, 75, 8)],
+                ])),
+            full_return,
+        ],
     )
 
-    # 4. Biome 3: Frozen Abyss (G minor, 128 BPM, 8 bars = 15.00s)
+    # 4. Biome 3: Frozen Abyss (G minor, 128 BPM, 32 bars = 60.00s)
     render_music_track(
         "MUS_Biome03_FrozenAbyss.ogg", bpm=128,
         chords=[
@@ -594,9 +696,37 @@ def build_all_music():
         arp_style="glass", lead_style="bell",
         kick_steps=[0, 6, 8, 12], snare_steps=[4, 12], hat_steps=[0, 2, 3, 4, 6, 8, 10, 12, 14, 15],
         reverb_wet=0.36, pad_cutoff=1180.0, bass_drive=1.25, drum_gain=0.50, lead_gain=0.28, arp_gain=0.16,
+        sections=[
+            {},
+            dict(
+                chords=[[51, 55, 58], [53, 57, 60], [55, 58, 62], [55, 58, 62], [48, 51, 55], [53, 57, 60], [46, 50, 53], [50, 54, 57]],
+                melody=bars_to_melody([
+                    [(0, 82, 6), (6, 79, 2), (8, 75, 8)],
+                    [(0, 81, 6), (6, 77, 2), (8, 72, 8)],
+                    [(0, 74, 4), (4, 79, 4), (8, 82, 4), (12, 86, 4)],
+                    [(0, 84, 4), (4, 82, 4), (8, 79, 8)],
+                    [(0, 75, 4), (4, 79, 4), (8, 84, 8)],
+                    [(0, 81, 6), (6, 79, 2), (8, 77, 8)],
+                    [(0, 74, 4), (4, 77, 4), (8, 82, 8)],
+                    [(0, 78, 8), (8, 81, 8)],
+                ])),
+            dict(**breakdown,
+                chords=[[55, 58, 62], [51, 55, 58], [48, 51, 55], [50, 53, 57], [55, 58, 62], [51, 55, 58], [53, 57, 60], [50, 54, 57]],
+                melody=bars_to_melody([
+                    [(0, 86, 16)],
+                    [(0, 82, 8), (8, 79, 8)],
+                    [(0, 84, 16)],
+                    [(0, 81, 8), (8, 77, 8)],
+                    [(0, 79, 8), (8, 82, 8)],
+                    [(0, 79, 16)],
+                    [(0, 77, 8), (8, 81, 8)],
+                    [(0, 78, 16)],
+                ])),
+            full_return,
+        ],
     )
 
-    # 5. Biome 4: Ancient Ruins (C Dorian, 132 BPM, 8 bars = 14.55s)
+    # 5. Biome 4: Ancient Ruins (C Dorian, 132 BPM, 32 bars = 58.18s)
     render_music_track(
         "MUS_Biome04_AncientRuins.ogg", bpm=132,
         chords=[
@@ -617,6 +747,34 @@ def build_all_music():
         arp_style="pulse", lead_style="organ",
         kick_steps=[0, 3, 6, 8, 12], snare_steps=[4, 12], hat_steps=[0, 2, 4, 6, 8, 10, 12, 14],
         reverb_wet=0.30, pad_cutoff=1020.0, bass_drive=1.75, drum_gain=0.62, lead_gain=0.27, arp_gain=0.13,
+        sections=[
+            {},
+            dict(
+                chords=[[53, 57, 60], [51, 55, 58], [48, 51, 55], [48, 51, 55], [46, 50, 53], [53, 57, 60], [50, 53, 57], [43, 47, 50]],
+                melody=bars_to_melody([
+                    [(0, 81, 3), (3, 79, 3), (6, 77, 2), (8, 72, 8)],
+                    [(0, 79, 3), (3, 75, 3), (6, 70, 2), (8, 75, 8)],
+                    [(0, 72, 2), (2, 74, 2), (4, 75, 4), (8, 79, 8)],
+                    [(0, 84, 4), (4, 82, 4), (8, 79, 8)],
+                    [(0, 77, 4), (4, 74, 4), (8, 70, 8)],
+                    [(0, 72, 3), (3, 77, 3), (6, 81, 2), (8, 84, 8)],
+                    [(0, 81, 4), (4, 77, 4), (8, 74, 8)],
+                    [(0, 74, 4), (4, 71, 4), (8, 79, 8)],
+                ])),
+            dict(**breakdown,
+                chords=[[48, 51, 55], [46, 50, 53], [53, 57, 60], [48, 51, 55], [51, 55, 58], [46, 50, 53], [50, 53, 57], [43, 47, 50]],
+                melody=bars_to_melody([
+                    [(0, 75, 16)],
+                    [(0, 74, 8), (8, 70, 8)],
+                    [(0, 72, 8), (8, 77, 8)],
+                    [(0, 79, 16)],
+                    [(0, 82, 8), (8, 79, 8)],
+                    [(0, 77, 16)],
+                    [(0, 74, 8), (8, 81, 8)],
+                    [(0, 79, 8), (8, 74, 8)],
+                ])),
+            full_return,
+        ],
     )
 
 

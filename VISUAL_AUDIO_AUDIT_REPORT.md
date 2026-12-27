@@ -23,6 +23,17 @@
 > - **Mix:** with every slider at 100% the boss fight and defeat peak at -1.0 dBFS, the limiter's ceiling.
 > - **Not checked:** a phone or tablet, the sounds by ear, and how hard the new boss order feels. The Frost Stalker's lunge now comes at the second boss, and it strictly takes turns between its fan and its lunge.
 
+> **Update, 27 December 2026: phase 4 is done.** V14, V15, V17, V18, V19, A10 and A16 are fixed in the project, with the limits listed below.
+>
+> - **V14:** slimes, bats, drones, spinners, crumbling platforms and acid pools have their own colours in the Magma Depths, Frozen Abyss and Ancient Ruins (33 recoloured sheets). The Caverns keep the original art. Acid is lava in the Magma Depths, violet in the Frozen Abyss and teal in the Ruins. Golden enemies look the same everywhere. No new enemy types were added.
+> - **V15:** the backdrop art has 70 pixels of dim masonry added on each side, and the camera no longer adds black side bars. The art is now 320 pixels wide, which covers 3:4 tablets (checked at 1536x2048 and 1840x2208). A squarer screen can still show thin empty strips. Menus and the HUD were not checked again at tablet size.
+> - **V17:** idle has 4 frames in place of 2 for all seven avatars, and so does the bat's flight. The player's shoot animation and the other enemies are unchanged.
+> - **V18:** the weapon tab says "IN USE" instead of "E LV1". "EQUIPPED" ran over the edges of that small tab. Text sizes are unchanged until they are judged on a phone.
+> - **V19:** torches, braziers, lava falls, vents, lanterns, crystals, mushrooms and glyph slabs have a soft painted glow. It sits behind platforms and enemies. There are no real 2D lights.
+> - **A10:** the menu and biome tracks last 56 to 62 seconds. Each keeps its original theme, adds a second one and ends with a fuller return; the biome tracks also have a quiet break. Loudness now varies by 4 to 5 LU in the biome tracks and 1.8 LU in the menu track.
+> - **A16:** "Hell Fall!" plays on the first run after the game is opened, not on retries.
+> - **Not checked:** a phone or tablet, and the new music by ear.
+
 Date: 26 December 2026. Audit only: no script, scene, asset or project setting was changed.
 
 ## Verdict

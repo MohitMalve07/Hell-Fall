@@ -2,6 +2,8 @@
 
 > **Update, 27 December 2026:** there are now **57** files (57/57 pass the validator). The audit fixes added warning and refusal sounds, then the boss theme `MUS_Boss.ogg` (25.6 s, -14.7 LUFS, loop seam 0.006) and six sounds: boss entrance, boss attack, boss defeat, boon, ice crack and heartbeat. `build_boss_and_boon_audio()` in the generator makes these seven on its own. The figures below describe the original 46 files.
 
+> **Update, 27 December 2026 (audit phase 4):** the five original tracks are longer, so the lengths and levels in the table below are out of date. Now: menu 56.5 s at -17.4 LUFS, Caverns 61.9 s at -16.6, Magma 56.5 s at -16.0, Frozen 60.0 s at -16.2, Ruins 58.2 s at -17.0. Peaks stay at or below -1.5 dBFS and loop seams at or below 0.008. The full parts are within 0.7 LU of the old levels, apart from the menu's last part, which is 0.8 LU louder. `sections` in `render_music_track()` sets the parts.
+
 **Date**: 2026-12-25  
 **Unity Version**: `6000.6.5f1`  
 **Total Mastered Assets**: **46** audio files under `Assets/Audio/` (`46/46` validated, `0` errors, `0` clipping)  

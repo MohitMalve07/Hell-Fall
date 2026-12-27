@@ -174,6 +174,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: CHR_HellConqueror_Idle_2
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 24
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d227438f710d6204bbe5fe1689d89b01
+      internalID: -1252625215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHR_HellConqueror_Idle_3
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 0
+        width: 24
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68c1c71fbd44cea4e9b88116d72770cc
+      internalID: 1116716350
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -190,6 +234,8 @@ TextureImporter:
     nameFileIdTable:
       CHR_HellConqueror_Idle_0: 7923339827979746025
       CHR_HellConqueror_Idle_1: -1315350746005005527
+      CHR_HellConqueror_Idle_2: -1252625215
+      CHR_HellConqueror_Idle_3: 1116716350
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

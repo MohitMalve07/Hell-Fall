@@ -29,7 +29,8 @@ namespace HellFall
             DifficultyBand band,
             IGeneratorRng rng = null,
             bool isGolden = false,
-            float biomeRamp = 1f)
+            float biomeRamp = 1f,
+            BiomeArtSet biomeArt = null)
         {
             if (PoolManager.Instance == null || GameManager.Instance == null) return null;
             var r = rng ?? UnityGeneratorRng.Shared;
@@ -46,7 +47,7 @@ namespace HellFall
             var enemy = PoolManager.Instance.Spawn<EnemyController>(EnemyPoolKey, worldPos, Quaternion.identity);
             if (enemy != null)
             {
-                enemy.Initialize(cfg, band.enemyHealthMultiplier, band.aggressionMultiplier, isGolden);
+                enemy.Initialize(cfg, band.enemyHealthMultiplier, band.aggressionMultiplier, isGolden, biomeArt);
             }
             return enemy;
         }

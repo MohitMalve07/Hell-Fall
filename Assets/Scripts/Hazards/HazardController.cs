@@ -70,7 +70,7 @@ namespace HellFall
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
         }
 
-        public void Initialize(HazardType type, float spanUnits, float cycleSeconds, float phaseOffset, bool flipSide, float speedMult)
+        public void Initialize(HazardType type, float spanUnits, float cycleSeconds, float phaseOffset, bool flipSide, float speedMult, BiomeArtSet biomeArt = null)
         {
             Type = type;
             _spanUnits = Mathf.Max(1f, spanUnits);
@@ -179,7 +179,7 @@ namespace HellFall
                     break;
 
                 case HazardType.CrumblingPlatform:
-                    animator.Play(art.crumblingPlatform, 1f, false, true);
+                    animator.Play(ArtLibrary.Pick(biomeArt?.crumblingPlatform, art.crumblingPlatform), 1f, false, true);
                     animator.Stop();
                     animator.SetFrame(0);
                     mainCollider.isTrigger = false;
@@ -187,7 +187,7 @@ namespace HellFall
                     break;
 
                 case HazardType.AcidPool:
-                    animator.Play(art.acidPool, 7f, true, true);
+                    animator.Play(ArtLibrary.Pick(biomeArt?.acidPool, art.acidPool), 7f, true, true);
                     SetTiled(spriteRenderer, new Vector2(Mathf.Max(2f, Mathf.Round(_spanUnits)), 1f));
                     mainCollider.isTrigger = true;
                     mainCollider.size = new Vector2(Mathf.Max(1.8f, _spanUnits - 0.15f), 0.72f);

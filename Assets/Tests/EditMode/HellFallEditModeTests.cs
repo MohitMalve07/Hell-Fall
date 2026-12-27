@@ -103,6 +103,41 @@ namespace HellFall.Tests
         }
 
         [Test]
+        public void DeeperBiomes_HaveTheirOwnFullRecolours_AndWallsForWideScreens()
+        {
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            foreach (var set in art.biomes)
+            {
+                Assert.GreaterOrEqual(set.fgOverlay.rect.width, 256f, $"{set.biome}: a 3:4 tablet shows 256 px");
+                if (set.biome == BiomeType.ForgottenCaverns) continue;
+                var pairs = new[]
+                {
+                    (set.slimeMove, art.slimeMove), (set.slimeHurt, art.slimeHurt), (set.batFly, art.batFly), (set.batHurt, art.batHurt),
+                    (set.droneIdle, art.droneIdle), (set.droneAttack, art.droneAttack), (set.droneHurt, art.droneHurt),
+                    (set.spinnerSpin, art.spinnerSpin), (set.spinnerHurt, art.spinnerHurt),
+                    (set.crumblingPlatform, art.crumblingPlatform), (set.acidPool, art.acidPool),
+                };
+                foreach (var (own, shared) in pairs)
+                {
+                    Assert.AreEqual(shared.Length, own.Length, $"{set.biome} {shared[0].name}");
+                    for (int i = 0; i < own.Length; i++)
+                    {
+                        Assert.AreEqual(shared[i].rect, own[i].rect);
+                        Assert.AreNotSame(shared[i], own[i]);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void MusicLoops_LastAtLeast45Seconds()
+        {
+            var lib = AssetDatabase.LoadAssetAtPath<AudioLibrary>("Assets/Data/AudioLibrary.asset");
+            Assert.GreaterOrEqual(lib.menuMusic.length, 45f);
+            foreach (var clip in lib.biomeMusic) Assert.GreaterOrEqual(clip.length, 45f, clip.name);
+        }
+
+        [Test]
         public void EveryUpgradePerkAndBoon_HasItsOwnIcon()
         {
             var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
@@ -748,7 +783,7 @@ namespace HellFall.Tests
                 // Verify exact frame counts & pixel dimensions matching Default Explorer
                 Assert.AreEqual(32f, av.portrait.rect.width, 0.01f, $"{av.id} portrait must be 32x32.");
                 Assert.AreEqual(32f, av.portrait.rect.height, 0.01f, $"{av.id} portrait must be 32x32.");
-                Assert.AreEqual(2, av.idle.Length, $"{av.id} idle frame count");
+                Assert.AreEqual(4, av.idle.Length, $"{av.id} idle frame count");
                 Assert.AreEqual(3, av.fall.Length, $"{av.id} fall frame count");
                 Assert.AreEqual(4, av.move.Length, $"{av.id} move frame count");
                 Assert.AreEqual(2, av.shoot.Length, $"{av.id} shoot frame count");

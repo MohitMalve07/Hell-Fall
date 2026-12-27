@@ -4,6 +4,13 @@ using UnityEngine;
 namespace HellFall
 {
     [Serializable]
+    public struct PropGlow
+    {
+        public Color color;   // Alpha is the strength
+        public float offsetY; // Units from the prop's centre to its flame
+    }
+
+    [Serializable]
     public class BiomeArtSet
     {
         public BiomeType biome;
@@ -19,6 +26,20 @@ namespace HellFall
         public Sprite[] propB;            // Animated or static biome prop B
         public Sprite propC;              // Static biome prop C
         public Sprite propD;              // Static biome prop D
+        public PropGlow[] propGlows;      // One per prop slot A-D; clear colour = the prop gives no light
+
+        [Header("Biome recolours (empty = use the shared art)")]
+        public Sprite[] slimeMove;
+        public Sprite[] slimeHurt;
+        public Sprite[] batFly;
+        public Sprite[] batHurt;
+        public Sprite[] droneIdle;
+        public Sprite[] droneAttack;
+        public Sprite[] droneHurt;
+        public Sprite[] spinnerSpin;
+        public Sprite[] spinnerHurt;
+        public Sprite[] crumblingPlatform;
+        public Sprite[] acidPool;
     }
 
     [CreateAssetMenu(fileName = "ArtLibrary", menuName = "HellFall/Art Library")]
@@ -109,6 +130,7 @@ namespace HellFall
         public Sprite[] boonIcons; // One per BoonEffectType, in enum order
 
         [Header("VFX")]
+        public Sprite propGlow; // Soft light painted behind torches, lava and lanterns
         public Sprite[] vfxMuzzleFlash;
         public Sprite[] vfxProjectileImpact;
         public Sprite[] vfxEnemyDeath;
@@ -161,6 +183,10 @@ namespace HellFall
             }
             return biomes.Length > 0 ? biomes[0] : null;
         }
+
+        /// <summary>The biome's own frames, or the shared ones when the biome has none.</summary>
+        public static Sprite[] Pick(Sprite[] biomeFrames, Sprite[] shared) =>
+            biomeFrames != null && biomeFrames.Length > 0 ? biomeFrames : shared;
 
         public Sprite[] GetVfxFrames(VfxType type)
         {

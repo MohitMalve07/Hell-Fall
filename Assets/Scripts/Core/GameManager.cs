@@ -93,6 +93,7 @@ namespace HellFall
         private PlayerInputHandler _playerInput;
         private int _coinStreak;
         private float _lastCoinTime = -10f;
+        private bool _announcedStart;
         private int _midRunAchievementBonus;
 
         // Retention run-state trackers (reset cleanly on StartNewRun)
@@ -712,7 +713,12 @@ namespace HellFall
             GameEvents.RaiseBiomeChanged(CurrentBiome, startBanner);
             EmitBuffSnapshot();
             GameEvents.RaiseSfxRequested(SfxType.UiClick);
-            GameEvents.RaiseSfxRequested(SfxType.AnnouncerStart);
+            // The call greets the player once per launch; quick retries go straight into the run
+            if (!_announcedStart)
+            {
+                _announcedStart = true;
+                GameEvents.RaiseSfxRequested(SfxType.AnnouncerStart);
+            }
         }
 
         public void TogglePause()

@@ -1420,7 +1420,7 @@ namespace HellFall.Editor
             pp.refResolutionX = 180;
             pp.refResolutionY = 320;
             pp.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
-            pp.cropFrame = PixelPerfectCamera.CropFrame.Pillarbox;
+            pp.cropFrame = PixelPerfectCamera.CropFrame.None; // Wide screens show the backdrop's outer rock, not black bars
             camGo.AddComponent<AudioListener>();
             var camCtrl = camGo.AddComponent<DescentCameraController>();
 
@@ -2178,7 +2178,7 @@ namespace HellFall.Editor
                 var lockImg = CreateImage("LockBadge", slot.transform, art.uiIconLock, new Vector2(0.79f, 0.78f), new Vector2(14f, 14f));
                 lockImg.preserveAspect = true;
                 lockImg.gameObject.SetActive(i > 0);
-                var statusLbl = CreateText("StatusLbl", slot.transform, i == 0 ? "E LV1" : "LOCK", 8.5f, ColCyan, new Vector2(0.5f, 0.21f), new Vector2(52f, 16f));
+                var statusLbl = CreateText("StatusLbl", slot.transform, i == 0 ? "IN USE" : "LOCK", 8.5f, ColCyan, new Vector2(0.5f, 0.21f), new Vector2(52f, 16f));
 
                 wpnCardRefs[i] = new WeaponCardRefs
                 {

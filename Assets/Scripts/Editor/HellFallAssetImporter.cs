@@ -88,7 +88,7 @@ namespace HellFall.Editor
 
         /// <summary>
         /// Imports only the named manifest assets and refreshes ArtLibrary. Use when adding art: a full import
-        /// regenerates the sprite IDs of every existing sheet.
+        /// touches every sheet.
         /// </summary>
         public static ArtLibrary ImportAssets(params string[] ids)
         {
@@ -159,6 +159,10 @@ namespace HellFall.Editor
                     return;
                 }
 
+                // Keep the IDs of frames that already exist, so scenes and avatar assets don't lose their sprites
+                var knownIds = new Dictionary<string, GUID>();
+                foreach (var old in dataProvider.GetSpriteRects()) knownIds[old.name] = old.spriteID;
+
                 var rects = new List<SpriteRect>(e.frameCount);
                 int idx = 0;
                 for (int r = 0; r < e.rows; r++)
@@ -181,6 +185,7 @@ namespace HellFall.Editor
                         {
                             sr.border = new Vector4(8f, 6f, 8f, 6f);
                         }
+                        if (knownIds.TryGetValue(sr.name, out GUID known)) sr.spriteID = known;
                         rects.Add(sr);
                         idx++;
                     }
@@ -334,6 +339,7 @@ namespace HellFall.Editor
             lib.bossRecoveryPlatform = LoadSheet("Assets/Art/Hazards/HAZ_BossRecoveryPlatform.png", "HAZ_BossRecoveryPlatform");
 
             // VFX
+            lib.propGlow            = LoadSingle("Assets/Art/VFX/VFX_PropGlow.png");
             lib.vfxMuzzleFlash      = LoadSheet("Assets/Art/VFX/VFX_MuzzleFlash.png", "VFX_MuzzleFlash");
             lib.vfxProjectileImpact = LoadSheet("Assets/Art/VFX/VFX_Projectile_Impact.png", "VFX_Projectile_Impact");
             lib.vfxEnemyDeath       = LoadSheet("Assets/Art/VFX/VFX_Enemy_Death.png", "VFX_Enemy_Death");
@@ -396,7 +402,51 @@ namespace HellFall.Editor
                 propB             = LoadSheet($"{root}/{pB}", Path.GetFileNameWithoutExtension(pB)),
                 propC             = LoadSingle($"{root}/{pC}"),
                 propD             = LoadSingle($"{root}/{pD}"),
+                propGlows         = PropGlowsFor(type),
+                slimeMove         = LoadRecolour("Enemies/ENM_Slime_Move", type, prefix),
+                slimeHurt         = LoadRecolour("Enemies/ENM_Slime_Hurt", type, prefix),
+                batFly            = LoadRecolour("Enemies/ENM_Bat_Fly", type, prefix),
+                batHurt           = LoadRecolour("Enemies/ENM_Bat_Hurt", type, prefix),
+                droneIdle         = LoadRecolour("Enemies/ENM_Drone_Idle", type, prefix),
+                droneAttack       = LoadRecolour("Enemies/ENM_Drone_Attack", type, prefix),
+                droneHurt         = LoadRecolour("Enemies/ENM_Drone_Hurt", type, prefix),
+                spinnerSpin       = LoadRecolour("Enemies/ENM_Spinner_Spin", type, prefix),
+                spinnerHurt       = LoadRecolour("Enemies/ENM_Spinner_Hurt", type, prefix),
+                crumblingPlatform = LoadRecolour("Hazards/HAZ_CrumblingPlatform", type, prefix),
+                acidPool          = LoadRecolour("Hazards/HAZ_AcidPool", type, prefix),
             };
+        }
+
+        /// <summary>The Caverns use the shared sheets, so only the deeper biomes have recolours.</summary>
+        private static Sprite[] LoadRecolour(string sheet, BiomeType type, string prefix)
+        {
+            if (type == BiomeType.ForgottenCaverns) return Array.Empty<Sprite>();
+            string path = $"Assets/Art/{sheet}_{prefix}.png";
+            return LoadSheet(path, Path.GetFileNameWithoutExtension(path));
+        }
+
+        /// <summary>Light colour, strength (alpha) and flame height of each biome's prop slots A-D.</summary>
+        private static PropGlow[] PropGlowsFor(BiomeType type)
+        {
+            var none = new PropGlow();
+            switch (type)
+            {
+                case BiomeType.MagmaDepths: // Brazier, ember vent, lava fall, obsidian pillar
+                    return new[] { Glow(0xFF8030, 0.50f, 0.35f), Glow(0xFF7030, 0.35f, 0.10f), Glow(0xFF6020, 0.50f, 0f), none };
+                case BiomeType.FrozenAbyss: // Frost lantern, ice crystal, icicles, arch
+                    return new[] { Glow(0xA0E8FF, 0.40f, -0.10f), Glow(0x60C8F0, 0.30f, 0f), none, none };
+                case BiomeType.AncientRuins: // Wall torch, glyph slab, pillar, chain
+                    return new[] { Glow(0xFFB050, 0.50f, 0.35f), Glow(0x60E0C8, 0.30f, 0f), none, none };
+                default: // Torch, glow mushroom, vine, stalactite
+                    return new[] { Glow(0xFFA040, 0.50f, 0.35f), Glow(0x40D8E8, 0.30f, 0f), none, none };
+            }
+        }
+
+        private static PropGlow Glow(int rgb, float strength, float offsetY)
+        {
+            Color c = BiomeAtmosphereController.Hex(rgb);
+            c.a = strength;
+            return new PropGlow { color = c, offsetY = offsetY };
         }
     }
 }

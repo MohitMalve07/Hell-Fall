@@ -13,6 +13,8 @@ namespace HellFall
     {
         public const string PlatformPoolKey = "ENV_Platform";
         public const string PropPoolKey = "ENV_Prop";
+        public const string GlowName = "Glow";
+        private const int GlowSortingOrder = -5; // Above the backdrop walls (-10), below platforms (5)
 
         private struct SpawnedEntry
         {
@@ -127,7 +129,7 @@ namespace HellFall
                         var hz = PoolManager.Instance.Spawn<HazardController>("HAZ_Generic", pos, Quaternion.identity);
                         if (hz != null)
                         {
-                            hz.Initialize(HazardType.CrumblingPlatform, p.widthUnits, 3f, 0f, false, 1f);
+                            hz.Initialize(HazardType.CrumblingPlatform, p.widthUnits, 3f, 0f, false, 1f, artSet);
                             Track(seg, hz.gameObject);
                         }
                         continue;
@@ -165,6 +167,7 @@ namespace HellFall
                                 case 2: anim.PlaySingle(artSet.propC); break;
                                 default: anim.PlaySingle(artSet.propD); break;
                             }
+                            SetGlow(go.transform, artSet, pr.propSlot % 4);
                         }
                         Track(seg, go);
                     }
@@ -200,7 +203,7 @@ namespace HellFall
                     var hz = PoolManager.Instance.Spawn<HazardController>("HAZ_Generic", pos, Quaternion.identity);
                     if (hz != null)
                     {
-                        hz.Initialize(resolved, h.spanUnits, h.cycleSeconds, h.phaseOffset, resolvedFlip, hazSpeedMult);
+                        hz.Initialize(resolved, h.spanUnits, h.cycleSeconds, h.phaseOffset, resolvedFlip, hazSpeedMult, artSet);
                         Track(seg, hz.gameObject);
                     }
                 }
@@ -235,7 +238,8 @@ namespace HellFall
                         band,
                         r,
                         makeGolden,
-                        biomeRamp);
+                        biomeRamp,
+                        artSet);
                     if (spawned != null) Track(seg, spawned.gameObject);
                 }
             }
@@ -254,6 +258,32 @@ namespace HellFall
             }
 
             _activeSegments.Add(seg);
+        }
+
+        /// <summary>
+        /// Paints a soft light on the backdrop behind props that burn or shine. It draws below platforms, enemies
+        /// and pickups, so it never hides gameplay. Props are pooled, so unlit ones switch theirs off.
+        /// </summary>
+        private static void SetGlow(Transform prop, BiomeArtSet artSet, int slot)
+        {
+            var glow = artSet.propGlows != null && slot < artSet.propGlows.Length ? artSet.propGlows[slot] : default;
+            bool lit = glow.color.a > 0f && GameManager.Instance.Art.propGlow != null;
+
+            var child = prop.Find(GlowName);
+            if (child == null)
+            {
+                if (!lit) return;
+                child = new GameObject(GlowName).transform;
+                child.SetParent(prop, false);
+                child.gameObject.AddComponent<SpriteRenderer>().sortingOrder = GlowSortingOrder;
+            }
+
+            var sr = child.GetComponent<SpriteRenderer>();
+            sr.enabled = lit;
+            if (!lit) return;
+            sr.sprite = GameManager.Instance.Art.propGlow;
+            sr.color = glow.color;
+            child.localPosition = new Vector3(0f, glow.offsetY, 0f);
         }
 
         /// <summary>

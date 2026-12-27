@@ -15,6 +15,8 @@ MonoBehaviour:
   playerIdle:
   - {fileID: -7858190750846522781, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
   - {fileID: -3025766026115938130, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
+  - {fileID: 1531869217, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
+  - {fileID: -1785830557, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
   playerFall:
   - {fileID: 8968340826252969522, guid: 568a54e2dd1b6634dbd6219b1f9d0811, type: 3}
   - {fileID: 2592387870053422189, guid: 568a54e2dd1b6634dbd6219b1f9d0811, type: 3}
@@ -54,6 +56,8 @@ MonoBehaviour:
   batFly:
   - {fileID: -8479098753418458380, guid: 9323aea0ced552c42a22724613ebd3a2, type: 3}
   - {fileID: 3695451360837012087, guid: 9323aea0ced552c42a22724613ebd3a2, type: 3}
+  - {fileID: 1008005980, guid: 9323aea0ced552c42a22724613ebd3a2, type: 3}
+  - {fileID: 1108637975, guid: 9323aea0ced552c42a22724613ebd3a2, type: 3}
   batHurt:
   - {fileID: 641910448598847938, guid: a901edaacb956fe4f906311447c981d7, type: 3}
   - {fileID: -8109921382383892717, guid: a901edaacb956fe4f906311447c981d7, type: 3}
@@ -195,6 +199,26 @@ MonoBehaviour:
     - {fileID: 4729971645245289958, guid: 57905b90e582592488903981271c407a, type: 3}
     propC: {fileID: 21300000, guid: 8b6bb2da529ee784d84cb2e0d6c2657d, type: 3}
     propD: {fileID: 21300000, guid: 726f9ec02d5ba82469baed002fac63a0, type: 3}
+    propGlows:
+    - color: {r: 1, g: 0.627451, b: 0.2509804, a: 0.5}
+      offsetY: 0.35
+    - color: {r: 0.2509804, g: 0.84705883, b: 0.9098039, a: 0.3}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    slimeMove: []
+    slimeHurt: []
+    batFly: []
+    batHurt: []
+    droneIdle: []
+    droneAttack: []
+    droneHurt: []
+    spinnerSpin: []
+    spinnerHurt: []
+    crumblingPlatform: []
+    acidPool: []
   - biome: 1
     platformStandard:
     - {fileID: 9131834028891850814, guid: 1341d14d5c5520643afad926043cda64, type: 3}
@@ -240,6 +264,58 @@ MonoBehaviour:
     - {fileID: -2391238514169474677, guid: 7d95c689b6f08c147a2b9d7415fe0030, type: 3}
     propC: {fileID: -8352487842393121287, guid: f7b292a366490c140b65d9ea482d982b, type: 3}
     propD: {fileID: 21300000, guid: 21da0fd4a1486744ea3a85e7efc78e90, type: 3}
+    propGlows:
+    - color: {r: 1, g: 0.5019608, b: 0.1882353, a: 0.5}
+      offsetY: 0.35
+    - color: {r: 1, g: 0.4392157, b: 0.1882353, a: 0.35}
+      offsetY: 0.1
+    - color: {r: 1, g: 0.3764706, b: 0.1254902, a: 0.5}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    slimeMove:
+    - {fileID: -5316924777566196356, guid: 3775cd955a5ee314e95eafadeaa9ad2a, type: 3}
+    - {fileID: 113902125924215078, guid: 3775cd955a5ee314e95eafadeaa9ad2a, type: 3}
+    - {fileID: -6788761950101913095, guid: 3775cd955a5ee314e95eafadeaa9ad2a, type: 3}
+    slimeHurt:
+    - {fileID: -795153982087593592, guid: 7e056a953b02056439a1d7852608732a, type: 3}
+    - {fileID: -2918332228680913870, guid: 7e056a953b02056439a1d7852608732a, type: 3}
+    batFly:
+    - {fileID: 1156420803186721748, guid: 9019f35f3aed3614ab3696e05f7f87f9, type: 3}
+    - {fileID: 881375311, guid: 9019f35f3aed3614ab3696e05f7f87f9, type: 3}
+    - {fileID: 462967985, guid: 9019f35f3aed3614ab3696e05f7f87f9, type: 3}
+    - {fileID: 1978622188, guid: 9019f35f3aed3614ab3696e05f7f87f9, type: 3}
+    batHurt:
+    - {fileID: 2289884151254352388, guid: 45eb36e7443d21343af5456b400fb8d3, type: 3}
+    - {fileID: 4822516171852992512, guid: 45eb36e7443d21343af5456b400fb8d3, type: 3}
+    droneIdle:
+    - {fileID: 3889728249674003403, guid: a5f9e0c2b3a873449bbfca154d3e44cf, type: 3}
+    - {fileID: -6462033690572958050, guid: a5f9e0c2b3a873449bbfca154d3e44cf, type: 3}
+    droneAttack:
+    - {fileID: 1685833162483158300, guid: 128a4420379dd824a9f514645edd59f2, type: 3}
+    - {fileID: 4522150083011616363, guid: 128a4420379dd824a9f514645edd59f2, type: 3}
+    - {fileID: -7658601245345862301, guid: 128a4420379dd824a9f514645edd59f2, type: 3}
+    droneHurt:
+    - {fileID: 433656450219299337, guid: fcc9a3df2b0cfc042b4be41d8b21f042, type: 3}
+    - {fileID: -2687771212051784232, guid: fcc9a3df2b0cfc042b4be41d8b21f042, type: 3}
+    spinnerSpin:
+    - {fileID: -215121595688716333, guid: 2d6e18ea3c7c5a54888ed7ec05aac32f, type: 3}
+    - {fileID: 8444214144228729667, guid: 2d6e18ea3c7c5a54888ed7ec05aac32f, type: 3}
+    - {fileID: 2721733344122390193, guid: 2d6e18ea3c7c5a54888ed7ec05aac32f, type: 3}
+    - {fileID: 979699833817280681, guid: 2d6e18ea3c7c5a54888ed7ec05aac32f, type: 3}
+    spinnerHurt:
+    - {fileID: 2708219760483846267, guid: 42bdc599c4e9d3e4ab637eff712b087d, type: 3}
+    - {fileID: 3887370984179650461, guid: 42bdc599c4e9d3e4ab637eff712b087d, type: 3}
+    crumblingPlatform:
+    - {fileID: -9143514733644359015, guid: 7c58e5c0b07416f45a957c57d8c198be, type: 3}
+    - {fileID: 8110623877797117970, guid: 7c58e5c0b07416f45a957c57d8c198be, type: 3}
+    - {fileID: 2915268385642860175, guid: 7c58e5c0b07416f45a957c57d8c198be, type: 3}
+    - {fileID: 7886449305994245218, guid: 7c58e5c0b07416f45a957c57d8c198be, type: 3}
+    acidPool:
+    - {fileID: -5152986852808891713, guid: a1cd300c7c9746c44a99afe24efec8f8, type: 3}
+    - {fileID: 1422488898, guid: a1cd300c7c9746c44a99afe24efec8f8, type: 3}
+    - {fileID: 970986403, guid: a1cd300c7c9746c44a99afe24efec8f8, type: 3}
+    - {fileID: -1308527356, guid: a1cd300c7c9746c44a99afe24efec8f8, type: 3}
   - biome: 2
     platformStandard:
     - {fileID: -2349793113165972460, guid: fa339d09d6879fe49a58938c42b0f1d6, type: 3}
@@ -283,6 +359,58 @@ MonoBehaviour:
     - {fileID: -740530256529703424, guid: 3f4cfcb1fa11ed44e9fc8258087d8c67, type: 3}
     propC: {fileID: 21300000, guid: 567498d39cc46704ba973017f65497f9, type: 3}
     propD: {fileID: 21300000, guid: 486ba1cf90da26447991419c00f77ce4, type: 3}
+    propGlows:
+    - color: {r: 0.627451, g: 0.9098039, b: 1, a: 0.4}
+      offsetY: -0.1
+    - color: {r: 0.3764706, g: 0.78431374, b: 0.9411765, a: 0.3}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    slimeMove:
+    - {fileID: -6112282219134181661, guid: df5d0e8c425fce14b897e19690289b7a, type: 3}
+    - {fileID: -4130292509512049207, guid: df5d0e8c425fce14b897e19690289b7a, type: 3}
+    - {fileID: -3912628065162440660, guid: df5d0e8c425fce14b897e19690289b7a, type: 3}
+    slimeHurt:
+    - {fileID: 8636009741706258183, guid: bc408b4d90fa7e44dbdb37b2d580a5eb, type: 3}
+    - {fileID: 4826976128091776463, guid: bc408b4d90fa7e44dbdb37b2d580a5eb, type: 3}
+    batFly:
+    - {fileID: 2766195532322779879, guid: efd7354523c695941b0f2b70cec7aed1, type: 3}
+    - {fileID: 1073975863, guid: efd7354523c695941b0f2b70cec7aed1, type: 3}
+    - {fileID: -484670795, guid: efd7354523c695941b0f2b70cec7aed1, type: 3}
+    - {fileID: -1756256510, guid: efd7354523c695941b0f2b70cec7aed1, type: 3}
+    batHurt:
+    - {fileID: 3175706466522545860, guid: 0ab3f60c3251909468180dc0b7790373, type: 3}
+    - {fileID: 673895220344588031, guid: 0ab3f60c3251909468180dc0b7790373, type: 3}
+    droneIdle:
+    - {fileID: 6764968688049469678, guid: f168aa7454d9db743bbb56bf3ae6ba95, type: 3}
+    - {fileID: -298475315128517486, guid: f168aa7454d9db743bbb56bf3ae6ba95, type: 3}
+    droneAttack:
+    - {fileID: -5228485265499193362, guid: 9262d039390ad7e4d8442f775dcfc08c, type: 3}
+    - {fileID: 7657685268146299995, guid: 9262d039390ad7e4d8442f775dcfc08c, type: 3}
+    - {fileID: 5808702930440518057, guid: 9262d039390ad7e4d8442f775dcfc08c, type: 3}
+    droneHurt:
+    - {fileID: -1386410339763461472, guid: c3c8b87cd950c764dbb228991a832228, type: 3}
+    - {fileID: 2101539683227912965, guid: c3c8b87cd950c764dbb228991a832228, type: 3}
+    spinnerSpin:
+    - {fileID: -2861686652033621278, guid: f97ca223ee221444ca70ee2198bc9977, type: 3}
+    - {fileID: -1820775715585178484, guid: f97ca223ee221444ca70ee2198bc9977, type: 3}
+    - {fileID: 6676997243988846260, guid: f97ca223ee221444ca70ee2198bc9977, type: 3}
+    - {fileID: -5136912216309397107, guid: f97ca223ee221444ca70ee2198bc9977, type: 3}
+    spinnerHurt:
+    - {fileID: -7642392981305181070, guid: 264038bd16f1fc041834d676db647cf9, type: 3}
+    - {fileID: 5106619707487505078, guid: 264038bd16f1fc041834d676db647cf9, type: 3}
+    crumblingPlatform:
+    - {fileID: -4892339152199177812, guid: 70f92d7fa464a0942bc6d7614fb5af06, type: 3}
+    - {fileID: 131872724268082780, guid: 70f92d7fa464a0942bc6d7614fb5af06, type: 3}
+    - {fileID: -6375548179959025596, guid: 70f92d7fa464a0942bc6d7614fb5af06, type: 3}
+    - {fileID: 4913069683471096069, guid: 70f92d7fa464a0942bc6d7614fb5af06, type: 3}
+    acidPool:
+    - {fileID: -8565237454843192628, guid: e6b69dfb878cfaf4c95c4007a933c4b8, type: 3}
+    - {fileID: -838834611, guid: e6b69dfb878cfaf4c95c4007a933c4b8, type: 3}
+    - {fileID: -1411018278, guid: e6b69dfb878cfaf4c95c4007a933c4b8, type: 3}
+    - {fileID: -1469505587, guid: e6b69dfb878cfaf4c95c4007a933c4b8, type: 3}
   - biome: 3
     platformStandard:
     - {fileID: -2589778050094432939, guid: 3a028aafe883c784d89b83c591cf1535, type: 3}
@@ -327,6 +455,58 @@ MonoBehaviour:
     - {fileID: 6670871263243941754, guid: 5af59a0a276031547a3f5e38d7e6a15c, type: 3}
     propC: {fileID: 21300000, guid: 75c7eab1af888624fba88af0b3224134, type: 3}
     propD: {fileID: 21300000, guid: 7259c816fcca5c1458426cbf0bdacae7, type: 3}
+    propGlows:
+    - color: {r: 1, g: 0.6901961, b: 0.3137255, a: 0.5}
+      offsetY: 0.35
+    - color: {r: 0.3764706, g: 0.8784314, b: 0.78431374, a: 0.3}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    - color: {r: 0, g: 0, b: 0, a: 0}
+      offsetY: 0
+    slimeMove:
+    - {fileID: -2222808797572432148, guid: c3c9c7e334be8ff4fb295b21b72c76a2, type: 3}
+    - {fileID: -7939365083258497489, guid: c3c9c7e334be8ff4fb295b21b72c76a2, type: 3}
+    - {fileID: 504537296292750523, guid: c3c9c7e334be8ff4fb295b21b72c76a2, type: 3}
+    slimeHurt:
+    - {fileID: -5062980264452697858, guid: 0f685b5ed62f6c94d96737dba63210d5, type: 3}
+    - {fileID: 1923621592502761029, guid: 0f685b5ed62f6c94d96737dba63210d5, type: 3}
+    batFly:
+    - {fileID: 4222756074243718147, guid: 2aaefd0551fb17b48b4564e68005f6c9, type: 3}
+    - {fileID: 1424757148, guid: 2aaefd0551fb17b48b4564e68005f6c9, type: 3}
+    - {fileID: -25374394, guid: 2aaefd0551fb17b48b4564e68005f6c9, type: 3}
+    - {fileID: 217895146, guid: 2aaefd0551fb17b48b4564e68005f6c9, type: 3}
+    batHurt:
+    - {fileID: -5956363550982296888, guid: ee0e49b04367880479207a374ae5ecee, type: 3}
+    - {fileID: -8385212260630671812, guid: ee0e49b04367880479207a374ae5ecee, type: 3}
+    droneIdle:
+    - {fileID: -437421901240585468, guid: c1d4b7b7a67fcbd44969f5806ea2938a, type: 3}
+    - {fileID: -6039571566347683809, guid: c1d4b7b7a67fcbd44969f5806ea2938a, type: 3}
+    droneAttack:
+    - {fileID: 7600528093428885224, guid: 07f14de9ffdc1f14681a69a2bc5f178d, type: 3}
+    - {fileID: 5358338888991493512, guid: 07f14de9ffdc1f14681a69a2bc5f178d, type: 3}
+    - {fileID: -7801439830922724938, guid: 07f14de9ffdc1f14681a69a2bc5f178d, type: 3}
+    droneHurt:
+    - {fileID: 8626186564785528764, guid: 59db53084b4ba2046b7e92b2952b75b4, type: 3}
+    - {fileID: 7116547589609182678, guid: 59db53084b4ba2046b7e92b2952b75b4, type: 3}
+    spinnerSpin:
+    - {fileID: -702657288511749322, guid: 977b17181149bbb4e8a7256614d47212, type: 3}
+    - {fileID: 4313694360078602937, guid: 977b17181149bbb4e8a7256614d47212, type: 3}
+    - {fileID: -8142615191085740600, guid: 977b17181149bbb4e8a7256614d47212, type: 3}
+    - {fileID: 3780952249026516488, guid: 977b17181149bbb4e8a7256614d47212, type: 3}
+    spinnerHurt:
+    - {fileID: 1721283988077242164, guid: 2ad544f67dacb624093e65ff9276ab79, type: 3}
+    - {fileID: -6654713901138780472, guid: 2ad544f67dacb624093e65ff9276ab79, type: 3}
+    crumblingPlatform:
+    - {fileID: 8130184059811987646, guid: c9b010c3aade18745a5646fcfc52dd0f, type: 3}
+    - {fileID: 1824280099090997469, guid: c9b010c3aade18745a5646fcfc52dd0f, type: 3}
+    - {fileID: -3510306108357235511, guid: c9b010c3aade18745a5646fcfc52dd0f, type: 3}
+    - {fileID: -3356223257883205751, guid: c9b010c3aade18745a5646fcfc52dd0f, type: 3}
+    acidPool:
+    - {fileID: -5943986970962850689, guid: f33804b380611b2478ad10866a208a9c, type: 3}
+    - {fileID: 1092448164, guid: f33804b380611b2478ad10866a208a9c, type: 3}
+    - {fileID: 1321340259, guid: f33804b380611b2478ad10866a208a9c, type: 3}
+    - {fileID: 1079417994, guid: f33804b380611b2478ad10866a208a9c, type: 3}
   spikesUp: {fileID: 21300000, guid: deb1b22232a93094bb4219931bb08da6, type: 3}
   spikesDown: {fileID: 21300000, guid: b79abd3f6eac306439ca390cb16f6d66, type: 3}
   spikesSide: {fileID: 21300000, guid: d582bf02c28ac2b419b8287a2cc474f3, type: 3}
@@ -443,6 +623,7 @@ MonoBehaviour:
   - {fileID: 5785396135558787766, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
   - {fileID: -5627701080207216270, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
   - {fileID: 3191794437401095200, guid: c7154596244a7dc4ca83b8d80dcb8e7a, type: 3}
+  propGlow: {fileID: 21300000, guid: cc47e5d93c4829246ab632f829c5e24a, type: 3}
   vfxMuzzleFlash:
   - {fileID: 1775477732225787649, guid: f136c6950c32da8469d20a955efd9358, type: 3}
   - {fileID: -5637289531006755698, guid: f136c6950c32da8469d20a955efd9358, type: 3}

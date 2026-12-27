@@ -119,18 +119,18 @@
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_Biome01_ForgottenCaverns.ogg",
       "isLoop": true,
-      "seamDelta": 0.00885,
+      "seamDelta": 0.0068,
       "probe": {
-        "duration_s": 15.484,
+        "duration_s": 61.935,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 279053
+        "size_bytes": 1112892
       },
       "metrics": {
-        "integrated_lufs": -15.4,
+        "integrated_lufs": -16.6,
         "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-17.057080",
+        "rms_dbfs": "-18.293686",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -141,18 +141,18 @@
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_Biome02_MagmaDepths.ogg",
       "isLoop": true,
-      "seamDelta": 0.00569,
+      "seamDelta": 0.00813,
       "probe": {
-        "duration_s": 14.118,
+        "duration_s": 56.471,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 259422
+        "size_bytes": 1019600
       },
       "metrics": {
-        "integrated_lufs": -15.2,
-        "true_peak_dbfs": -1.6,
-        "rms_dbfs": "-16.991219",
+        "integrated_lufs": -16.0,
+        "true_peak_dbfs": -1.5,
+        "rms_dbfs": "-17.784396",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -163,18 +163,18 @@
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_Biome03_FrozenAbyss.ogg",
       "isLoop": true,
-      "seamDelta": 0.00707,
+      "seamDelta": 0.00917,
       "probe": {
-        "duration_s": 15.0,
+        "duration_s": 60.0,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 291016
+        "size_bytes": 1140992
       },
       "metrics": {
-        "integrated_lufs": -15.4,
+        "integrated_lufs": -16.2,
         "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-17.607870",
+        "rms_dbfs": "-18.464276",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -185,18 +185,18 @@
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_Biome04_AncientRuins.ogg",
       "isLoop": true,
-      "seamDelta": 0.00598,
+      "seamDelta": 0.00264,
       "probe": {
-        "duration_s": 14.545,
+        "duration_s": 58.182,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 263014
+        "size_bytes": 1041262
       },
       "metrics": {
-        "integrated_lufs": -15.8,
-        "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-17.505495",
+        "integrated_lufs": -17.0,
+        "true_peak_dbfs": -1.7,
+        "rms_dbfs": "-18.742755",
         "flat_factor": 0.0
       },
       "valid": true,
@@ -229,18 +229,18 @@
       "category": "Music",
       "relPath": "Assets/Audio/Music/MUS_MainMenu.ogg",
       "isLoop": true,
-      "seamDelta": 0.00331,
+      "seamDelta": 0.00223,
       "probe": {
-        "duration_s": 18.824,
+        "duration_s": 56.471,
         "sample_rate": 44100,
         "channels": 2,
         "codec": "vorbis",
-        "size_bytes": 318418
+        "size_bytes": 947929
       },
       "metrics": {
-        "integrated_lufs": -17.8,
+        "integrated_lufs": -17.4,
         "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-19.395063",
+        "rms_dbfs": "-19.111926",
         "flat_factor": 0.0
       },
       "valid": true,

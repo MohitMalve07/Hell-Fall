@@ -969,7 +969,7 @@ namespace HellFall
             {
                 float moveMag = Mathf.Abs(rb != null ? rb.linearVelocity.x : 0f);
                 if (moveMag > 0.35f) animator.Play(GetAnimMove(art), 10f, true);
-                else animator.Play(GetAnimIdle(art), 5f, true);
+                else animator.Play(GetAnimIdle(art), 7f, true);
             }
             else
             {

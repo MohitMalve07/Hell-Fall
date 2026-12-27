@@ -24,6 +24,8 @@ MonoBehaviour:
   idle:
   - {fileID: -7858190750846522781, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
   - {fileID: -3025766026115938130, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
+  - {fileID: 1531869217, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
+  - {fileID: -1785830557, guid: ccc703d37441da945aed09b08195a3a4, type: 3}
   fall:
   - {fileID: 8968340826252969522, guid: 568a54e2dd1b6634dbd6219b1f9d0811, type: 3}
   - {fileID: 2592387870053422189, guid: 568a54e2dd1b6634dbd6219b1f9d0811, type: 3}

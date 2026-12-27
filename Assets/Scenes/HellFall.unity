@@ -43102,7 +43102,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: E LV1
+  m_text: IN USE
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a459498c0eb8c38479706bd4d9d6e8fb, type: 2}
   m_sharedMaterial: {fileID: 5761485925406583118, guid: a459498c0eb8c38479706bd4d9d6e8fb, type: 2}
@@ -43124,7 +43124,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -88086,7 +88086,7 @@ MonoBehaviour:
   m_AssetsPPU: 16
   m_RefResolutionX: 180
   m_RefResolutionY: 320
-  m_CropFrame: 1
+  m_CropFrame: 0
   m_GridSnapping: 1
   m_FilterMode: 0
   m_UpscaleRT: 0

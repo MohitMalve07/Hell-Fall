@@ -174,6 +174,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: CHR_AbyssWalker_Idle_2
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 24
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea9575f29c81b4b4a87ae063f0e1e6db
+      internalID: -1478401974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: CHR_AbyssWalker_Idle_3
+      rect:
+        serializedVersion: 2
+        x: 72
+        y: 0
+        width: 24
+        height: 32
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 92b8eed477537974296fca3474c1b498
+      internalID: -1965012337
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -190,6 +234,8 @@ TextureImporter:
     nameFileIdTable:
       CHR_AbyssWalker_Idle_0: 8322298647142441807
       CHR_AbyssWalker_Idle_1: 3112932709243013389
+      CHR_AbyssWalker_Idle_2: -1478401974
+      CHR_AbyssWalker_Idle_3: -1965012337
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
