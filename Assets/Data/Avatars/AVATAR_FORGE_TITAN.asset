@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_FORGE_TITAN
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_FORGE_TITAN
+  displayName: Forge Titan
+  tagline: Living furnace of war
+  unlockedByDefault: 0
+  requiredAchievementId: WEAPON_MAX_ALL
+  unlockRequirementText: Upgrade all 5 weapons to Lv 5 MAX
+  accentColor: {r: 1, g: 0.5411765, b: 0.16470589, a: 1}
+  fallbackTint: {r: 1, g: 0.7, b: 0.48, a: 1}
+  portrait: {fileID: 21300000, guid: 899c8a4765eb8a540a9826124b49d411, type: 3}
+  idle:
+  - {fileID: -424404814487040214, guid: a7a0e424a6c7f6b42a85dfab49907b16, type: 3}
+  - {fileID: 3255520604084388359, guid: a7a0e424a6c7f6b42a85dfab49907b16, type: 3}
+  - {fileID: 595131230956686332, guid: a7a0e424a6c7f6b42a85dfab49907b16, type: 3}
+  - {fileID: -8181495986961305156, guid: a7a0e424a6c7f6b42a85dfab49907b16, type: 3}
+  fall:
+  - {fileID: -4343353913583422355, guid: b4979f399c9d35841b43250a4ab199f0, type: 3}
+  - {fileID: 3457521631166380420, guid: b4979f399c9d35841b43250a4ab199f0, type: 3}
+  - {fileID: 1335262630781338803, guid: b4979f399c9d35841b43250a4ab199f0, type: 3}
+  move:
+  - {fileID: 8600248725676969699, guid: fe529126613d1e747a9a29cc366746e0, type: 3}
+  - {fileID: -6547177274292531516, guid: fe529126613d1e747a9a29cc366746e0, type: 3}
+  - {fileID: -5667804183913386965, guid: fe529126613d1e747a9a29cc366746e0, type: 3}
+  - {fileID: 4811395457440465236, guid: fe529126613d1e747a9a29cc366746e0, type: 3}
+  shoot:
+  - {fileID: -7620214656329289197, guid: c0eb7253d5002eb4a8eb0d905e8d9086, type: 3}
+  - {fileID: -7037214855489194933, guid: c0eb7253d5002eb4a8eb0d905e8d9086, type: 3}
+  stomp:
+  - {fileID: -938866963565635487, guid: f68df6a2d84081d409756c36ba04f050, type: 3}
+  - {fileID: 1036959488460640826, guid: f68df6a2d84081d409756c36ba04f050, type: 3}
+  damage:
+  - {fileID: -3423004500270391208, guid: 70609d690b9b31a4db78d6b158325c96, type: 3}
+  - {fileID: -1595061782160651454, guid: 70609d690b9b31a4db78d6b158325c96, type: 3}
+  death:
+  - {fileID: -2822801819525560881, guid: 0267b7f99d4936842be18d88104ac9ee, type: 3}
+  - {fileID: -5181054020364041516, guid: 0267b7f99d4936842be18d88104ac9ee, type: 3}
+  - {fileID: 5970394508328601813, guid: 0267b7f99d4936842be18d88104ac9ee, type: 3}
+  - {fileID: 7160626146484591443, guid: 0267b7f99d4936842be18d88104ac9ee, type: 3}
+  landing:
+  - {fileID: 1686141736303152066, guid: af3166f026643674fa88f18a451499cd, type: 3}
+  - {fileID: 1163210356380963583, guid: af3166f026643674fa88f18a451499cd, type: 3}

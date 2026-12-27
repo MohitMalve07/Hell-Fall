@@ -19,4 +19,4 @@ MonoBehaviour:
   targetValue: 1000
   coinReward: 250
   rewardUnlockableId: 
-  rewardAvatarId: 
+  rewardAvatarId: AVATAR_SOUL_REAPER

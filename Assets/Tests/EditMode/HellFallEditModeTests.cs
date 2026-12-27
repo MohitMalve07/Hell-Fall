@@ -130,6 +130,45 @@ namespace HellFall.Tests
         }
 
         [Test]
+        public void EliteAvatarGoals_UnlockExactlyAtTheirTarget()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            int Progress(string goal, HellFallSaveData save) => catalog.GetAchievement(goal).EvaluateCurrentProgress(save);
+            void Check(string goal, string avatarId, int target, System.Func<int, HellFallSaveData> saveWith)
+            {
+                Assert.AreEqual(goal, catalog.GetAvatar(avatarId).requiredAchievementId);
+                Assert.AreEqual(target, catalog.GetAchievement(goal).targetValue);
+                Assert.Less(Progress(goal, saveWith(target - 1)), target, goal);
+                Assert.GreaterOrEqual(Progress(goal, saveWith(target)), target, goal);
+            }
+
+            Check("SLAYER_TOTAL_1000", "AVATAR_SOUL_REAPER", 1000, n => new HellFallSaveData { totalEnemiesDefeated = n });
+            Check("NO_HIT_1000", "AVATAR_FALLEN_SERAPH", 1000, n => new HellFallSaveData { bestNoHitDepth = n });
+            Check("BOSS_TOTAL_15", "AVATAR_WILD_KING", 15, n => new HellFallSaveData { totalBossesDefeated = n });
+            Check("WEAPON_MAX_ALL", "AVATAR_FORGE_TITAN", 5, n =>
+            {
+                var save = new HellFallSaveData();
+                for (int i = 0; i < 5; i++) { save.SetWeaponUpgradeLevel((WeaponType)i, i < n ? 4 : 3); }
+                return save;
+            });
+
+            // A defeat is saved at once, so the run's own count must not be added on top of it
+            var midRun = new HellFallSaveData();
+            midRun.MarkBossDefeated(1);
+            var run = new RunTelemetry { BossesDefeatedCount = 1 };
+            Assert.AreEqual(1, catalog.GetAchievement("BOSS_TOTAL_15").EvaluateCurrentProgress(midRun, run, true));
+        }
+
+        [Test]
+        public void SceneRows_ListEveryAvatarAndGoal()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
+            string scene = System.IO.File.ReadAllText("Assets/Scenes/HellFall.unity");
+            foreach (var avatar in catalog.avatars) StringAssert.Contains("itemId: " + avatar.id, scene);
+            foreach (var goal in catalog.achievements) StringAssert.Contains("achievementId: " + goal.id + "\n", scene.Replace("\r", ""));
+        }
+
+        [Test]
         public void BossSprites_AreSolidWhereShotsHit()
         {
             // The hit box is 2.35 x 2.20 units around the centre; a hole there would let shots seem to miss
@@ -739,8 +778,8 @@ namespace HellFall.Tests
                 totalPerkSink += p.coinCost;
             }
 
-            // 4. Achievements: 25 unique goals (including FIRST_RUN, 6 avatar-unlock goals, and 3 Boss Warden goals)
-            Assert.AreEqual(25, catalog.achievements.Length);
+            // 4. Achievements: 28 unique goals (including FIRST_RUN, 10 avatar-unlock goals, and 4 Boss Warden goals)
+            Assert.AreEqual(28, catalog.achievements.Length);
             var achIds = new System.Collections.Generic.HashSet<string>();
             int totalAchCoins = 0;
             int avatarRewardAchCount = 0;
@@ -759,7 +798,7 @@ namespace HellFall.Tests
                     Assert.IsNotNull(catalog.GetAvatar(a.rewardAvatarId), $"Achievement {a.id} references unknown avatar {a.rewardAvatarId}");
                 }
             }
-            Assert.AreEqual(6, avatarRewardAchCount, "Exactly 6 achievements must grant unlockable avatars.");
+            Assert.AreEqual(10, avatarRewardAchCount, "Exactly 10 achievements must grant unlockable avatars.");
 
             // 5. Economy pacing simulation (deliberate slower progression curve)
             Assert.GreaterOrEqual(cheapestFirstUpgrade, 45, "Cheapest upgrade should require ~2 beginner runs.");
@@ -780,7 +819,7 @@ namespace HellFall.Tests
         }
 
         [Test]
-        public void AvatarCollection_AllSevenAvatarsHaveComplete24x32SpritesPortraitsAtlasesAndFallback()
+        public void AvatarCollection_AllAvatarsHaveComplete24x32SpritesPortraitsAtlasesAndFallback()
         {
             var catalog = AssetDatabase.LoadAssetAtPath<ProgressionCatalog>("Assets/Data/ProgressionCatalog.asset");
             var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
@@ -789,7 +828,7 @@ namespace HellFall.Tests
             Assert.IsNotNull(catalog);
             Assert.IsNotNull(art);
             Assert.IsNotNull(catalog.avatars);
-            Assert.AreEqual(7, catalog.avatars.Length, "Avatar collection must contain Default Explorer + 6 unlockable avatars.");
+            Assert.AreEqual(11, catalog.avatars.Length, "Avatar collection must contain Default Explorer + 10 unlockable avatars.");
 
             var seenIds = new System.Collections.Generic.HashSet<string>();
             var seenAch = new System.Collections.Generic.HashSet<string>();

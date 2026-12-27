@@ -2285,7 +2285,7 @@ namespace HellFall.Editor
             CreateScrollView("LoadoutScrollView", lCardRoot, new Vector2(0.5f, 0.448f), new Vector2(318f, 328f), out var loadoutContent, 8f);
             var loadoutRowList = new List<LoadoutRowRefs>();
 
-            // Tab 0: 7 Playable Character Avatars (portrait, lock badge, requirement, progress bar & counter, select indicator)
+            // Tab 0: Playable Character Avatars (portrait, lock badge, requirement, progress bar & counter, select indicator)
             if (catalog != null && catalog.avatars != null)
             {
                 for (int i = 0; i < catalog.avatars.Length; i++)

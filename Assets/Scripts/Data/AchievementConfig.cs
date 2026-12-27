@@ -57,9 +57,7 @@ namespace HellFall
                 case AchievementStatType.BossFrostStalkerDefeated:
                     return (save.HasDefeatedBoss(2) || (run.HasValue && (run.Value.BossesDefeatedMask & 4) != 0)) ? 1 : 0;
                 case AchievementStatType.TotalBossesDefeated:
-                    return isMidRun && run.HasValue
-                        ? save.totalBossesDefeated + run.Value.BossesDefeatedCount
-                        : save.totalBossesDefeated;
+                    return save.totalBossesDefeated; // Saved at the moment of defeat, so the run's own count is already in it
                 default:
                     return 0;
             }

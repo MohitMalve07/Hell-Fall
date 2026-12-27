@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_FALLEN_SERAPH
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_FALLEN_SERAPH
+  displayName: Fallen Seraph
+  tagline: Untouched by hell
+  unlockedByDefault: 0
+  requiredAchievementId: NO_HIT_1000
+  unlockRequirementText: Reach 1,000 m with zero damage
+  accentColor: {r: 1, g: 0.8784314, b: 0.5411765, a: 1}
+  fallbackTint: {r: 1, g: 0.98, b: 0.88, a: 1}
+  portrait: {fileID: 21300000, guid: 0e17fd572926b90429d5668544088f31, type: 3}
+  idle:
+  - {fileID: 2078256817785557758, guid: 106baad962fb9f34bb77180514f118e8, type: 3}
+  - {fileID: -186680455, guid: 106baad962fb9f34bb77180514f118e8, type: 3}
+  - {fileID: -2124295647, guid: 106baad962fb9f34bb77180514f118e8, type: 3}
+  - {fileID: 693389625, guid: 106baad962fb9f34bb77180514f118e8, type: 3}
+  fall:
+  - {fileID: 1775985446301434574, guid: 1d835e7e851af7745827b57d8434a8d6, type: 3}
+  - {fileID: -210090164, guid: 1d835e7e851af7745827b57d8434a8d6, type: 3}
+  - {fileID: -702329486, guid: 1d835e7e851af7745827b57d8434a8d6, type: 3}
+  move:
+  - {fileID: -3840521447029897153, guid: 27b79d9c4349f3542ac2dd7b08050a93, type: 3}
+  - {fileID: 1311106693, guid: 27b79d9c4349f3542ac2dd7b08050a93, type: 3}
+  - {fileID: -2032291158, guid: 27b79d9c4349f3542ac2dd7b08050a93, type: 3}
+  - {fileID: -1835103839, guid: 27b79d9c4349f3542ac2dd7b08050a93, type: 3}
+  shoot:
+  - {fileID: 8718185720996493499, guid: ddfd6e8a78a75b94bb866d4b365b01f3, type: 3}
+  - {fileID: 794123125, guid: ddfd6e8a78a75b94bb866d4b365b01f3, type: 3}
+  stomp:
+  - {fileID: -6866590559897598257, guid: 04fa04fc755885c4282fdae59ed93e16, type: 3}
+  - {fileID: 962026446, guid: 04fa04fc755885c4282fdae59ed93e16, type: 3}
+  damage:
+  - {fileID: 7576538397730033956, guid: 4aad014417af62a4bb15b9b6eb5bcbfe, type: 3}
+  - {fileID: 737627385, guid: 4aad014417af62a4bb15b9b6eb5bcbfe, type: 3}
+  death:
+  - {fileID: -5666421121505364592, guid: a8b6ef99a98a6514da293b7d2cd2ed81, type: 3}
+  - {fileID: 6348602758549766941, guid: a8b6ef99a98a6514da293b7d2cd2ed81, type: 3}
+  - {fileID: -7371579930078178967, guid: a8b6ef99a98a6514da293b7d2cd2ed81, type: 3}
+  - {fileID: 2751931183588015156, guid: a8b6ef99a98a6514da293b7d2cd2ed81, type: 3}
+  landing:
+  - {fileID: 501882759407709993, guid: 41929e1c260d200459d6c878999e179e, type: 3}
+  - {fileID: -1588494133, guid: 41929e1c260d200459d6c878999e179e, type: 3}

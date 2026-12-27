@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_WILD_KING
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_WILD_KING
+  displayName: Wild King
+  tagline: Slayer of wardens
+  unlockedByDefault: 0
+  requiredAchievementId: BOSS_TOTAL_15
+  unlockRequirementText: Defeat 15 bosses
+  accentColor: {r: 0.6431373, g: 0.9019608, b: 0.972549, a: 1}
+  fallbackTint: {r: 0.7, g: 0.88, b: 1, a: 1}
+  portrait: {fileID: 21300000, guid: 227150606d15ef1488fd4a52927ca40f, type: 3}
+  idle:
+  - {fileID: 3526841868191095458, guid: 35d18368dab48ce46b8a5df451d99198, type: 3}
+  - {fileID: 6238515088567476754, guid: 35d18368dab48ce46b8a5df451d99198, type: 3}
+  - {fileID: 6910223398248065055, guid: 35d18368dab48ce46b8a5df451d99198, type: 3}
+  - {fileID: -8254374184828850398, guid: 35d18368dab48ce46b8a5df451d99198, type: 3}
+  fall:
+  - {fileID: 7000394286521816172, guid: 0916976c3f67eb547af498fbf745e3c2, type: 3}
+  - {fileID: 392450598100201129, guid: 0916976c3f67eb547af498fbf745e3c2, type: 3}
+  - {fileID: -3920925585646945842, guid: 0916976c3f67eb547af498fbf745e3c2, type: 3}
+  move:
+  - {fileID: -1930666101289655487, guid: ddf2541cb5d03b2419c6d3f96857a4ea, type: 3}
+  - {fileID: -1507065591472205247, guid: ddf2541cb5d03b2419c6d3f96857a4ea, type: 3}
+  - {fileID: -7472652573283782221, guid: ddf2541cb5d03b2419c6d3f96857a4ea, type: 3}
+  - {fileID: -7359933211567426875, guid: ddf2541cb5d03b2419c6d3f96857a4ea, type: 3}
+  shoot:
+  - {fileID: -4863560011653301963, guid: 4436c9667d5d36a4796bf821f0971a2e, type: 3}
+  - {fileID: -7726532302958318176, guid: 4436c9667d5d36a4796bf821f0971a2e, type: 3}
+  stomp:
+  - {fileID: 2866152101511649519, guid: cfe2dc748492dff4483ff66e3c6e1541, type: 3}
+  - {fileID: 2904198234750376780, guid: cfe2dc748492dff4483ff66e3c6e1541, type: 3}
+  damage:
+  - {fileID: 3196940316580711498, guid: f968b0837bbd86f4a956d862384474bd, type: 3}
+  - {fileID: 3979560943707468896, guid: f968b0837bbd86f4a956d862384474bd, type: 3}
+  death:
+  - {fileID: -1331373965877314814, guid: 2c02bd1625b9dc547ab88fe56c58568c, type: 3}
+  - {fileID: -5632096228801223776, guid: 2c02bd1625b9dc547ab88fe56c58568c, type: 3}
+  - {fileID: -4766085982365236576, guid: 2c02bd1625b9dc547ab88fe56c58568c, type: 3}
+  - {fileID: 5507347205600224846, guid: 2c02bd1625b9dc547ab88fe56c58568c, type: 3}
+  landing:
+  - {fileID: -2325552465695372657, guid: 8e7e6c4901c8d0a4995faf3cbd029ba7, type: 3}
+  - {fileID: 5965019936711926947, guid: 8e7e6c4901c8d0a4995faf3cbd029ba7, type: 3}

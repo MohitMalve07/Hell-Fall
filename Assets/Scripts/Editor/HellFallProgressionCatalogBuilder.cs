@@ -395,7 +395,19 @@ namespace HellFall.Editor
             var conqueror = MakeAvatar("AVATAR_HELL_CONQUEROR", "HellConqueror", "Hell Conqueror", "Sovereign of the deep",
                 "DEPTH_5000", "Reach 5,000 m depth", Hex(0xFFC857), new Color(1.00f, 0.82f, 0.45f, 1f));
 
-            return new[] { explorer, shadow, magma, bone, treasure, abyss, conqueror };
+            var reaper = MakeAvatar("AVATAR_SOUL_REAPER", "SoulReaper", "Soul Reaper", "Harvester of the deep",
+                "SLAYER_TOTAL_1000", "Defeat 1,000 enemies", Hex(0x7DFF9A), new Color(0.72f, 0.66f, 0.96f, 1f));
+
+            var titan = MakeAvatar("AVATAR_FORGE_TITAN", "ForgeTitan", "Forge Titan", "Living furnace of war",
+                "WEAPON_MAX_ALL", "Upgrade all 5 weapons to Lv 5 MAX", Hex(0xFF8A2A), new Color(1.00f, 0.70f, 0.48f, 1f));
+
+            var wildKing = MakeAvatar("AVATAR_WILD_KING", "WildKing", "Wild King", "Slayer of wardens",
+                "BOSS_TOTAL_15", "Defeat 15 bosses", Hex(0xA4E6F8), new Color(0.70f, 0.88f, 1.00f, 1f));
+
+            var seraph = MakeAvatar("AVATAR_FALLEN_SERAPH", "FallenSeraph", "Fallen Seraph", "Untouched by hell",
+                "NO_HIT_1000", "Reach 1,000 m with zero damage", Hex(0xFFE08A), new Color(1.00f, 0.98f, 0.88f, 1f));
+
+            return new[] { explorer, shadow, magma, bone, treasure, abyss, conqueror, reaper, titan, wildKing, seraph };
         }
 
         private static PlayerAvatarConfig MakeAvatar(
@@ -440,7 +452,7 @@ namespace HellFall.Editor
                 MakeAch("SLAYER_35", "UNSTOPPABLE", "Defeat 35 enemies in one run", AchievementStatType.RunEnemiesDefeated, 35, 75),
                 MakeAch("SLAYER_TOTAL_100", "BONE COLLECTOR", "Defeat 100 lifetime enemies", AchievementStatType.LifetimeEnemiesDefeated, 100, 60, "", "AVATAR_BONE_HUNTER"),
                 MakeAch("SLAYER_TOTAL_250", "EXTERMINATOR", "Defeat 250 lifetime enemies", AchievementStatType.LifetimeEnemiesDefeated, 250, 100),
-                MakeAch("SLAYER_TOTAL_1000", "REAPER OF THE DEEP", "Defeat 1,000 lifetime enemies", AchievementStatType.LifetimeEnemiesDefeated, 1000, 250),
+                MakeAch("SLAYER_TOTAL_1000", "REAPER OF THE DEEP", "Defeat 1,000 lifetime enemies", AchievementStatType.LifetimeEnemiesDefeated, 1000, 250, "", "AVATAR_SOUL_REAPER"),
 
                 MakeAch("STOMPER_5", "HEAVY BOOTS", "5 stomp kills in one run", AchievementStatType.RunStompKills, 5, 30),
                 MakeAch("STOMP_CHAIN_3", "CHAIN CRUSHER", "Land a STOMP x3 combo", AchievementStatType.PeakStompCombo, 3, 50),
@@ -453,11 +465,14 @@ namespace HellFall.Editor
                 MakeAch("RUNS_25", "VETERAN DIVER", "Complete 25 runs", AchievementStatType.TotalRuns, 25, 100, "", "AVATAR_ABYSS_WALKER"),
                 MakeAch("ARSENAL_ALL", "FULL ARSENAL", "Unlock all 5 weapons", AchievementStatType.WeaponsUnlockedCount, 5, 150),
                 MakeAch("WEAPON_MAX", "MASTER SMITH", "Upgrade any weapon to Lv 5 MAX", AchievementStatType.MaxedWeaponsCount, 1, 125),
+                MakeAch("WEAPON_MAX_ALL", "GRAND ARMORER", "Upgrade all 5 weapons to Lv 5 MAX", AchievementStatType.MaxedWeaponsCount, 5, 150, "", "AVATAR_FORGE_TITAN"),
                 MakeAch("NO_HIT_300", "UNTOUCHABLE", "Reach 300 m with zero damage", AchievementStatType.RunNoHitDepth, 300, 90),
+                MakeAch("NO_HIT_1000", "FLAWLESS FALL", "Reach 1,000 m with zero damage", AchievementStatType.RunNoHitDepth, 1000, 150, "", "AVATAR_FALLEN_SERAPH"),
 
                 MakeAch("BOSS_MAGMA", "CORE BREAKER", "Defeat Magma Core Turret", AchievementStatType.BossMagmaTurretDefeated, 1, 65),
                 MakeAch("BOSS_FROST", "APEX HUNTER", "Defeat Frost Stalker Alpha", AchievementStatType.BossFrostStalkerDefeated, 1, 110),
                 MakeAch("BOSS_BROODMOTHER", "BROOD SLAYER", "Defeat Ruins Broodmother", AchievementStatType.BossBroodmotherDefeated, 1, 180),
+                MakeAch("BOSS_TOTAL_15", "WARDEN BANE", "Defeat 15 bosses", AchievementStatType.TotalBossesDefeated, 15, 150, "", "AVATAR_WILD_KING"),
             };
         }
 

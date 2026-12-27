@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46105be18f32449418920da8b3918288, type: 3}
+  m_Name: AVATAR_SOUL_REAPER
+  m_EditorClassIdentifier: HellFall.Runtime::HellFall.PlayerAvatarConfig
+  id: AVATAR_SOUL_REAPER
+  displayName: Soul Reaper
+  tagline: Harvester of the deep
+  unlockedByDefault: 0
+  requiredAchievementId: SLAYER_TOTAL_1000
+  unlockRequirementText: Defeat 1,000 enemies
+  accentColor: {r: 0.49019608, g: 1, b: 0.6039216, a: 1}
+  fallbackTint: {r: 0.72, g: 0.66, b: 0.96, a: 1}
+  portrait: {fileID: 21300000, guid: 450269b29f9e023498750f01dcb59682, type: 3}
+  idle:
+  - {fileID: -2310843631163533070, guid: 7b14bc48c3c06914b9dde4b3262baeff, type: 3}
+  - {fileID: 4908052963088353139, guid: 7b14bc48c3c06914b9dde4b3262baeff, type: 3}
+  - {fileID: 6339784929879832888, guid: 7b14bc48c3c06914b9dde4b3262baeff, type: 3}
+  - {fileID: 2004039629529289199, guid: 7b14bc48c3c06914b9dde4b3262baeff, type: 3}
+  fall:
+  - {fileID: -3801793786348044120, guid: 50dcfd01abc8b6047ab7986be9b7606d, type: 3}
+  - {fileID: 7951437883303675898, guid: 50dcfd01abc8b6047ab7986be9b7606d, type: 3}
+  - {fileID: -7727403568833090289, guid: 50dcfd01abc8b6047ab7986be9b7606d, type: 3}
+  move:
+  - {fileID: 7723999239612477089, guid: 27ce0e6dc2628ab428b06dfcbcc4e2c2, type: 3}
+  - {fileID: -6426885548557646055, guid: 27ce0e6dc2628ab428b06dfcbcc4e2c2, type: 3}
+  - {fileID: -1491622092950635370, guid: 27ce0e6dc2628ab428b06dfcbcc4e2c2, type: 3}
+  - {fileID: 3206984743098938441, guid: 27ce0e6dc2628ab428b06dfcbcc4e2c2, type: 3}
+  shoot:
+  - {fileID: 6688805579403615064, guid: 19028b0a58de93948b80a02f226d66a5, type: 3}
+  - {fileID: 2814347058926814635, guid: 19028b0a58de93948b80a02f226d66a5, type: 3}
+  stomp:
+  - {fileID: -4681873342461995924, guid: d785ee74dc7e5984ba6e5693a6617c94, type: 3}
+  - {fileID: -9100441434185947157, guid: d785ee74dc7e5984ba6e5693a6617c94, type: 3}
+  damage:
+  - {fileID: -1360062272557825638, guid: 95b57e56a779f0840a4d94d5305f1bd1, type: 3}
+  - {fileID: -2268722050373654526, guid: 95b57e56a779f0840a4d94d5305f1bd1, type: 3}
+  death:
+  - {fileID: -4167912838328005709, guid: 25dfac8eb0422d5458c15594cd45e190, type: 3}
+  - {fileID: -4814166115445702224, guid: 25dfac8eb0422d5458c15594cd45e190, type: 3}
+  - {fileID: 3063167899606870198, guid: 25dfac8eb0422d5458c15594cd45e190, type: 3}
+  - {fileID: -2944305957776225016, guid: 25dfac8eb0422d5458c15594cd45e190, type: 3}
+  landing:
+  - {fileID: 6058079227090596652, guid: 7091b204ef2f8ff4c886aa93e6b6bd09, type: 3}
+  - {fileID: -8787750572037370453, guid: 7091b204ef2f8ff4c886aa93e6b6bd09, type: 3}
