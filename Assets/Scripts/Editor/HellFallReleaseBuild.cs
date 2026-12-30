@@ -49,7 +49,7 @@ namespace HellFall.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
-                    scenes = new[] { "Assets/Scenes/HellFall.unity" },
+                    scenes = new[] { StudioIntroBuilder.IntroScenePath, StudioIntroBuilder.MainScenePath },
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
                     locationPathName = path,

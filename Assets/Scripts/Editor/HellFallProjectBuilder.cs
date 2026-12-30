@@ -85,9 +85,10 @@ namespace HellFall.Editor
             // 6. Build complete playable scene Assets/Scenes/HellFall.unity
             BuildMainScene(art, audioLib, diffConfig, biomes, weapons, enemies, upgrades, catalog, segments, prefabs);
 
-            // 7. Register scene in Build Settings (index 0)
+            // 7. Register startup intro (index 0) and main game scene (index 1) in Build Settings
             EditorBuildSettings.scenes = new[]
             {
+                new EditorBuildSettingsScene(StudioIntroBuilder.IntroScenePath, true),
                 new EditorBuildSettingsScene("Assets/Scenes/HellFall.unity", true)
             };
 
@@ -170,7 +171,7 @@ namespace HellFall.Editor
 
         private static void ConfigureProjectSettings()
         {
-            PlayerSettings.companyName = "HellFall Studio";
+            PlayerSettings.companyName = "48Bit Studios";
             PlayerSettings.productName = "Hell Fall";
             PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
@@ -3047,11 +3048,12 @@ namespace HellFall.Editor
         {
             var panel = CreateOverlayPanel("CreditsPanel", parent, art.uiPanelDark, new Vector2(332f, 440f));
             var card = panel.transform.GetChild(0);
-            CreateText("CreditsTitle", card, "CREDITS & PRIVACY", 17f, ColUiLight, new Vector2(0.5f, 0.92f), new Vector2(290f, 30f));
-            CreateText("CreditsSoundHeader", card, "SOUND RECORDING", 11f, ColGold, new Vector2(0.5f, 0.845f), new Vector2(296f, 20f));
+            CreateText("CreditsTitle", card, "CREDITS & PRIVACY", 17f, ColUiLight, new Vector2(0.5f, 0.936f), new Vector2(290f, 30f));
+            CreateText("CreditsStudioHeader", card, "A 48BIT STUDIOS GAME", 11f, ColGold, new Vector2(0.5f, 0.878f), new Vector2(296f, 20f));
+            CreateText("CreditsSoundHeader", card, "SOUND RECORDING", 11f, ColGold, new Vector2(0.5f, 0.822f), new Vector2(296f, 20f));
             CreateText("CreditsSoundBody", card,
                 "\"210523_1598_FR_Blizzard.wav\" by kevp888\nfreesound.org/people/kevp888/sounds/573290\nLicensed under CC BY 4.0\ncreativecommons.org/licenses/by/4.0\nEdited and looped for this game.",
-                8.6f, ColUiLight, new Vector2(0.5f, 0.745f), new Vector2(300f, 92f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+                8.6f, ColUiLight, new Vector2(0.5f, 0.728f), new Vector2(300f, 92f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
             CreateText("CreditsThanksHeader", card, "MORE SOUNDS (CC0)", 11f, ColGold, new Vector2(0.5f, 0.625f), new Vector2(296f, 20f));
             CreateText("CreditsThanksBody", card,
                 "Electroviolence, corkob, Nox_Sound, Flamiffer, shelbyshark, burning-mir, JapanYoshiTheGamer, Aeonemi, martinimeniscus",

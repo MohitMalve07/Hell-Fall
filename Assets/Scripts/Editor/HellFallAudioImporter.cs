@@ -89,6 +89,23 @@ namespace HellFall.Editor
             if (importer == null) return;
 
             string norm = assetPath.Replace('\\', '/');
+            if (norm.Contains("/Branding/"))
+            {
+                importer.forceToMono = false;
+                importer.loadInBackground = false;
+                var brand = new AudioImporterSampleSettings
+                {
+                    loadType = AudioClipLoadType.DecompressOnLoad,
+                    compressionFormat = AudioCompressionFormat.Vorbis,
+                    quality = 0.85f,
+                    sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate,
+                };
+                importer.defaultSampleSettings = brand;
+                importer.SetOverrideSampleSettings("Android", brand);
+                importer.SetOverrideSampleSettings("iPhone", brand);
+                importer.SaveAndReimport();
+                return;
+            }
             bool isLongStream = norm.Contains("/Music/") || norm.Contains("/Ambience/");
             bool isLongSfx = norm.Contains("Announcer") || norm.Contains("Boss_Entrance") || norm.Contains("Boss_Defeat") || norm.Contains("GameOver") || norm.Contains("LaserLoop") || norm.Contains("BiomeTransition") || norm.Contains("Player_Death");
 
