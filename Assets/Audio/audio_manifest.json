@@ -1,7 +1,7 @@
 {
   "project": "HELL FALL",
-  "totalFiles": 57,
-  "validFiles": 57,
+  "totalFiles": 54,
+  "validFiles": 54,
   "failedFiles": 0,
   "assets": [
     {
@@ -241,72 +241,6 @@
         "integrated_lufs": -17.4,
         "true_peak_dbfs": -1.5,
         "rms_dbfs": "-19.111926",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Announcer_GameOver.wav",
-      "category": "SFX/Announcer",
-      "relPath": "Assets/Audio/SFX/Announcer/SFX_Announcer_GameOver.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 1.523,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 134440
-      },
-      "metrics": {
-        "integrated_lufs": -17.7,
-        "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-18.073014",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Announcer_HellFall.wav",
-      "category": "SFX/Announcer",
-      "relPath": "Assets/Audio/SFX/Announcer/SFX_Announcer_HellFall.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 1.455,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 128408
-      },
-      "metrics": {
-        "integrated_lufs": -18.1,
-        "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-19.045812",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Announcer_PowerUp.wav",
-      "category": "SFX/Announcer",
-      "relPath": "Assets/Audio/SFX/Announcer/SFX_Announcer_PowerUp.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 1.114,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 98320
-      },
-      "metrics": {
-        "integrated_lufs": -19.9,
-        "true_peak_dbfs": -1.5,
-        "rms_dbfs": "-21.649887",
         "flat_factor": 0.0
       },
       "valid": true,

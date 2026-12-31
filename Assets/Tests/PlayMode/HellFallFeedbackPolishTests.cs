@@ -88,13 +88,11 @@ namespace HellFall.Tests
 
             yield return WaitUntil(() => Count(SfxType.GameOver) > 0, 4f);
             Assert.GreaterOrEqual(Time.realtimeSinceStartup - died, 0.6f);
-            Assert.AreEqual(0, Count(SfxType.AnnouncerGameOver), "The announcer must follow the sting, not cover it.");
             Assert.IsTrue(group.interactable && group.blocksRaycasts);
-            yield return WaitUntil(() => Count(SfxType.AnnouncerGameOver) > 0, 4f);
+            yield return new WaitForSecondsRealtime(0.45f);
             Assert.AreEqual(1f, group.alpha, 0.01f);
-            Assert.AreEqual(1, Count(SfxType.AnnouncerGameOver));
             Assert.AreEqual(1, Count(SfxType.GameOver));
-            Assert.AreEqual(0, Count(SfxType.UiPurchase), "Unlock sounds must wait for the sting and the announcer.");
+            Assert.AreEqual(0, Count(SfxType.UiPurchase), "Unlock sounds must wait for the sting.");
 
             var toast = (RectTransform)Find("AchievementToast");
             yield return WaitUntil(() => toast.gameObject.activeSelf, 4f);
@@ -146,7 +144,6 @@ namespace HellFall.Tests
             _sfx.Clear();
             yield return new WaitForSecondsRealtime(1.6f);
             Assert.AreEqual(0, Count(SfxType.GameOver));
-            Assert.AreEqual(0, Count(SfxType.AnnouncerGameOver));
             Assert.IsFalse(Find("GameOverPanel").gameObject.activeSelf);
         }
 
@@ -234,7 +231,7 @@ namespace HellFall.Tests
         }
 
         [UnityTest]
-        public IEnumerator SfxSlider_AlsoControlsClicksAndAnnouncer()
+        public IEnumerator SfxSlider_AlsoControlsClicks()
         {
             var audio = AudioManager.Instance;
             var gain = typeof(AudioManager).GetMethod("GetEffectiveBusGain", BindingFlags.Instance | BindingFlags.NonPublic);

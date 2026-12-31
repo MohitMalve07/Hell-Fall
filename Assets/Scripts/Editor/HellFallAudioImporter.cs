@@ -107,7 +107,7 @@ namespace HellFall.Editor
                 return;
             }
             bool isLongStream = norm.Contains("/Music/") || norm.Contains("/Ambience/");
-            bool isLongSfx = norm.Contains("Announcer") || norm.Contains("Boss_Entrance") || norm.Contains("Boss_Defeat") || norm.Contains("GameOver") || norm.Contains("LaserLoop") || norm.Contains("BiomeTransition") || norm.Contains("Player_Death");
+            bool isLongSfx = norm.Contains("Boss_Entrance") || norm.Contains("Boss_Defeat") || norm.Contains("GameOver") || norm.Contains("LaserLoop") || norm.Contains("BiomeTransition") || norm.Contains("Player_Death");
 
             importer.forceToMono = !isLongStream;
             importer.loadInBackground = false;
@@ -232,11 +232,6 @@ namespace HellFall.Editor
                 Entry(SfxType.UiPurchase,        "Assets/Audio/SFX/UI/SFX_UI_Purchase.wav",                 AudioBus.Ui,  0.86f, 1.00f, 1.00f, 0.080f, 1, 190),
                 Entry(SfxType.BiomeTransition,   "Assets/Audio/SFX/UI/SFX_UI_BiomeTransition.wav",          AudioBus.Ui,  0.80f, 1.00f, 1.00f, 0.400f, 1, 185),
                 Entry(SfxType.GameOver,          "Assets/Audio/SFX/UI/SFX_UI_GameOver.wav",                 AudioBus.Ui,  0.90f, 1.00f, 1.00f, 0.250f, 1, 240),
-
-                // Fish Audio (s3-pro-free) Retro Arcade Vocal Announcer Cues
-                Entry(SfxType.AnnouncerStart,    "Assets/Audio/SFX/Announcer/SFX_Announcer_HellFall.wav",   AudioBus.Ui,  0.82f, 1.00f, 1.00f, 0.500f, 1, 220),
-                Entry(SfxType.AnnouncerGameOver, "Assets/Audio/SFX/Announcer/SFX_Announcer_GameOver.wav",   AudioBus.Ui,  0.86f, 1.00f, 1.00f, 0.500f, 1, 235),
-                Entry(SfxType.AnnouncerPowerUp,  "Assets/Audio/SFX/Announcer/SFX_Announcer_PowerUp.wav",    AudioBus.Ui,  0.78f, 1.00f, 1.00f, 0.450f, 1, 210),
             };
 
             lib.sfxEntries = list.ToArray();

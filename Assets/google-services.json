@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "725145999489",
+    "project_id": "bit-studios-349ab",
+    "storage_bucket": "bit-studios-349ab.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:725145999489:android:d79537381b2efe211d5580",
+        "android_client_info": {
+          "package_name": "com.hellfall.game"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-woifKDQ-cjHsK8gUQVJGu5eRGpPKNM8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

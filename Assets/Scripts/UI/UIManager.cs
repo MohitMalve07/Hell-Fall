@@ -348,7 +348,6 @@ namespace HellFall
 
         // Time between death and the game over card, so the death animation and explosion are seen first.
         private const float GameOverRevealDelay = 0.8f;
-        private const float GameOverAnnouncerDelay = 0.45f;
         // Just under the HUD pills and the buff strip.
         private const float ToastInRunY = -94f;
         private const float ToastMenuY = -14f;
@@ -357,7 +356,7 @@ namespace HellFall
         private const float ToastGameOverY = -3f;
         private const float ToastGameOverScale = 0.75f;
         private const float ToastMinReadSeconds = 1.2f;
-        private const float ToastAfterAnnouncerDelay = 0.9f;
+        private const float ToastAfterStingDelay = 1.35f;
 
         public bool IsPauseSettingsOpen => settingsPanel != null && settingsPanel.activeSelf && _settingsOpenedFromPause;
         public bool IsConfirmRestartOpen => confirmRestartPanel != null && confirmRestartPanel.activeSelf;
@@ -1261,11 +1260,8 @@ namespace HellFall
             if (_lastRunSummary.IsNewBest && GameManager.Instance?.Player != null)
                 BiomeAtmosphereController.Instance?.EmitCelebrationCone(GameManager.Instance.Player.transform.position);
 
-            yield return WaitUnscaled(GameOverAnnouncerDelay);
-            GameEvents.RaiseSfxRequested(SfxType.AnnouncerGameOver);
-
-            // Toasts stay queued until this routine ends, so their sound does not cover the sting or the announcer.
-            yield return WaitUnscaled(ToastAfterAnnouncerDelay);
+            // Toasts stay queued until this routine ends, so their sound does not cover the sting.
+            yield return WaitUnscaled(ToastAfterStingDelay);
             _gameOverRevealRoutine = null;
         }
 

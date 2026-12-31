@@ -1,6 +1,6 @@
 # HELL FALL — Audio Credits & Licensing
 
-All audio in HELL FALL is either originally synthesized for this project, generated via Fish Audio (`model: s3-pro-free`), reused from verified CC0 1.0 assets in the shared reusable library, or sourced from verified CC0 / CC BY Freesound recordings via Openverse.
+All audio in HELL FALL is either originally synthesized for this project, reused from verified CC0 1.0 assets in the shared reusable library, or sourced from verified CC0 / CC BY Freesound recordings via Openverse.
 
 ## Openverse / Freesound Environmental Audio
 
@@ -24,12 +24,6 @@ All audio in HELL FALL is either originally synthesized for this project, genera
 - `SFX-0058`: "Electric Energy Surge (Civilian Stun Gun 1/10s zap)", CC0 1.0.
 - `SFX-0066`: "Soft Wind Blowing.mp3" by Aeonemi (https://freesound.org/people/Aeonemi/sounds/180328/), CC0 1.0.
 - `SFX-0092`: "sand pour on slate FF670.aif" by martinimeniscus (https://freesound.org/people/martinimeniscus/sounds/199331/), CC0 1.0.
-
-## Fish Audio TTS Announcer Cues (`model: s3-pro-free`)
-
-- `SFX_Announcer_HellFall` ("Hell Fall!"): Generated
-- `SFX_Announcer_GameOver` ("Game over."): Generated
-- `SFX_Announcer_PowerUp` ("Power up!"): Generated
 
 ## Original Synthesis
 

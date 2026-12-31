@@ -322,7 +322,7 @@ namespace HellFall
             {
                 AudioBus.Music => _musicVolume,
                 AudioBus.Ambience => _ambienceVolume,
-                AudioBus.Ui => _uiVolume * _sfxVolume, // clicks and announcer have no slider of their own
+                AudioBus.Ui => _uiVolume * _sfxVolume, // clicks have no slider of their own
                 _ => _sfxVolume
             };
             return Mathf.Clamp01(_masterVolume * busVol);
@@ -623,8 +623,7 @@ namespace HellFall
         private static bool IsUiType(SfxType t)
         {
             return t == SfxType.UiClick || t == SfxType.UiBack || t == SfxType.UiPurchase || t == SfxType.UiDenied ||
-                   t == SfxType.GameOver || t == SfxType.BiomeTransition ||
-                   t == SfxType.AnnouncerStart || t == SfxType.AnnouncerGameOver || t == SfxType.AnnouncerPowerUp;
+                   t == SfxType.GameOver || t == SfxType.BiomeTransition;
         }
 
         private AudioClip GetFallbackSfx(SfxType type)

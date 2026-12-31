@@ -405,30 +405,3 @@ MonoBehaviour:
     minInterval: 0.25
     maxConcurrentVoices: 1
     priority: 240
-  - type: 32
-    clip: {fileID: 8300000, guid: ce7317eddfe3c0d468a3129ddcb36448, type: 3}
-    bus: 3
-    volume: 0.82
-    pitchMin: 1
-    pitchMax: 1
-    minInterval: 0.5
-    maxConcurrentVoices: 1
-    priority: 220
-  - type: 33
-    clip: {fileID: 8300000, guid: 2cc2a468f5d9de348a131d17bc9594ef, type: 3}
-    bus: 3
-    volume: 0.86
-    pitchMin: 1
-    pitchMax: 1
-    minInterval: 0.5
-    maxConcurrentVoices: 1
-    priority: 235
-  - type: 34
-    clip: {fileID: 8300000, guid: c5bc9599025ddfc4eaa73f1c6d9847c5, type: 3}
-    bus: 3
-    volume: 0.78
-    pitchMin: 1
-    pitchMax: 1
-    minInterval: 0.45
-    maxConcurrentVoices: 1
-    priority: 210

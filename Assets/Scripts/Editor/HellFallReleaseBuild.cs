@@ -40,7 +40,6 @@ namespace HellFall.Editor
             var symbolFormat = UserBuildSettings.DebugSymbols.format;
             try
             {
-                HellFallAndroidPermissions.Offline = true;
                 EditorUserBuildSettings.buildAppBundle = true;
                 // Symbols inside the bundle let Play Console show readable crash reports; players do not download them.
                 UserBuildSettings.DebugSymbols.level = DebugSymbolLevel.SymbolTable;
@@ -62,7 +61,6 @@ namespace HellFall.Editor
             }
             finally
             {
-                HellFallAndroidPermissions.Offline = false;
                 EditorUserBuildSettings.buildAppBundle = wasBundle;
                 UserBuildSettings.DebugSymbols.level = symbolLevel;
                 UserBuildSettings.DebugSymbols.format = symbolFormat;
@@ -72,39 +70,43 @@ namespace HellFall.Editor
         private static string OutputPath() => $"{OutputFolder}/HellFall_{PlayerSettings.bundleVersion}_{PlayerSettings.Android.bundleVersionCode}.aab";
     }
 
-    /// <summary>Unity guesses permissions from the code it finds. It can miss vibration, which MobileHaptics calls through Java, and it adds internet access that the game does not use.</summary>
-    internal sealed class HellFallAndroidPermissions : IPostGenerateGradleAndroidProject
+    /// <summary>Unity can miss the vibration permission, which MobileHaptics needs through Java. The game shows no ads, so Analytics must not use the advertising ID.</summary>
+    internal sealed class HellFallGradleProject : IPostGenerateGradleAndroidProject
     {
         private const string AndroidNamespace = "http://schemas.android.com/apk/res/android";
-
-        /// <summary>Set for Google Play bundles. An ad SDK brings its own internet permission, so this does not block ads later.</summary>
-        public static bool Offline;
+        private const string ToolsNamespace = "http://schemas.android.com/tools";
 
         public int callbackOrder => 0;
 
         public void OnPostGenerateGradleAndroidProject(string unityLibraryPath)
         {
-            string path = Path.Combine(unityLibraryPath, "src/main/AndroidManifest.xml");
+            // Only the launcher manifest outranks the ones that the Firebase libraries bring with them.
+            string path = Path.Combine(unityLibraryPath, "..", "launcher", "src", "main", "AndroidManifest.xml");
             var manifest = new XmlDocument();
             manifest.Load(path);
-            SetPermission(manifest, "android.permission.VIBRATE", true);
-            if (Offline) SetPermission(manifest, "android.permission.INTERNET", false);
+            var root = manifest.DocumentElement;
+
+            Add(root, "uses-permission", "android.permission.VIBRATE");
+            foreach (string permission in new[] { "com.google.android.gms.permission.AD_ID", "android.permission.ACCESS_ADSERVICES_AD_ID", "android.permission.ACCESS_ADSERVICES_ATTRIBUTION" })
+                Add(root, "uses-permission", permission).SetAttribute("node", ToolsNamespace, "remove");
+
+            var application = root["application"];
+            foreach (string setting in new[] { "google_analytics_adid_collection_enabled", "google_analytics_default_allow_ad_personalization_signals" })
+                Add(application, "meta-data", setting).SetAttribute("value", AndroidNamespace, "false");
             manifest.Save(path);
+
+            // Google's dependency tool writes the project path into a file:// address as it is, and Gradle rejects the space in it.
+            string settings = Path.Combine(unityLibraryPath, "..", "settings.gradle");
+            const string slashFix = ".replace(\"\\\\\", \"/\")";
+            File.WriteAllText(settings, File.ReadAllText(settings).Replace(slashFix, slashFix + ".replace(\" \", \"%20\")"));
         }
 
-        private static void SetPermission(XmlDocument manifest, string permission, bool wanted)
+        private static XmlElement Add(XmlElement parent, string tag, string name)
         {
-            XmlElement found = null;
-            foreach (XmlElement node in manifest.GetElementsByTagName("uses-permission"))
-                if (node.GetAttribute("name", AndroidNamespace) == permission) found = node;
-
-            if (!wanted) found?.ParentNode.RemoveChild(found);
-            else if (found == null)
-            {
-                var node = manifest.CreateElement("uses-permission");
-                node.SetAttribute("name", AndroidNamespace, permission);
-                manifest.DocumentElement.PrependChild(node);
-            }
+            var node = parent.OwnerDocument.CreateElement(tag);
+            node.SetAttribute("name", AndroidNamespace, name);
+            parent.PrependChild(node);
+            return node;
         }
     }
 }

@@ -8,14 +8,13 @@ using UnityEngine.TestTools;
 
 namespace HellFall.Tests
 {
-    /// <summary>Per-biome enemy and hazard colours, prop lights, wide-screen walls and the once-per-launch announcer.</summary>
+    /// <summary>Per-biome enemy and hazard colours, prop lights, and wide-screen walls.</summary>
     public class HellFallBiomeVarietyTests
     {
         private string _originalSaveJson;
         private GameManager _gm;
         private LevelSegmentManager _level;
         private LevelSegmentConfig _room;
-        private int _announcerCalls;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -29,14 +28,11 @@ namespace HellFall.Tests
             SaveSystem.Save(new HellFallSaveData { tutorialSeen = true, totalRuns = 5, bestDepth = 5000 });
             _gm = GameManager.Instance;
             _level = Object.FindAnyObjectByType<LevelSegmentManager>();
-            _announcerCalls = 0;
-            GameEvents.OnSfxRequested += Record;
         }
 
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            GameEvents.OnSfxRequested -= Record;
             Time.timeScale = 1f;
             _level.ClearAll();
             if (_room != null) Object.Destroy(_room);
@@ -44,11 +40,6 @@ namespace HellFall.Tests
             SaveSystem.Save(SaveSystem.FromJson(_originalSaveJson));
             SaveSystem.Load();
             yield return null;
-        }
-
-        private void Record(SfxType type)
-        {
-            if (type == SfxType.AnnouncerStart) _announcerCalls++;
         }
 
         /// <summary>Builds one test room from pooled objects; the previous biome's room goes back to the pool first.</summary>
@@ -139,19 +130,6 @@ namespace HellFall.Tests
                 }
             }
             yield return null;
-        }
-
-        [UnityTest]
-        public IEnumerator Announcer_CallsOnlyTheFirstRunAfterLaunch()
-        {
-            _gm.StartNewRun();
-            yield return null;
-            Assert.AreEqual(1, _announcerCalls);
-            _gm.EnterMainMenu();
-            yield return null;
-            _gm.StartNewRun();
-            yield return null;
-            Assert.AreEqual(1, _announcerCalls);
         }
     }
 }

@@ -93,7 +93,6 @@ namespace HellFall
         private PlayerInputHandler _playerInput;
         private int _coinStreak;
         private float _lastCoinTime = -10f;
-        private bool _announcedStart;
         private int _midRunAchievementBonus;
 
         // Retention run-state trackers (reset cleanly on StartNewRun)
@@ -713,12 +712,6 @@ namespace HellFall
             GameEvents.RaiseBiomeChanged(CurrentBiome, startBanner);
             EmitBuffSnapshot();
             GameEvents.RaiseSfxRequested(SfxType.UiClick);
-            // The call greets the player once per launch; quick retries go straight into the run
-            if (!_announcedStart)
-            {
-                _announcedStart = true;
-                GameEvents.RaiseSfxRequested(SfxType.AnnouncerStart);
-            }
         }
 
         public void TogglePause()
@@ -794,7 +787,6 @@ namespace HellFall
             string name = cfg != null ? cfg.displayName.ToUpperInvariant() : picked.ToString().ToUpperInvariant();
             GameEvents.RaiseWeaponTrialStarted(picked, name);
             GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
-            GameEvents.RaiseSfxRequested(SfxType.AnnouncerPowerUp);
             return picked;
         }
 
@@ -941,7 +933,7 @@ namespace HellFall
             };
             LastRunSummary = summary;
 
-            // UIManager plays the game over sting and announcer when it reveals the panel after the death animation.
+            // UIManager plays the game over sting when it reveals the panel after the death animation.
             GameEvents.RaiseRunEnded(summary);
             GameEvents.RaiseGameStateChanged(GameState.GameOver);
         }
@@ -1039,7 +1031,6 @@ namespace HellFall
                     if (playerCombat != null) playerCombat.SetWeaponModTier(WeaponModTier);
                     EmitBuffSnapshot();
                     GameEvents.RaiseSfxRequested(SfxType.PowerupCollect);
-                    GameEvents.RaiseSfxRequested(SfxType.AnnouncerPowerUp);
                     break;
                 case PickupType.Shield:
                     _powerupsCollectedThisRun++;

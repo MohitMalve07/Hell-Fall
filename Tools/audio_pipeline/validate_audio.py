@@ -130,8 +130,6 @@ def main():
     # Write manifest
     ov_path = os.path.join(ROOT, "openverse_verified.json")
     ov_data = json.load(open(ov_path, encoding="utf-8")) if os.path.exists(ov_path) else []
-    fish_path = os.path.join(ROOT, "fish_report.json")
-    fish_data = json.load(open(fish_path, encoding="utf-8")) if os.path.exists(fish_path) else {}
 
     manifest = {
         "project": "HELL FALL",
@@ -149,7 +147,7 @@ def main():
     lines = [
         "# HELL FALL — Audio Credits & Licensing",
         "",
-        "All audio in HELL FALL is either originally synthesized for this project, generated via Fish Audio (`model: s3-pro-free`), reused from verified CC0 1.0 assets in the shared reusable library, or sourced from verified CC0 / CC BY Freesound recordings via Openverse.",
+        "All audio in HELL FALL is either originally synthesized for this project, reused from verified CC0 1.0 assets in the shared reusable library, or sourced from verified CC0 / CC BY Freesound recordings via Openverse.",
         "",
         "## Openverse / Freesound Environmental Audio",
         "",
@@ -178,15 +176,6 @@ def main():
         "- `SFX-0058`: \"Electric Energy Surge (Civilian Stun Gun 1/10s zap)\", CC0 1.0.",
         "- `SFX-0066`: \"Soft Wind Blowing.mp3\" by Aeonemi (https://freesound.org/people/Aeonemi/sounds/180328/), CC0 1.0.",
         "- `SFX-0092`: \"sand pour on slate FF670.aif\" by martinimeniscus (https://freesound.org/people/martinimeniscus/sounds/199331/), CC0 1.0.",
-        "",
-        "## Fish Audio TTS Announcer Cues (`model: s3-pro-free`)",
-        "",
-    ]
-    for c in fish_data.get("cues", []):
-        status = "Generated" if c.get("success") else f"Failed (HTTP {c.get('http_status')})"
-        lines.append(f"- `{c['id']}` (\"{c['text']}\"): {status}")
-
-    lines += [
         "",
         "## Original Synthesis",
         "",

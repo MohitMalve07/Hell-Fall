@@ -3058,8 +3058,6 @@ namespace HellFall.Editor
             CreateText("CreditsThanksBody", card,
                 "Electroviolence, corkob, Nox_Sound, Flamiffer, shelbyshark, burning-mir, JapanYoshiTheGamer, Aeonemi, martinimeniscus",
                 8.6f, ColUiLight, new Vector2(0.5f, 0.545f), new Vector2(290f, 64f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
-            CreateText("CreditsVoiceHeader", card, "ANNOUNCER VOICE", 11f, ColGold, new Vector2(0.5f, 0.445f), new Vector2(296f, 20f));
-            CreateText("CreditsVoiceBody", card, "Generated with Fish Audio", 8.6f, ColUiLight, new Vector2(0.5f, 0.40f), new Vector2(290f, 20f));
             CreatePrivacyText(card);
             closeButton = CreateButton("CloseButton", card, art.uiButtonPrimary, "BACK", 14f, ColUiLight, new Vector2(0.5f, 0.085f), new Vector2(164f, 38f));
             panel.SetActive(false);
@@ -3069,9 +3067,9 @@ namespace HellFall.Editor
         /// <summary>Google Play asks for a privacy statement inside the app. Change it together with Store/GooglePlay/privacy-policy.md.</summary>
         public static void CreatePrivacyText(Transform creditsCard)
         {
-            CreateText("PrivacyHeader", creditsCard, "PRIVACY", 11f, ColGold, new Vector2(0.5f, 0.32f), new Vector2(296f, 20f));
-            CreateText("PrivacyBody", creditsCard, "Hell Fall does not collect or send any data.\nYour progress is saved on this device.",
-                8.6f, ColUiLight, new Vector2(0.5f, 0.255f), new Vector2(300f, 34f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
+            CreateText("PrivacyHeader", creditsCard, "PRIVACY", 11f, ColGold, new Vector2(0.5f, 0.42f), new Vector2(296f, 20f));
+            CreateText("PrivacyBody", creditsCard, "Hell Fall uses Google Analytics to collect\nusage and device data. It has no ads.\nYour progress is saved on this device.",
+                8.6f, ColUiLight, new Vector2(0.5f, 0.345f), new Vector2(300f, 50f), TMPro.TextAlignmentOptions.Center, true).lineSpacing = 18f;
         }
 
         // Long boss names must shrink instead of running past the banner frame.
